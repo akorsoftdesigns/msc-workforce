@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ministries · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Ministries (fellowships and groups workers can belong to).
+     Figures come from assets/js/workforce.js. -->
+<body data-page="ministries">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page page-narrow">
+
+        <div class="page-head page-head-actions">
+          <div>
+            <p class="eyebrow">Leadership</p>
+            <h1 class="page-title">Ministries</h1>
+            <p class="lead" id="ministries-lead">Ministries workers can belong to, with the number of active workers in each.</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="add-ministry" hidden>
+            <span data-icon="plus"></span> Add ministry
+          </button>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: changes you make on this page last until you reload it. Nothing is saved.</span></p>
+
+        <section class="card page-section" aria-labelledby="ministry-list-title">
+          <h2 class="card-title" id="ministry-list-title">All ministries</h2>
+          <ul class="unit-rows" id="ministry-list" role="list"></ul>
+          <p class="hint detail-hint">A worker can belong to several ministries, so these numbers don’t add up to the number of workers.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/ministries.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Worker ID · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- My Worker ID: the worker's virtual ID card with a QR code.
+     Card wording lives here and in APP.workerId (config.js). -->
+<body data-page="id">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">Workspace</p>
+          <h1 class="page-title">My Worker ID</h1>
+          <p class="lead">Show this card when a leader asks to check that you serve at <span data-app="church.name">the church</span>.</p>
+        </div>
+
+        <div class="id-layout">
+          <!-- The card -->
+          <article class="worker-card" id="worker-card" aria-labelledby="card-name">
+            <div class="worker-card-head">
+              <span class="worker-card-brand" data-brand></span>
+              <span class="worker-card-type" data-app="workerId.cardTitle">Worker ID</span>
+            </div>
+
+            <div class="worker-card-body">
+              <div class="worker-card-person">
+                <span class="avatar avatar-lg worker-card-photo" id="card-photo" aria-hidden="true" data-worker="initials"></span>
+                <div class="worker-card-who">
+                  <h2 class="worker-card-name" id="card-name" data-worker="cardName"></h2>
+                  <p class="worker-card-role" data-worker="roleLabel"></p>
+                </div>
+              </div>
+
+              <dl class="worker-card-details">
+                <div><dt>Registration no.</dt><dd class="worker-card-regno" data-worker="regNo"></dd></div>
+                <div><dt>Status</dt><dd><span class="pill status-pill" id="card-status"></span></dd></div>
+                <div><dt>Department</dt><dd id="card-department"></dd></div>
+                <div><dt>Team</dt><dd id="card-team"></dd></div>
+              </dl>
+
+              <!-- QR code (active workers) -->
+              <div class="worker-card-qr" id="card-qr" hidden>
+                <div class="qr-box" id="qr-small"></div>
+                <p class="qr-caption">Scan to check this ID</p>
+              </div>
+
+              <!-- Message instead of the QR code (pending or not active) -->
+              <div class="worker-card-message" id="card-message" hidden>
+                <span data-icon="clock"></span>
+                <p id="card-message-text"></p>
+              </div>
+            </div>
+
+            <p class="worker-card-foot"><span data-app="church.name">Mercy Seat Chapel</span> · Valid while the status is active</p>
+          </article>
+
+          <!-- Help and actions -->
+          <div class="id-side">
+            <section class="card" aria-labelledby="use-title">
+              <h2 class="card-title" id="use-title">Using your ID</h2>
+              <ul class="checklist" role="list">
+                <li class="check-item"><span class="check-mark" data-icon="qr-code"></span><span>When asked, open this page and show the QR code. A team leader, department head or attendance officer scans it in the app.</span></li>
+                <li class="check-item"><span class="check-mark" data-icon="lock"></span><span>The QR code holds a random code, not your name, phone number or other details. Only signed-in leaders can see who it belongs to.</span></li>
+                <li class="check-item"><span class="check-mark" data-icon="alert"></span><span>If you think someone has copied your code, tell the Workers’ Directorate. They can cancel it and give you a new one.</span></li>
+              </ul>
+              <button class="btn btn-secondary id-fullscreen-btn" type="button" id="qr-open">
+                <span data-icon="qr-code"></span> Show QR code full screen
+              </button>
+            </section>
+
+            <!-- Demo only: preview the card for other statuses -->
+            <div class="note" data-demo-only>
+              <p><strong>Demo preview:</strong> see the card as
+                <a href="id.html">Active</a> ·
+                <a href="id.html?status=pending">Awaiting approval</a> ·
+                <a href="id.html?status=info">More information needed</a> ·
+                <a href="id.html?status=suspended">Not active</a></p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Full-screen QR code, for easier scanning -->
+  <dialog class="qr-dialog" id="qr-dialog" aria-labelledby="qr-dialog-title">
+    <div class="qr-dialog-inner">
+      <button class="icon-btn qr-dialog-close" type="button" data-close>
+        <span data-icon="x"></span><span class="sr-only">Close</span>
+      </button>
+      <h2 class="qr-dialog-name" id="qr-dialog-title" data-worker="cardName"></h2>
+      <p class="worker-card-regno" data-worker="regNo"></p>
+      <div class="qr-box qr-box-large" id="qr-large"></div>
+      <p class="hint">Turn your screen brightness up if the scan doesn’t work.</p>
+    </div>
+  </dialog>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/qr.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/pages/id.js"></script>
+</body>
+</html>

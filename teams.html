@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Teams · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Teams inside departments. Figures come from assets/js/workforce.js. -->
+<body data-page="teams">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">Leadership</p>
+          <h1 class="page-title">Teams</h1>
+          <p class="lead" id="teams-lead">Teams within each department, their leaders and members.</p>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: changes you make on this page last until you reload it. Nothing is saved.</span></p>
+
+        <div id="team-groups"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/teams.js"></script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+/* ==========================================================================
+   MSC Workforce — shared app shell
+   Builds the parts every page shares, around the page's own <main id="main">:
+     - sidebar menu (desktop), collapsible
+     - top header (notifications, profile)
+     - bottom navigation bar + "More" menu (phone and tablet)
+     - demo notice with a "Viewing as" role switcher (while APP.demoMode is on)
+   Menu items, their order and who sees them come from APP.nav (config.js).
+   The only things remembered in the browser (localStorage) are the demo role
+   and whether the sidebar is collapsed. No personal data is stored.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var APP = window.APP;
+  var DEMO = window.DEMO || {};
+  var icon = window.icon;
+  var STORE_ROLE = 'mscw.demoRole';
+  var STORE_COLLAPSED = 'mscw.sidebarCollapsed';
+
+  /* ---- Small helpers ---------------------------------------------------- */
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, value);
+    } catch (e) { /* storage blocked: fall back to defaults */ }
+    return null;
+  }
+  // From shared.js
+  var esc = window.MSC.esc;
+  var findModule = window.MSC.findModule;
+  var hrefFor = window.MSC.hrefFor;
+  var brandHTML = window.MSC.brandHTML;
+
+  /* ---- Current role (demo) and page ------------------------------------- */
+  var roleKeys = APP.roles.map(function (r) { return r.key; });
+  var role = store(STORE_ROLE);
+  if (roleKeys.indexOf(role) === -1) role = DEMO.defaultRole || roleKeys[0];
+
+  function canSee(item) {
+    return item.roles === 'all' || (item.roles || []).indexOf(role) !== -1;
+  }
+
+  var pageKey = document.body.getAttribute('data-page');
+  var currentKey = pageKey === 'coming-soon'
+    ? (new URLSearchParams(location.search).get('m') || '')
+    : pageKey;
+  var currentModule = findModule(currentKey);
+  var activeKey = currentModule && currentModule.nav ? currentModule.nav : currentKey;
+
+  var worker = DEMO.currentWorker || {};
+  var unread = DEMO.unreadNotifications || 0;
+
+  // Demo only: add ?status=pending, ?status=info or ?status=suspended to a page
+  // address to preview how it looks for a worker who isn't active yet.
+  // 'info' = still pending, and the Directorate has asked for more information.
+  var statusParam = new URLSearchParams(location.search).get('status');
+  if (APP.demoMode && ['active', 'pending', 'suspended'].indexOf(statusParam) !== -1) worker.status = statusParam;
+  if (APP.demoMode && statusParam === 'info') {
+    worker.status = 'pending';
+    worker.registrationStatus = 'info_needed';
+    worker.infoRequest = DEMO.infoRequestExample || '';
+  }
+
+  /** Ready-made display values for the worker, shared by all pages. */
+  function workerInfo(w) {
+    var depts = DEMO.departments || [];
+    function deptName(id) {
+      for (var i = 0; i < depts.length; i++) if (depts[i].id === id) return depts[i].name;
+      return id;
+    }
+    var roleObj = APP.roles.filter(function (r) { return r.key === role; })[0] || {};
+    var birthday = w.birthMonth && w.birthDay
+      ? new Date(2000, w.birthMonth - 1, w.birthDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+      : '';
+    return {
+      displayName: w.preferredName || w.firstName || 'there',
+      fullName: [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
+      cardName: [w.firstName, w.lastName].filter(Boolean).join(' '),
+      initials: ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase(),
+      // The registration number is issued when the registration is approved
+      regNo: w.status === 'pending' ? 'Given once approved' : (w.regNo || ''),
+      unit: [w.department, w.team].filter(Boolean).join(' · '),
+      roleLabel: roleObj.label || '',
+      status: w.status || 'pending',
+      birthday: birthday,
+      secondaryDepartments: (w.secondaryDepartments || []).map(deptName),
+      approvedOn: w.approvedOn
+        ? new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+        : ''
+    };
+  }
+  var info = workerInfo(worker);
+
+  /* ---- Markup builders --------------------------------------------------- */
+  function countBadge() {
+    return unread ? '<span class="count-badge">' + unread + '<span class="sr-only"> unread</span></span>' : '';
+  }
+
+  function navLinkHTML(item) {
+    var current = item.key === activeKey ? ' aria-current="page"' : '';
+    var soon = item.href ? '' : '<span class="soon-tag">Soon</span>';
+    var badge = item.key === 'notifications' ? countBadge() : '';
+    return '<a class="nav-link" href="' + esc(hrefFor(item)) + '" data-label="' + esc(item.label) + '"' + current + '>' +
+      icon(item.icon) + '<span class="nav-label">' + esc(item.label) + '</span>' + soon + badge + '</a>';
+  }
+
+  function navGroupsHTML(items, idPrefix) {
+    return APP.navGroups.map(function (group) {
+      // groupFor lets one item sit in a different menu section for some roles
+      var list = items.filter(function (i) { return ((i.groupFor && i.groupFor[role]) || i.group) === group.key; });
+      if (!list.length) return '';
+      var titleId = idPrefix + '-' + group.key;
+      return '<div class="nav-group"><p class="nav-group-title" id="' + titleId + '">' + esc(group.label) + '</p>' +
+        '<ul role="list" aria-labelledby="' + titleId + '">' +
+        list.map(function (i) { return '<li>' + navLinkHTML(i) + '</li>'; }).join('') + '</ul></div>';
+    }).join('');
+  }
+
+  var visibleNav = APP.nav.filter(canSee);
+  var home = findModule('home');
+
+  /* ---- Build the shell --------------------------------------------------- */
+  var app = document.getElementById('app');
+  var main = document.getElementById('main');
+  if (!app || !main) return;
+
+  // Sidebar (desktop)
+  var sidebar = document.createElement('div');
+  sidebar.className = 'sidebar';
+  sidebar.innerHTML =
+    '<div class="sidebar-top">' +
+      '<a class="brand" href="' + esc(hrefFor(home)) + '">' + brandHTML('white') + '<span class="sr-only"> home</span></a>' +
+      '<button class="sidebar-toggle" type="button" aria-expanded="true" aria-controls="sidebar-nav">' +
+        icon('panel-left') + '<span class="sr-only">Collapse menu</span></button>' +
+    '</div>' +
+    '<nav id="sidebar-nav" aria-label="Main menu">' + navGroupsHTML(visibleNav, 'side') + '</nav>';
+
+  // Header
+  var notifications = findModule('notifications');
+  var profile = findModule('profile');
+  var initials = info.initials;
+  var header = document.createElement('header');
+  header.className = 'app-header';
+  header.innerHTML =
+    '<a class="brand brand-mobile" href="' + esc(hrefFor(home)) + '">' + brandHTML('white') + '<span class="sr-only"> home</span></a>' +
+    '<div class="header-spacer"></div>' +
+    '<a class="icon-btn header-bell" href="' + esc(hrefFor(notifications)) + '">' + icon('bell') +
+      '<span class="sr-only">Notifications</span>' + countBadge() + '</a>' +
+    '<a class="avatar-link" href="' + esc(hrefFor(profile)) + '">' +
+      '<span class="avatar" aria-hidden="true">' + esc(initials) + '</span>' +
+      '<span class="avatar-name">' + esc((worker.preferredName || worker.firstName || '') + ' ' + (worker.lastName || '')) + '</span>' +
+      '<span class="sr-only">My profile</span></a>';
+
+  // Demo notice + role switcher
+  var demo = null;
+  if (APP.demoMode) {
+    demo = document.createElement('div');
+    demo.className = 'demo-banner';
+    demo.setAttribute('role', 'note');
+    demo.innerHTML =
+      '<p><strong>Demo</strong> · Fictional data. Nothing is saved. ' +
+        '<a href="' + esc(hrefFor(findModule('register'))) + '">Preview registration</a></p>' +
+      '<label for="demo-role">Viewing as <select id="demo-role">' +
+      APP.roles.map(function (r) {
+        return '<option value="' + esc(r.key) + '"' + (r.key === role ? ' selected' : '') + '>' + esc(r.label) + '</option>';
+      }).join('') + '</select></label>';
+  }
+
+  // Bottom navigation (phone and tablet)
+  var mobileKeys = APP.mobileNav || [];
+  var bottomItems = mobileKeys.map(findModule).filter(function (i) { return i && canSee(i); });
+  var moreItems = visibleNav.filter(function (i) { return mobileKeys.indexOf(i.key) === -1; });
+  var moreActive = moreItems.some(function (i) { return i.key === activeKey; });
+  var bottom = document.createElement('nav');
+  bottom.className = 'bottom-nav';
+  bottom.setAttribute('aria-label', 'Main menu');
+  bottom.innerHTML = '<ul role="list">' +
+    bottomItems.map(function (item) {
+      var current = item.key === activeKey ? ' aria-current="page"' : '';
+      var badge = item.key === 'notifications' ? countBadge() : '';
+      return '<li><a class="bottom-link" href="' + esc(hrefFor(item)) + '"' + current + '>' +
+        '<span class="bottom-icon">' + icon(item.icon) + badge + '</span>' +
+        '<span>' + esc(item.label.replace(/^My /, '')) + '</span></a></li>';
+    }).join('') +
+    '<li><button class="bottom-link' + (moreActive ? ' is-active' : '') + '" type="button" aria-haspopup="dialog" aria-controls="more-sheet">' +
+      '<span class="bottom-icon">' + icon('menu') + '</span><span>More</span></button></li></ul>';
+
+  // "More" sheet (native <dialog>: handles focus and the Esc key)
+  var sheet = document.createElement('dialog');
+  sheet.className = 'sheet';
+  sheet.id = 'more-sheet';
+  sheet.setAttribute('aria-labelledby', 'more-title');
+  sheet.innerHTML =
+    '<div class="sheet-head"><h2 id="more-title">More</h2>' +
+      '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
+    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + '</nav>';
+
+  // Assemble: [sidebar] [content: demo, header, main] + bottom nav + sheet
+  var content = document.createElement('div');
+  content.className = 'app-content';
+  main.parentNode.insertBefore(content, main);
+  if (demo) content.appendChild(demo);
+  content.appendChild(header);
+  content.appendChild(main);
+  app.insertBefore(sidebar, content);
+  app.appendChild(bottom);
+  app.appendChild(sheet);
+
+  /* ---- Behaviour --------------------------------------------------------- */
+  // Collapse / expand the sidebar (remembered between visits)
+  var toggle = sidebar.querySelector('.sidebar-toggle');
+  function setCollapsed(collapsed) {
+    app.classList.toggle('is-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.querySelector('.sr-only').textContent = collapsed ? 'Expand menu' : 'Collapse menu';
+    toggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
+    // Tooltips show the hidden labels while collapsed
+    sidebar.querySelectorAll('.nav-link').forEach(function (link) {
+      if (collapsed) link.title = link.getAttribute('data-label'); else link.removeAttribute('title');
+    });
+  }
+  setCollapsed(store(STORE_COLLAPSED) === '1');
+  toggle.addEventListener('click', function () {
+    var collapsed = !app.classList.contains('is-collapsed');
+    setCollapsed(collapsed);
+    store(STORE_COLLAPSED, collapsed ? '1' : '0');
+  });
+
+  // More sheet
+  var moreBtn = bottom.querySelector('[aria-controls="more-sheet"]');
+  moreBtn.addEventListener('click', function () {
+    if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
+  });
+  sheet.querySelector('[data-close]').addEventListener('click', function () { sheet.close(); });
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); }); // tap outside
+  sheet.addEventListener('close', function () { moreBtn.focus(); });
+
+  // Demo role switcher: remember the choice and redraw
+  if (demo) {
+    demo.querySelector('select').addEventListener('change', function (e) {
+      store(STORE_ROLE, e.target.value);
+      location.reload();
+    });
+  }
+
+  /* ---- Pages the current role may not open ------------------------------ */
+  // Opening a page by its address must not show it to the wrong role.
+  // (The live database also refuses the data, so this is only the first guard.)
+  var denied = pageKey !== 'coming-soon' && currentModule && !canSee(currentModule);
+  if (denied) {
+    main.innerHTML = '<div class="page"><section class="card status-card" aria-labelledby="status-title">' +
+      '<span class="status-icon">' + icon('lock') + '</span>' +
+      '<h1 class="page-title" id="status-title">You don’t have access to this screen</h1>' +
+      '<p>Your current role can’t open this screen. In the live app, the database also blocks access, not just the menu.</p>' +
+      '<a class="btn btn-secondary" href="' + esc(hrefFor(home)) + '">' + icon('arrow-left') + ' Back to Home</a></section></div>';
+  }
+
+  /* ---- Fill page placeholders ------------------------------------------- */
+  // Icons, screen links and APP values marked in the page (see shared.js)
+  window.MSC.fillPage();
+  // Worker details marked data-worker="fullName" etc. (values from workerInfo above)
+  document.querySelectorAll('[data-worker]').forEach(function (el) {
+    var value = info[el.getAttribute('data-worker')];
+    el.textContent = Array.isArray(value) ? value.join(', ') : (value || '');
+  });
+  // Page title in the browser tab
+  if (currentModule) document.title = currentModule.label + ' · ' + APP.name;
+
+  // Shared helpers for page scripts
+  window.MSCW = {
+    role: role,
+    worker: worker,
+    info: info,
+    denied: !!denied,      // page scripts stop when true
+    canSee: canSee,
+    findModule: findModule,
+    hrefFor: hrefFor,
+    esc: esc,
+    currentKey: currentKey,
+    currentModule: currentModule
+  };
+})();

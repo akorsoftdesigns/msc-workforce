@@ -1,0 +1,9 @@
+# Files kept on this computer only (not published to the public repository)
+.claude/
+CLAUDE.md
+design-system.md
+docs/
+
+# Windows clutter
+Thumbs.db
+Desktop.ini

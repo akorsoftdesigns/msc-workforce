@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Workers’ Directory · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Workers' Directory: list (directory.html) and one worker (directory.html?w=w05).
+     Who sees whom, and which details: APP.permissions.viewWorkers, viewContact,
+     viewPrivate and changeStatus in assets/js/config.js. -->
+<body data-page="directory">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- ===== List ===== -->
+        <div id="list-view">
+          <div class="page-head">
+            <p class="eyebrow" id="dir-eyebrow">Leadership</p>
+            <h1 class="page-title">Workers’ Directory</h1>
+            <p class="lead" id="dir-lead"></p>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it. Fictional people only.</span></p>
+
+          <section class="card page-section" aria-labelledby="dir-title">
+            <h2 class="card-title" id="dir-title">Find a worker</h2>
+            <div class="filter-row filter-row-wide">
+              <div class="field">
+                <label class="label" for="f-search">Name, number, email or phone</label>
+                <input class="input" id="f-search" type="search" autocomplete="off">
+              </div>
+              <div class="field" id="f-dept-field">
+                <label class="label" for="f-dept">Department</label>
+                <select class="select" id="f-dept"></select>
+              </div>
+              <div class="field">
+                <label class="label" for="f-team">Team</label>
+                <select class="select" id="f-team"></select>
+              </div>
+              <div class="field">
+                <label class="label" for="f-status">Status</label>
+                <select class="select" id="f-status"></select>
+              </div>
+              <div class="field">
+                <label class="label" for="f-ministry">Ministry</label>
+                <select class="select" id="f-ministry"></select>
+              </div>
+            </div>
+            <div class="filter-foot">
+              <p class="hint" id="dir-count" role="status"></p>
+              <button class="btn-link" type="button" id="f-clear">Clear filters</button>
+            </div>
+            <ul class="member-list dir-list" role="list" id="dir-list"></ul>
+          </section>
+        </div>
+
+        <!-- ===== One worker ===== -->
+        <div id="worker-view" hidden>
+          <a class="back-link" href="directory.html"><span data-icon="arrow-left"></span> Workers’ Directory</a>
+
+          <div class="card page-section profile-head-card">
+            <div class="dir-person">
+              <span class="avatar avatar-xl" aria-hidden="true" id="w-initials"></span>
+              <div>
+                <h1 class="page-title" id="w-name" tabindex="-1"></h1>
+                <p id="w-pills"></p>
+                <p class="lead" id="w-lead"></p>
+              </div>
+            </div>
+            <div class="btn-row" id="w-actions"></div>
+          </div>
+
+          <div id="w-notices"></div>
+          <div class="detail-grid page-section" id="w-details"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/directory.js"></script>
+</body>
+</html>

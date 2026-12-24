@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Duplicate Records · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Duplicate Records: list (duplicates.html) and one pair side by side
+     (duplicates.html?a=…). Matching rules and points: assets/js/review.js and
+     APP.duplicates in assets/js/config.js. -->
+<body data-page="duplicates">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- ===== List ===== -->
+        <div id="list-view">
+          <div class="page-head">
+            <p class="eyebrow">Administration</p>
+            <h1 class="page-title">Duplicate Records</h1>
+            <p class="lead">Records that may belong to the same person. Nothing is blocked or merged automatically: compare each pair and decide.</p>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it.</span></p>
+
+          <section class="page-section" aria-labelledby="summary-title">
+            <h2 class="section-title" id="summary-title">At a glance</h2>
+            <dl class="stat-grid" id="dup-summary"></dl>
+            <details class="definitions">
+              <summary>How possible duplicates are found</summary>
+              <ul>
+                <li>Names, emails and phone numbers are tidied first: capitals, spaces, accents and phone formats don’t matter.</li>
+                <li>Each kind of match adds points, for example <span id="points-list"></span>.</li>
+                <li>A pair is flagged at <strong id="threshold"></strong> points or more. The same name and birthday alone, or a shared phone alone, never reaches it.</li>
+              </ul>
+            </details>
+          </section>
+
+          <section class="card page-section" aria-labelledby="alerts-title">
+            <h2 class="card-title" id="alerts-title">Possible duplicates</h2>
+            <div class="filter-row">
+              <div class="field">
+                <label class="label" for="alert-filter">Show</label>
+                <select class="select" id="alert-filter">
+                  <option value="open">Needs a decision</option>
+                  <option value="decided">Decided</option>
+                  <option value="all">All</option>
+                </select>
+              </div>
+            </div>
+            <ul class="unit-rows" role="list" id="alert-list"></ul>
+          </section>
+
+          <section class="card page-section" aria-labelledby="merges-title">
+            <h2 class="card-title" id="merges-title">Merge history</h2>
+            <ul class="unit-rows" role="list" id="merge-list"></ul>
+          </section>
+        </div>
+
+        <!-- ===== One pair ===== -->
+        <div id="pair-view" hidden>
+          <a class="back-link" href="duplicates.html"><span data-icon="arrow-left"></span> Duplicate Records</a>
+          <div class="page-head">
+            <p class="eyebrow">Possible duplicate</p>
+            <h1 class="page-title" id="pair-title" tabindex="-1">Compare records</h1>
+            <p id="pair-status"></p>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it.</span></p>
+
+          <section class="card page-section" aria-labelledby="why-title">
+            <h2 class="card-title" id="why-title">Why they were flagged</h2>
+            <ul class="reason-list" id="pair-reasons"></ul>
+          </section>
+
+          <section class="card page-section" aria-labelledby="compare-title">
+            <h2 class="card-title" id="compare-title">Side by side</h2>
+            <div class="table-wrap">
+              <table class="compare-table" id="compare-table"></table>
+            </div>
+          </section>
+
+          <section class="card page-section" id="pair-decision" aria-labelledby="decide-title" hidden>
+            <h2 class="card-title" id="decide-title">Decision</h2>
+            <p id="decide-help"></p>
+            <div class="btn-row" id="decide-buttons"></div>
+          </section>
+
+          <div id="pair-outcome"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/datacall.js"></script>
+  <script src="assets/js/review.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/duplicates.js"></script>
+</body>
+</html>

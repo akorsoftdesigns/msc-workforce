@@ -1,0 +1,3 @@
+# Demo site: keep out of search engines until the church approves going public
+User-agent: *
+Disallow: /

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Departments · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Departments: list (departments.html) and one department (departments.html?d=mnc).
+     All figures are counted by assets/js/workforce.js. -->
+<body data-page="departments">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- ===== List of departments ===== -->
+        <div id="list-view">
+          <div class="page-head page-head-actions">
+            <div>
+              <p class="eyebrow">Leadership</p>
+              <h1 class="page-title">Departments</h1>
+              <p class="lead" id="list-lead">Every department, its leaders and how many workers serve in it.</p>
+            </div>
+            <button class="btn btn-primary" type="button" id="add-department" hidden>
+              <span data-icon="plus"></span> Add department
+            </button>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it. Nothing is saved.</span></p>
+
+          <!-- Church-wide figures (Workers' Directorate only) -->
+          <section class="page-section" id="summary-section" aria-labelledby="summary-title" hidden>
+            <h2 class="section-title" id="summary-title">At a glance</h2>
+            <dl class="stat-grid" id="dept-summary"></dl>
+            <details class="definitions">
+              <summary>How these figures are counted</summary>
+              <ul>
+                <li><strong>Active workers</strong> counts each approved, active worker once, however many departments they serve in. Pending registrations, workers on leave and suspended workers are not included.</li>
+                <li><strong>Department memberships</strong> adds up every department each worker belongs to. A worker in two departments adds two memberships but is still one worker.</li>
+                <li><strong>Leadership vacancies</strong> counts empty positions in active departments.</li>
+              </ul>
+            </details>
+          </section>
+
+          <section class="page-section" aria-labelledby="dept-list-title">
+            <h2 class="section-title" id="dept-list-title">All departments</h2>
+            <div class="unit-grid" id="dept-list"></div>
+          </section>
+        </div>
+
+        <!-- ===== One department ===== -->
+        <div id="detail-view" hidden>
+          <a class="back-link" href="departments.html"><span data-icon="arrow-left"></span> All departments</a>
+          <div class="page-head page-head-actions">
+            <div>
+              <p class="eyebrow">Department</p>
+              <h1 class="page-title" id="detail-title"></h1>
+              <p class="lead" id="detail-lead"></p>
+            </div>
+            <button class="btn btn-outline" type="button" id="edit-department" hidden>
+              <span data-icon="pencil"></span> Edit department
+            </button>
+          </div>
+
+          <dl class="stat-grid" id="detail-stats"></dl>
+
+          <div class="page-section detail-grid">
+            <section class="card" aria-labelledby="leaders-title">
+              <h2 class="card-title" id="leaders-title">Leadership</h2>
+              <ul class="leader-list" id="detail-leaders" role="list"></ul>
+            </section>
+
+            <section class="card" aria-labelledby="teams-title">
+              <h2 class="card-title" id="teams-title">Teams</h2>
+              <ul class="leader-list" id="detail-teams" role="list"></ul>
+              <a class="card-link" href="teams.html" data-module="teams">Manage teams <span data-icon="arrow-right"></span></a>
+            </section>
+          </div>
+
+          <section class="card page-section" aria-labelledby="members-title">
+            <h2 class="card-title" id="members-title">Members</h2>
+            <p class="hint">Approved, active workers only. “Other department” means this isn’t their main department.</p>
+            <ul class="member-list" id="detail-members" role="list"></ul>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/departments.js"></script>
+</body>
+</html>

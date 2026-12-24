@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Data Call · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Data Call: training batches and invitations (datacall.html) and one batch
+     (datacall.html?b=b2). Rules and figures: assets/js/datacall.js.
+     Expiry and status words: APP.dataCall in assets/js/config.js. -->
+<body data-page="datacall">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- ===== Overview ===== -->
+        <div id="list-view">
+          <div class="page-head page-head-actions">
+            <div>
+              <p class="eyebrow">Administration</p>
+              <h1 class="page-title">Data Call</h1>
+              <p class="lead">Invite trained workers to register. Each person gets their own link, which works once and expires after <span data-app="dataCall.invitationExpiryDays">14</span> days. Every registration is still reviewed before approval.</p>
+            </div>
+            <button class="btn btn-primary" type="button" id="add-batch">
+              <span data-icon="plus"></span> New training batch
+            </button>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it. No emails are sent.</span></p>
+
+          <section class="page-section" aria-labelledby="summary-title">
+            <h2 class="section-title" id="summary-title">At a glance</h2>
+            <dl class="stat-grid cols-3" id="dc-summary"></dl>
+            <details class="definitions">
+              <summary>How these figures are counted</summary>
+              <ul>
+                <li>Each person is counted once, by their most recent invitation. Older invitations are kept as history.</li>
+                <li><strong>Waiting to be used</strong>: sent or opened, not yet used, and not expired.</li>
+                <li><strong>Used</strong>: the person submitted a registration. It still needs review and approval before they become a worker.</li>
+              </ul>
+            </details>
+          </section>
+
+          <section class="page-section" aria-labelledby="batch-list-title">
+            <h2 class="section-title" id="batch-list-title">Training batches</h2>
+            <div class="unit-grid" id="batch-list"></div>
+          </section>
+
+          <section class="card page-section" aria-labelledby="people-title">
+            <div class="card-head">
+              <h2 class="card-title" id="people-title">People and invitations</h2>
+            </div>
+            <div class="filter-row">
+              <div class="field">
+                <label class="label" for="inv-filter">Show</label>
+                <select class="select" id="inv-filter"></select>
+              </div>
+              <div class="field">
+                <label class="label" for="inv-search">Search by name or email</label>
+                <input class="input" id="inv-search" type="search" autocomplete="off">
+              </div>
+            </div>
+            <p class="hint" id="inv-count" role="status"></p>
+            <ul class="unit-rows" role="list" id="inv-list"></ul>
+          </section>
+        </div>
+
+        <!-- ===== One batch ===== -->
+        <div id="batch-view" hidden>
+          <a class="back-link" href="datacall.html"><span data-icon="arrow-left"></span> Data Call</a>
+          <div class="page-head page-head-actions">
+            <div>
+              <p class="eyebrow" id="batch-eyebrow">Training batch</p>
+              <h1 class="page-title" id="batch-title"></h1>
+              <p class="lead" id="batch-lead"></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-outline" type="button" id="add-person"><span data-icon="plus"></span> Add a person</button>
+              <button class="btn btn-primary" type="button" id="invite-all"><span data-icon="send"></span> <span id="invite-all-text">Invite everyone eligible</span></button>
+            </div>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes you make on this page last until you reload it. No emails are sent.</span></p>
+
+          <section class="page-section" aria-label="Batch figures">
+            <dl class="stat-grid cols-3" id="batch-stats"></dl>
+          </section>
+
+          <section class="card page-section" aria-labelledby="batch-people-title">
+            <h2 class="card-title" id="batch-people-title">People on this list</h2>
+            <ul class="unit-rows" role="list" id="people-list"></ul>
+          </section>
+
+          <!-- Existing workers only: add many people from a list -->
+          <section class="card page-section" id="import-section" aria-labelledby="import-title" hidden>
+            <h2 class="card-title" id="import-title">Add people from a list</h2>
+            <p>For workers already serving when the app starts: they don’t need a training record. Paste the list below, one person per line, in this order:</p>
+            <p class="code-line">first name, last name, email, phone, department</p>
+            <p class="note"><span data-icon="shield"></span>
+              <span>Use only a list the church has authorised. Department can be its name or abbreviation (for example MNC). Phone is optional.</span></p>
+            <p class="note" data-demo-only><span data-icon="alert"></span>
+              <span>Demo: use made-up names only. Real lists are added only once the live database is set up.</span></p>
+            <div class="field">
+              <label class="label" for="import-text">List of people</label>
+              <textarea class="textarea" id="import-text" rows="6" spellcheck="false"></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" type="button" id="import-check">Check the list</button>
+              <button class="btn btn-outline" type="button" id="import-sample" data-demo-only>Use a sample list</button>
+            </div>
+            <div id="import-result" tabindex="-1"></div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/workforce.js"></script>
+  <script src="assets/js/datacall.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+  <script src="assets/js/pages/datacall.js"></script>
+</body>
+</html>

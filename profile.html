@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Profile · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- My Profile: the worker's own details, read only for now.
+     Each value is filled from the field named in data-profile (see profile.js).
+     To add a row, copy a <div class="detail-row"> and change the label and name. -->
+<body data-page="profile">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page page-narrow">
+
+        <div class="page-head profile-head">
+          <span class="avatar avatar-xl" aria-hidden="true" data-worker="initials"></span>
+          <div>
+            <p class="eyebrow">Workspace</p>
+            <h1 class="page-title">My Profile</h1>
+            <p class="lead"><span data-worker="fullName"></span> · <span class="nowrap" data-worker="regNo"></span></p>
+          </div>
+        </div>
+
+        <p class="note profile-note">
+          <span data-icon="help"></span>
+          <span>You can’t edit these details yet. Editing arrives once sign-in is connected (step 1.7). Until then, please ask the Workers’ Directorate to correct anything that’s wrong.</span>
+        </p>
+
+        <section class="card page-section" aria-labelledby="personal-title">
+          <h2 class="card-title" id="personal-title">Personal details</h2>
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Title</dt><dd data-profile="title"></dd></div>
+            <div class="detail-row"><dt>Full name</dt><dd data-profile="name"></dd></div>
+            <div class="detail-row"><dt>Preferred name</dt><dd data-profile="preferredName"></dd></div>
+            <div class="detail-row"><dt>Birthday</dt><dd data-profile="birthday"></dd></div>
+          </dl>
+        </section>
+
+        <section class="card page-section" aria-labelledby="contact-title">
+          <h2 class="card-title" id="contact-title">Contact details</h2>
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Email</dt><dd data-profile="email"></dd></div>
+            <div class="detail-row"><dt>Phone</dt><dd data-profile="phone"></dd></div>
+            <div class="detail-row"><dt>Home address</dt><dd data-profile="address"></dd></div>
+          </dl>
+          <p class="hint detail-hint">Only the Workers’ Directorate can see your home address.</p>
+        </section>
+
+        <section class="card page-section" id="service" aria-labelledby="service-title" tabindex="-1">
+          <h2 class="card-title" id="service-title">Where I serve</h2>
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Registration no.</dt><dd data-profile="regNo"></dd></div>
+            <div class="detail-row"><dt>Department</dt><dd data-profile="department"></dd></div>
+            <div class="detail-row"><dt>Team</dt><dd data-profile="team"></dd></div>
+            <div class="detail-row"><dt>Other departments</dt><dd data-profile="secondaryDepartments"></dd></div>
+            <div class="detail-row"><dt>Ministries</dt><dd data-profile="ministries"></dd></div>
+            <div class="detail-row"><dt>Profession</dt><dd data-profile="profession"></dd></div>
+            <div class="detail-row"><dt>Responsibilities</dt><dd data-profile="responsibilities"></dd></div>
+            <div class="detail-row"><dt>Worker since</dt><dd data-profile="approvedOn"></dd></div>
+          </dl>
+        </section>
+
+        <section class="card page-section" aria-labelledby="privacy-title">
+          <h2 class="card-title" id="privacy-title">My privacy choices</h2>
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Agreed to the privacy notice</dt><dd data-consent="processing"></dd></div>
+            <div class="detail-row"><dt>Celebrate my birthday</dt><dd data-consent="birthday"></dd></div>
+            <div class="detail-row"><dt>Show my photo to other workers</dt><dd data-consent="photo"></dd></div>
+            <div class="detail-row"><dt>Email me reminders and announcements</dt><dd data-consent="email"></dd></div>
+            <div class="detail-row"><dt>Allow location check-in at meetings</dt><dd data-consent="location"></dd></div>
+          </dl>
+        </section>
+
+        <section class="card page-section" aria-labelledby="account-title">
+          <h2 class="card-title" id="account-title">Account</h2>
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Sign-in email</dt><dd data-profile="email"></dd></div>
+            <div class="detail-row"><dt>Password</dt><dd>Change it once sign-in is connected (step 1.7)</dd></div>
+          </dl>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script src="assets/js/pages/profile.js"></script>
+</body>
+</html>
