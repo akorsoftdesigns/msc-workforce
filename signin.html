@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!--
+  Sign in (public page). Step 1.9c.
+  - Wording lives here in plain HTML: edit it directly.
+  - Connection settings (address, public key, "stay signed in"): APP.connection in assets/js/config.js.
+  - Behaviour: assets/js/pages/signin.js, using assets/js/auth.js.
+  - Only one screen (data-screen) shows at a time.
+  - Must be opened from a web address (GitHub Pages or a local test server):
+    email links can't point at a file on someone's computer.
+-->
+<body data-page="signin">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="public-header">
+    <div class="public-header-inner">
+      <a class="brand" href="index.html" data-brand></a>
+      <a class="public-header-link" data-module="register" href="register.html"><span class="hide-sm">New worker?</span> <strong>Register</strong></a>
+    </div>
+  </header>
+
+  <div class="demo-banner" role="note" data-demo-only>
+    <p><strong>Test version</strong> · Sign-in is real, but the screens still show fictional demo data.</p>
+    <a href="index.html">Back to the demo app</a>
+  </div>
+
+  <main id="main" class="public-main" tabindex="-1">
+    <div class="wizard wizard-narrow">
+
+      <!-- ============ Loading ============ -->
+      <section class="wizard-card done" data-screen="loading" aria-busy="true">
+        <p class="hint" role="status">Checking whether you’re signed in…</p>
+      </section>
+
+      <!-- ============ Not available ============ -->
+      <section class="wizard-card done" data-screen="unavailable" aria-labelledby="unavailable-title" hidden>
+        <span class="status-icon" data-icon="lock"></span>
+        <h1 class="page-title" id="unavailable-title" tabindex="-1">Sign-in isn’t available here</h1>
+        <p id="unavailable-reason">This copy of the app isn’t connected to the workforce database.</p>
+        <div class="done-actions">
+          <a class="btn btn-secondary" href="index.html">Open the demo app</a>
+        </div>
+      </section>
+
+      <!-- ============ Sign in ============ -->
+      <form class="wizard-card" data-screen="signin" id="signin-form" novalidate hidden aria-labelledby="signin-title">
+        <p class="eyebrow">Workers</p>
+        <h1 class="wizard-title" id="signin-title" tabindex="-1">Sign in to <span data-app="name">MSC Workforce</span></h1>
+        <p class="wizard-intro">Use the email address and password you registered with.</p>
+        <div class="error-summary" data-summary tabindex="-1" hidden></div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label class="label" for="signin-email">Email address</label>
+            <input class="input" id="signin-email" type="email" autocomplete="username" inputmode="email" maxlength="120" required data-required-msg="Enter your email address.">
+          </div>
+          <div class="field">
+            <label class="label" for="signin-password">Password</label>
+            <div class="password-wrap">
+              <input class="input" id="signin-password" type="password" autocomplete="current-password" required data-required-msg="Enter your password.">
+              <button class="password-toggle" type="button" aria-controls="signin-password" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+            </div>
+          </div>
+          <p><button class="btn-link" type="button" data-go="forgot">Forgot your password?</button></p>
+        </div>
+
+        <div class="wizard-actions">
+          <button class="btn btn-primary" type="submit">Sign in <span data-icon="arrow-right"></span></button>
+        </div>
+      </form>
+
+      <!-- ============ Forgot password ============ -->
+      <form class="wizard-card" data-screen="forgot" id="forgot-form" novalidate hidden aria-labelledby="forgot-title">
+        <h1 class="wizard-title" id="forgot-title" tabindex="-1">Reset your password</h1>
+        <p class="wizard-intro">Enter the email address you registered with. We’ll email you a link to choose a new password.</p>
+        <div class="error-summary" data-summary tabindex="-1" hidden></div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label class="label" for="forgot-email">Email address</label>
+            <input class="input" id="forgot-email" type="email" autocomplete="email" inputmode="email" maxlength="120" required data-required-msg="Enter your email address.">
+          </div>
+        </div>
+
+        <div class="wizard-actions">
+          <button class="btn btn-outline" type="button" data-go="signin"><span data-icon="arrow-left"></span> Back to sign in</button>
+          <button class="btn btn-primary" type="submit">Send the link</button>
+        </div>
+      </form>
+
+      <!-- ============ Reset link sent (same words whether or not the account exists) ============ -->
+      <section class="wizard-card done" data-screen="forgot-sent" aria-labelledby="sent-title" hidden>
+        <span class="status-icon" data-icon="mail"></span>
+        <h1 class="page-title" id="sent-title" tabindex="-1">Check your email</h1>
+        <p>If there’s an account for <strong id="sent-email"></strong>, we’ve sent it a link to choose a new password. The link works for one hour.</p>
+        <p>Nothing arrived after a few minutes? Check your spam folder, or contact the Workers’ Directorate.</p>
+        <div class="done-actions">
+          <button class="btn btn-secondary" type="button" data-go="signin">Back to sign in</button>
+        </div>
+      </section>
+
+      <!-- ============ Choose a new password (opened from the email link) ============ -->
+      <form class="wizard-card" data-screen="new-password" id="password-form" novalidate hidden aria-labelledby="password-title">
+        <h1 class="wizard-title" id="password-title" tabindex="-1">Choose a new password</h1>
+        <p class="wizard-intro">At least <span data-app="registration.passwordMinLength">12</span> characters. A short sentence you’ll remember works well.</p>
+        <div class="error-summary" data-summary tabindex="-1" hidden></div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label class="label" for="new-password">New password</label>
+            <div class="password-wrap">
+              <input class="input" id="new-password" type="password" autocomplete="new-password" required data-required-msg="Enter a new password.">
+              <button class="password-toggle" type="button" aria-controls="new-password" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label" for="new-password-confirm">Type it again</label>
+            <div class="password-wrap">
+              <input class="input" id="new-password-confirm" type="password" autocomplete="new-password" required data-required-msg="Type your new password again.">
+              <button class="password-toggle" type="button" aria-controls="new-password-confirm" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wizard-actions">
+          <button class="btn btn-primary" type="submit">Save the new password</button>
+        </div>
+      </form>
+
+      <!-- ============ Set up two-step sign-in (Directorate and IT admin) ============ -->
+      <form class="wizard-card" data-screen="twostep-setup" id="setup-form" novalidate hidden aria-labelledby="setup-title">
+        <p class="eyebrow">Extra security for your role</p>
+        <h1 class="wizard-title" id="setup-title" tabindex="-1">Set up two-step sign-in</h1>
+        <p class="wizard-intro">Your role can see workers’ personal details, so signing in needs a code from an authenticator app as well as your password. You’ll do this set-up once.</p>
+        <div class="error-summary" data-summary tabindex="-1" hidden></div>
+
+        <ol class="setup-steps">
+          <li>Install an authenticator app on your phone if you don’t have one, for example Google Authenticator, Microsoft Authenticator or 2FAS.</li>
+          <li>In the app, add an account and scan this code:
+            <div class="qr-box"><img id="setup-qr" alt="QR code for your authenticator app. If you can’t scan it, type the set-up key shown below instead." width="200" height="200"></div>
+            <p class="hint">Can’t scan it? Type this set-up key into the app instead:</p>
+            <p class="setup-key"><code id="setup-secret"></code></p>
+          </li>
+          <li>
+            <div class="field">
+              <label class="label" for="setup-code">Enter the 6-digit code the app shows</label>
+              <input class="input input-code" id="setup-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required data-required-msg="Enter the 6-digit code from your authenticator app.">
+            </div>
+          </li>
+        </ol>
+
+        <div class="wizard-actions">
+          <button class="btn btn-outline" type="button" data-action="signout">Sign out</button>
+          <button class="btn btn-primary" type="submit">Turn on two-step sign-in</button>
+        </div>
+      </form>
+
+      <!-- ============ Enter a two-step code ============ -->
+      <form class="wizard-card" data-screen="twostep-code" id="code-form" novalidate hidden aria-labelledby="code-title">
+        <span class="status-icon" data-icon="shield"></span>
+        <h1 class="wizard-title" id="code-title" tabindex="-1">Enter your code</h1>
+        <p class="wizard-intro">Open your authenticator app and enter the 6-digit code for <span data-app="name">MSC Workforce</span>.</p>
+        <div class="error-summary" data-summary tabindex="-1" hidden></div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label class="label" for="code-input">6-digit code</label>
+            <input class="input input-code" id="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required data-required-msg="Enter the 6-digit code from your authenticator app.">
+          </div>
+          <p class="hint">Lost your phone? Contact the Workers’ Directorate or the IT administrator to reset two-step sign-in.</p>
+        </div>
+
+        <div class="wizard-actions">
+          <button class="btn btn-outline" type="button" data-action="signout">Use a different account</button>
+          <button class="btn btn-primary" type="submit">Continue</button>
+        </div>
+      </form>
+
+      <!-- ============ Signed in ============ -->
+      <section class="wizard-card done" data-screen="done" aria-labelledby="done-title" hidden>
+        <span class="status-icon" data-icon="check-circle"></span>
+        <h1 class="page-title" id="done-title" tabindex="-1">You’re signed in</h1>
+        <dl class="detail-list signed-in-list">
+          <div class="detail-row"><dt>Email</dt><dd id="done-email"></dd></div>
+          <div class="detail-row"><dt>Worker record</dt><dd id="done-worker"></dd></div>
+          <div class="detail-row"><dt>Roles</dt><dd id="done-roles"></dd></div>
+          <div class="detail-row"><dt>Two-step sign-in</dt><dd id="done-twostep"></dd></div>
+        </dl>
+        <p class="note" data-demo-only><span data-icon="alert"></span>
+          <span>Test version: the app’s screens still show the fictional demo, not your record. They’re connected in the next step.</span></p>
+        <div class="done-actions">
+          <a class="btn btn-secondary" data-module="home" href="index.html">Go to the app</a>
+          <button class="btn btn-outline" type="button" data-action="signout">Sign out</button>
+        </div>
+      </section>
+
+      <p class="sr-only" role="status" id="signin-status"></p>
+    </div>
+  </main>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to sign in.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/vendor/supabase-2.121.0.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/pages/signin.js"></script>
+</body>
+</html>

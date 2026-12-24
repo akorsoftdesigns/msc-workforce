@@ -41,6 +41,23 @@ window.APP = {
   // true = show the "Demo" notice and the "Viewing as" role switcher.
   demoMode: true,
 
+  // Connection to the database (Supabase). Step 1.9.
+  //   url / publishableKey  the project's address and its PUBLIC key. Both are
+  //                         meant to be public: the database's access rules
+  //                         decide what anyone can see. NEVER put the secret
+  //                         ("service_role") key or a password here.
+  //   rememberSignIn        true = stay signed in after the browser closes;
+  //                         false = signed out when the browser closes (safer
+  //                         on shared computers)
+  //   signInPage            where people sign in
+  // The screens still use the demo data until Step 1.9e connects them.
+  connection: {
+    url: 'https://urzulvifpdinwzbikmts.supabase.co',
+    publishableKey: 'sb_publishable_y-yEioOdH4vsc0lLKEGVQQ_jdAucsXG',
+    rememberSignIn: true,
+    signInPage: 'signin.html'
+  },
+
   // Roles. In the live app these come from the database.
   roles: [
     { key: 'worker',             label: 'Church Worker' },
@@ -96,7 +113,7 @@ window.APP = {
     { key: 'event-register', label: 'Register for Event', icon: 'ticket',   roles: 'all', phase: 3, nav: 'events' },
     { key: 'my-departments', label: 'My Departments',     icon: 'building', roles: 'all', href: 'profile.html#service', nav: 'profile' },
     { key: 'register',       label: 'Register',           icon: 'user',     roles: 'all', href: 'register.html' },
-    { key: 'signin',         label: 'Sign in',            icon: 'lock',     roles: 'all', phase: 1, step: '1.9' }
+    { key: 'signin',         label: 'Sign in',            icon: 'lock',     roles: 'all', href: 'signin.html' }
   ],
 
   // Quick-action tiles on Home, in this order.
