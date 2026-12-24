@@ -114,9 +114,10 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/qr.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/pages/id.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/qr.js
+                     assets/js/app.js
+                     assets/js/pages/id.js"></script>
 </body>
 </html>

@@ -15,6 +15,11 @@
 
   // Read the address before the sign-in library tidies it away
   var hash = location.hash || '';
+  var params = new URLSearchParams(location.search);
+  // Where to go after signing in: only a page of this app (e.g. "datacall.html?b=1"), never another site
+  var next = params.get('next') || '';
+  if (!/^[\w-]+\.html([?#][^:]*)?$/.test(next)) next = '';
+  var signingOut = params.get('signout') === '1';
   var arrivedFromReset = /type=recovery/.test(hash);
   var linkError = /error_description=([^&]+)/.exec(hash);
 
@@ -136,6 +141,8 @@
   }
 
   function showDone(me, st) {
+    // Came here from a page of the app: go straight back to it
+    if (next) { location.replace(next); return; }
     var w = me.worker;
     document.getElementById('done-email').textContent = me.email;
     document.getElementById('done-worker').textContent = w
@@ -250,6 +257,15 @@
   A.onChange(function (event) {
     if (event === 'PASSWORD_RECOVERY') show('new-password');
   });
+
+  if (signingOut) {
+    A.signOut().then(function () {
+      history.replaceState(null, '', location.pathname);
+      show('signin');
+      announce('You’ve signed out.');
+    });
+    return;
+  }
 
   A.session().then(function (r) {
     if (arrivedFromReset && r.ok && r.session) { show('new-password'); return; }

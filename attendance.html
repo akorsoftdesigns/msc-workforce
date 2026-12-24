@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Attendance · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Attendance (Step 2.6): for organisers, attendance officers and heads of
+     department. Each expected person's status at a session (worked out by the
+     database), with "Change status" to excuse someone, confirm someone who
+     joined online, or mark it not applicable. Every change needs a reason and
+     is kept. Script: assets/js/pages/attendance.js; statuses: assets/js/attendance.js. -->
+<body data-page="attendance">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">Leadership</p>
+          <h1 class="page-title">Attendance</h1>
+          <p class="lead">Who attended each session, who was late or excused, and who still needs to be confirmed. Times are in the church’s time zone.</p>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: changes last until you reload the page. The past sessions are fictional.</span></p>
+
+        <section class="card page-section" aria-labelledby="at-session-title">
+          <h2 class="card-title" id="at-session-title">Session</h2>
+          <div class="field">
+            <label class="label" for="at-session">Session</label>
+            <select class="select" id="at-session" aria-describedby="at-session-info"></select>
+          </div>
+          <div id="at-session-info" class="ci-info" aria-live="polite"></div>
+        </section>
+
+        <section class="card page-section" aria-labelledby="at-people-title">
+          <h2 class="card-title" id="at-people-title">People</h2>
+          <div class="at-filters">
+            <div class="field">
+              <label class="label" for="at-q">Name, registration number or department</label>
+              <input class="input" id="at-q" type="search" autocomplete="off">
+            </div>
+            <div class="field">
+              <label class="label" for="at-status">Show</label>
+              <select class="select" id="at-status"><option value="">Everyone</option></select>
+            </div>
+          </div>
+          <p class="hint" id="at-count" aria-live="polite"></p>
+          <ul class="att-list" id="at-people" role="list"></ul>
+          <p class="hint detail-hint">You see the people you may record or excuse. To change a check-in time, use Correct on the Check In page. Every change needs a reason, and is kept with who made it and when.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/pages/attendance.js"></script>
+</body>
+</html>

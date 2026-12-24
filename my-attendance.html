@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Attendance · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- My Attendance (Step 2.6): each worker's own attendance at the sessions
+     they were expected at, for the last 12 months, with any reason given
+     (for example when they were excused). Only the worker sees this page's
+     contents. Script: assets/js/pages/my-attendance.js; statuses: assets/js/attendance.js. -->
+<body data-page="my-attendance">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">My Attendance</h1>
+          <p class="lead">The meetings and events you were expected at, and how your attendance was recorded. Times are in the church’s time zone.</p>
+        </div>
+
+        <!-- Summary -->
+        <section class="card page-section" aria-labelledby="ma-summary-title">
+          <h2 class="card-title" id="ma-summary-title">Summary</h2>
+          <div class="field ma-period">
+            <label class="label" for="ma-period">Period</label>
+            <select class="select" id="ma-period">
+              <option value="3">Last 3 months</option>
+              <option value="6">Last 6 months</option>
+              <option value="12" selected>Last 12 months</option>
+            </select>
+          </div>
+          <div id="ma-summary" aria-live="polite"></div>
+          <p class="hint">Sessions you were excused from, sessions that didn’t apply to you and sessions still to be confirmed aren’t counted in the percentage.</p>
+        </section>
+
+        <!-- Coming up: excused in advance -->
+        <section class="card page-section" id="ma-ahead-card" aria-labelledby="ma-ahead-title" hidden>
+          <h2 class="card-title" id="ma-ahead-title">Coming up</h2>
+          <ul class="att-list" id="ma-ahead" role="list"></ul>
+        </section>
+
+        <!-- Sessions -->
+        <section class="card page-section" aria-labelledby="ma-list-title">
+          <h2 class="card-title" id="ma-list-title">Sessions</h2>
+          <div class="field ma-filter">
+            <label class="label" for="ma-status">Show</label>
+            <select class="select" id="ma-status"><option value="">All statuses</option></select>
+          </div>
+          <p class="hint" id="ma-count" aria-live="polite"></p>
+          <ul class="att-list" id="ma-list" role="list"></ul>
+          <p class="hint detail-hint">Something wrong? Speak to the event’s organiser or your head of department: they can correct it, with a reason.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/pages/my-attendance.js"></script>
+</body>
+</html>

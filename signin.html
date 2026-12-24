@@ -32,8 +32,8 @@
   </header>
 
   <div class="demo-banner" role="note" data-demo-only>
-    <p><strong>Test version</strong> · Sign-in is real, but the screens still show fictional demo data.</p>
-    <a href="index.html">Back to the demo app</a>
+    <p><strong>Test version</strong> · Sign-in is real. The test database holds fictional people only.</p>
+    <a href="index.html?mode=demo">Back to the demo app</a>
   </div>
 
   <main id="main" class="public-main" tabindex="-1">
@@ -199,9 +199,10 @@
           <div class="detail-row"><dt>Two-step sign-in</dt><dd id="done-twostep"></dd></div>
         </dl>
         <p class="note" data-demo-only><span data-icon="alert"></span>
-          <span>Test version: the app’s screens still show the fictional demo, not your record. They’re connected in the next step.</span></p>
+          <span>Test version: the app shows the test database as the access rules allow you to see it. Changes on its screens aren’t saved yet.</span></p>
         <div class="done-actions">
-          <a class="btn btn-secondary" data-module="home" href="index.html">Go to the app</a>
+          <!-- ?mode=connected opens the app on the database (APP.connection.allowModeSwitch) -->
+          <a class="btn btn-secondary" href="index.html?mode=connected">Go to the app</a>
           <button class="btn btn-outline" type="button" data-action="signout">Sign out</button>
         </div>
       </section>

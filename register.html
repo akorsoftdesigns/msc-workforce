@@ -18,7 +18,11 @@
     Without a valid one, only the matching message below is shown, never the form.
   - Wording lives here in plain HTML: edit it directly.
   - Which fields are required, optional or hidden: APP.registration.fields in assets/js/config.js.
-  - Department, team and ministry lists: assets/js/demo-data.js for now (from the database later).
+  - Department, team and ministry lists: assets/js/demo-data.js in the demo; read from the
+    database in connected mode, once the person has signed in.
+  - Connected mode (Step 1.9e part 3): the person first creates an account (the "account"
+    screen below) and confirms their email; the link brings them back here signed in. Their
+    answers then go straight to the database when they submit. Nothing is kept in the browser.
   - Behaviour (steps, checks, review): assets/js/pages/register.js.
 -->
 <body data-page="register">
@@ -95,6 +99,46 @@
         </button>
         <p class="welcome-foot">Need help? Ask your department leader or the Workers’ Directorate.</p>
       </section>
+
+      <!-- ============ Connected mode: create an account first ============
+           Shown before the form when the person isn't signed in. The password
+           goes straight to the sign-in service; the app never stores it. -->
+      <form class="wizard-card" data-screen="account" id="account-form" aria-labelledby="account-title" novalidate hidden>
+        <span class="status-icon" data-icon="lock"></span>
+        <p class="eyebrow">Workers’ registration</p>
+        <h1 class="page-title" id="account-title" tabindex="-1">First, create your account</h1>
+        <p class="wizard-intro">You’ll use it to finish your registration and, once approved, to sign in to <span data-app="name">MSC Workforce</span>. We’ll email you a link to confirm your address; it brings you back here to fill in the form.</p>
+
+        <div class="error-summary" id="account-problem" role="alert" tabindex="-1" hidden></div>
+
+        <div class="form-stack">
+          <div class="field">
+            <label class="label" for="acc-email">Email address</label>
+            <input class="input" id="acc-email" type="email" autocomplete="email" inputmode="email" maxlength="120" required data-required-msg="Enter your email address." aria-describedby="acc-email-hint">
+            <p class="hint" id="acc-email-hint">Use the address your invitation was sent to, if you can.</p>
+          </div>
+          <div class="field">
+            <label class="label" for="acc-password">Password</label>
+            <div class="password-wrap">
+              <input class="input" id="acc-password" type="password" autocomplete="new-password" required data-required-msg="Create a password." aria-describedby="acc-password-hint">
+              <button class="password-toggle" type="button" aria-controls="acc-password" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+            </div>
+            <p class="hint" id="acc-password-hint">At least <span data-app="registration.passwordMinLength">12</span> characters. A short sentence you’ll remember works well.</p>
+          </div>
+          <div class="field">
+            <label class="label" for="acc-password2">Type the password again</label>
+            <div class="password-wrap">
+              <input class="input" id="acc-password2" type="password" autocomplete="new-password" required data-required-msg="Type your password again.">
+              <button class="password-toggle" type="button" aria-controls="acc-password2" aria-pressed="false">Show<span class="sr-only"> password</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="done-actions">
+          <button class="btn btn-primary" type="submit" id="account-submit">Create account</button>
+          <a class="btn btn-outline" id="account-signin" data-module="signin" href="signin.html">I already have an account</a>
+        </div>
+      </form>
 
       <!-- ============ Steps 2–7 ============ -->
       <form class="wizard-card" id="register-form" novalidate hidden>
@@ -399,7 +443,7 @@
         <span class="status-icon" data-icon="help"></span>
         <h1 class="page-title" id="duplicate-title" tabindex="-1">You may already be registered</h1>
         <p>Some of your information may already be in our workforce records. Please try signing in, recover your account, or contact the Workers’ Directorate for help.</p>
-        <p class="note"><span data-icon="alert"></span><span>Demo: nothing was saved or sent. Your invitation can still be used.</span></p>
+        <p class="note" data-demo-only><span data-icon="alert"></span><span>Demo: nothing was saved or sent. Your invitation can still be used.</span></p>
         <div class="done-actions">
           <a class="btn btn-secondary" data-module="signin" href="signin.html">Sign in</a>
           <button class="btn btn-outline" type="button" data-action="back-to-form">Go back to the form</button>
@@ -411,9 +455,9 @@
         <span class="status-icon" data-icon="check-circle"></span>
         <h1 class="page-title" id="done-title" tabindex="-1">Thank you, <span id="done-name"></span>!</h1>
         <p id="done-message"></p>
-        <p class="note"><span data-icon="alert"></span><span>Demo: nothing was saved or sent. The form has been cleared.</span></p>
+        <p class="note" data-demo-only><span data-icon="alert"></span><span>Demo: nothing was saved or sent. The form has been cleared.</span></p>
         <div class="done-actions">
-          <a class="btn btn-secondary" data-module="home" href="index.html">Back to the demo app</a>
+          <a class="btn btn-secondary" data-module="home" href="index.html" id="done-home">Back to the demo app</a>
           <button class="btn btn-outline" type="button" data-action="restart">Open this invitation link again</button>
         </div>
       </section>
@@ -426,8 +470,7 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/datacall.js"></script>
-  <script src="assets/js/pages/register.js"></script>
+  <!-- data.js loads the demo people (demo mode) or the sign-in library (connected), then these -->
+  <script src="assets/js/data.js" data-public data-then="assets/js/datacall.js assets/js/pages/register.js"></script>
 </body>
 </html>

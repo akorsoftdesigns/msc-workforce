@@ -38,6 +38,11 @@ window.APP = {
     blue: ''               // e.g. 'assets/img/mercy-seat-logo-blue.png'  (on light)
   },
 
+  // The church's time zone. Event dates and times are shown and typed in this
+  // zone, whatever the device is set to. (To confirm; the database keeps the
+  // same value in its settings table as time_zone.)
+  timeZone: 'Africa/Lagos',
+
   // true = show the "Demo" notice and the "Viewing as" role switcher.
   demoMode: true,
 
@@ -50,12 +55,32 @@ window.APP = {
   //                         false = signed out when the browser closes (safer
   //                         on shared computers)
   //   signInPage            where people sign in
-  // The screens still use the demo data until Step 1.9e connects them.
+  //   mode                  'demo' = fictional demo data (works from a file);
+  //                         'connected' = sign in and use the database (Step 1.9e)
+  //   allowModeSwitch       true = a page address ending ?mode=connected (or
+  //                         ?mode=demo) switches for that browser tab, for testing
   connection: {
+    mode: 'demo',
+    allowModeSwitch: true,
+    // Screens whose changes save to the database in connected mode (page keys).
+    // The others still change the screen only, and their banner says so.
+    savesOn: ['departments', 'teams', 'ministries', 'registrations', 'datacall', 'duplicates', 'directory'],
     url: 'https://urzulvifpdinwzbikmts.supabase.co',
     publishableKey: 'sb_publishable_y-yEioOdH4vsc0lLKEGVQQ_jdAucsXG',
     rememberSignIn: true,
-    signInPage: 'signin.html'
+    signInPage: 'signin.html',
+    // Emails in connected mode (Step 1.9f), sent through the church's mailbox.
+    // Switch on only once the mailbox is set up in Supabase
+    // (see supabase/email-setup.md).
+    //   invitations  true = Data Call offers "Send by email" (send-invitation);
+    //                false = links are copied and sent by hand
+    //   approvals    true = approving a registration also emails the person
+    //                their registration number (send-approval);
+    //                false = approve only, and tell them yourself
+    emails: {
+      invitations: false,
+      approvals: false
+    }
   },
 
   // Roles. In the live app these come from the database.
@@ -79,13 +104,13 @@ window.APP = {
     // My workspace — every signed-in worker
     { key: 'home',          label: 'Home',             icon: 'home',           group: 'workspace', roles: 'all', href: 'index.html' },
     { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'workspace', roles: 'all', href: 'id.html' },
-    { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'workspace', roles: 'all', phase: 2 },
+    { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'workspace', roles: 'all', href: 'meetings.html' },
     { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'workspace', roles: 'all', phase: 3 },
-    { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', phase: 2 },
-    { key: 'events',        label: 'Events',           icon: 'ticket',         group: 'workspace', roles: 'all', phase: 3 },
+    { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
     { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', phase: 3 },
     { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', phase: 3 },
-    { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'workspace', roles: 'all', phase: 2 },
+    { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'workspace', roles: 'all', href: 'notifications.html' },
+    { key: 'my-attendance', label: 'My Attendance',    icon: 'check-circle',   group: 'workspace', roles: 'all', href: 'my-attendance.html' },
     { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'workspace', roles: 'all', href: 'profile.html' },
 
     // Leadership — department, team and attendance roles
@@ -93,8 +118,10 @@ window.APP = {
     { key: 'departments', label: 'Departments',        icon: 'building',     group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'departments.html' },
     { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'ministries.html' },
     { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'teams.html' },
-    { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'leadership', roles: ['attendance_officer', 'team_leader', 'asst_dept_head', 'dept_head', 'directorate'], phase: 2 },
-    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['dept_head', 'directorate'], phase: 2 },
+    { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'leadership', roles: ['team_leader', 'dept_head', 'directorate'], href: 'events.html' },
+    // Attendance (Step 2.6): statuses per session; excuse, confirm or mark not applicable. The database decides which sessions and people each sees.
+    { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'leadership', roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'attendance.html' },
+    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['attendance_officer', 'dept_head', 'directorate'], href: 'reports.html' },
 
     // Administration — Workers' Directorate and IT
     { key: 'datacall',       label: 'Data Call',      icon: 'send',     group: 'admin', roles: ['directorate'], href: 'datacall.html' },
@@ -109,7 +136,8 @@ window.APP = {
 
   // Actions that aren't menu items of their own ('nav' = which menu item to highlight).
   extraModules: [
-    { key: 'checkin',        label: 'Check In',           icon: 'qr-code',  roles: 'all', phase: 2, nav: 'attendance' },
+    // Check In (Step 2.5): people who record attendance. The database decides which events each may record.
+    { key: 'checkin',        label: 'Check In',           icon: 'qr-code',  roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'checkin.html', nav: 'attendance' },
     { key: 'event-register', label: 'Register for Event', icon: 'ticket',   roles: 'all', phase: 3, nav: 'events' },
     { key: 'my-departments', label: 'My Departments',     icon: 'building', roles: 'all', href: 'profile.html#service', nav: 'profile' },
     { key: 'register',       label: 'Register',           icon: 'user',     roles: 'all', href: 'register.html' },
@@ -157,7 +185,14 @@ window.APP = {
     viewPrivate:   ['directorate'],
     // Change a worker's status. Only the Directorate can mark someone a former worker.
     changeStatus:  { directorate: 'all', dept_head: 'dept' },
-    setFormer:     ['directorate']
+    setFormer:     ['directorate'],
+
+    // Events and meetings (Step 2.1). 'all' = any event, including church-wide;
+    // 'dept' = their own department's events and its teams' events;
+    // 'team' = their own team's events. The database applies the same rule.
+    manageEvents:          { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    // The list of event categories
+    manageEventCategories: ['directorate']
   },
 
   // A worker's status once approved. The keys are used in the data; change only the words.
@@ -242,6 +277,80 @@ window.APP = {
   },
 
   // Workers' registration (register.html)
+  // Events and meetings (Step 2.1). The keys are used in the data; change only the words.
+  events: {
+    formats: { in_person: 'In person', virtual: 'Online', hybrid: 'In person and online' },
+    // Shown on each event. 'draft', 'scheduled' and 'cancelled' are stored;
+    // the others follow from the session times.
+    statuses: {
+      draft: 'Draft', upcoming: 'Upcoming', in_progress: 'In progress', completed: 'Completed',
+      cancelled: 'Cancelled', rescheduled: 'Rescheduled'
+    },
+    maxSessions: 30,
+    // Replies to an invitation (Step 2.4). With registration on, “attending”
+    // takes one of the places and the button says “Register”.
+    replies: {
+      attending: 'Attending', maybe: 'Maybe', not_attending: 'Not attending', none: 'No reply yet',
+      register: 'Register', registered: 'Registered'
+    },
+    maxPlaces: 10000,
+    // Check-in (Step 2.5). The database has the same defaults.
+    checkin: {
+      opensMinutes: 60,          // check-in opens this long before a session (each event can change it)
+      checkoutGraceMinutes: 120, // check-out stays open this long after a session ends
+      scanPauseMs: 3000,         // the same Worker ID isn't read twice within this time
+      lateMinutes: 15            // checked in more than this long after the start = late (each event can change it; Step 2.6)
+    }
+  },
+
+  // Calendar (Step 2.7)
+  calendar: {
+    agendaDays: 31,       // the Agenda view shows this many days at a time
+    monthItemsPerDay: 3   // events shown in a day of the Month view before "+N more"
+  },
+
+  // Notifications (Step 2.8). The database makes them; these are the words
+  // and icons the app shows. The reminder time (24 hours) and email copies
+  // (off) are settings in the database: reminder_hours, notification_emails.
+  notifications: {
+    show: 50,                // how many of the latest notifications the page lists
+    kinds: {
+      invitation:   { label: 'Invitation',   icon: 'calendar',       choice: 'When I’m invited to a meeting or event' },
+      reschedule:   { label: 'New time',     icon: 'clock',          choice: 'When the time of an event I’m invited to changes' },
+      cancellation: { label: 'Cancelled',    icon: 'x',              choice: 'When an event I’m invited to is cancelled' },
+      reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder the day before (24 hours ahead)' }
+    }
+  },
+
+  // Attendance statuses (Step 2.6). The database works out each status; these
+  // are only the words and icons shown. "tone" picks the colour (ok, warn, bad,
+  // info, muted); the word is always shown too.
+  attendance: {
+    statuses: {
+      present:              { label: 'Present',          icon: 'check-circle', tone: 'ok' },
+      late:                 { label: 'Late',             icon: 'clock',        tone: 'warn' },
+      left_early:           { label: 'Left early',       icon: 'arrow-left',   tone: 'warn' },
+      excused:              { label: 'Excused',          icon: 'heart',        tone: 'info' },
+      absent:               { label: 'Absent',           icon: 'x',            tone: 'bad' },
+      pending_verification: { label: 'To be confirmed',  icon: 'help',         tone: 'warn' },
+      not_applicable:       { label: 'Not applicable',   icon: 'help',         tone: 'muted' },
+      awaiting:             { label: 'Not checked in yet', icon: 'clock',      tone: 'muted' }
+    },
+    // Counted as attending in the percentage on My Attendance
+    attended: ['present', 'late', 'left_early'],
+    // Left out of the percentage (not yet known, or didn't apply)
+    notCounted: ['pending_verification', 'not_applicable', 'awaiting', 'excused'],
+    historyMonths: 12,   // My Attendance shows this far back (the database uses the same)
+    leaderDaysBack: 90   // the Attendance page lists sessions from this far back
+  },
+
+  // Attendance reports (Step 2.9). Counting uses APP.attendance above, the
+  // same rules as My Attendance.
+  reports: {
+    daysBack: 90,         // the event list starts this many days ago (people can change it, up to a year)
+    csvColumns: ['Name', 'Registration no.', 'Department', 'Session', 'Session start', 'Status', 'Checked in', 'Checked out', 'Expected']
+  },
+
   registration: {
     // true = the Workers' Directorate approves each new registration first.
     approvalRequired: true,

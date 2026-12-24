@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, UI = window.MSCAdmin;
+  var Save = window.MSCSave;   // demo: changes the screen only; connected: saves to the database first
   if (!M || !WF || M.denied) return;
   var DEMO = window.DEMO;
   var esc = M.esc, icon = window.icon;
@@ -48,8 +49,13 @@
         return {};
       },
       onSave: function (v) {
+        return Save.save(function (db) {
+          return isNew
+            ? db.from('ministries').insert({ name: v.name }).select('id').single()
+            : db.from('ministries').update({ name: v.name }).eq('id', m.id).select('id');
+        }, function (data) {
         if (isNew) {
-          DEMO.ministries.push({ id: 'm' + Date.now(), name: v.name, active: true });
+          DEMO.ministries.push({ id: data ? data.id : 'm' + Date.now(), name: v.name, active: true });
         } else if (m.name !== v.name) {
           // Demo records refer to ministries by name; the database will use ids.
           WF.allWorkers().forEach(function (w) {
@@ -59,7 +65,8 @@
           m.name = v.name;
         }
         render();
-        UI.toast((isNew ? v.name + ' added' : 'Renamed to ' + v.name) + ' (demo only).');
+        UI.toast((isNew ? v.name + ' added' : 'Renamed to ' + v.name) + Save.note + '.');
+        });
       }
     });
   }
@@ -72,9 +79,13 @@
         : 'Workers will be able to choose it again.',
       confirmLabel: m.active ? 'Deactivate' : 'Reactivate',
       onConfirm: function () {
-        m.active = !m.active;
-        render();
-        UI.toast(m.name + (m.active ? ' reactivated' : ' deactivated') + ' (demo only).');
+        return Save.save(function (db) {
+          return db.from('ministries').update({ active: !m.active }).eq('id', m.id).select('id');
+        }, function () {
+          m.active = !m.active;
+          render();
+          UI.toast(m.name + (m.active ? ' reactivated' : ' deactivated') + Save.note + '.');
+        });
       }
     });
   }

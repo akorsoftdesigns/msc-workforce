@@ -11,12 +11,14 @@
    The IT administrator sees no personal data (v2.1 plan), so has no access.
    In the live app the database enforces all of this, not just this page.
    Demo: status changes stay in memory until the page is reloaded.
+   Connected: a status change is saved by the database action
+   change_worker_status, which checks who may change whose status.
    ========================================================================== */
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, UI = window.MSCAdmin;
   if (!M || !WF || M.denied) return;
-  var APP = window.APP, DEMO = window.DEMO;
+  var APP = window.APP, DEMO = window.DEMO, Save = window.MSCSave;
   var esc = M.esc, icon = window.icon, role = M.role;
   var me = DEMO.currentWorker || {};
   var STATUS = APP.workerStatus;
@@ -206,13 +208,17 @@
       ],
       validate: function (v) { return v.reason ? {} : { reason: 'Give a reason. It’s kept in the worker’s record.' }; },
       onSave: function (v) {
-        (w.statusHistory = w.statusHistory || []).push({
-          from: w.status, to: v.status, reason: v.reason, byId: me.id,
-          on: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        return Save.save(function (db) {
+          return db.rpc('change_worker_status', { p_worker: w.id, p_status: v.status, p_reason: v.reason });
+        }, function () {
+          (w.statusHistory = w.statusHistory || []).push({
+            from: w.status, to: v.status, reason: v.reason, byId: me.id,
+            on: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+          });
+          w.status = v.status;
+          renderWorker();
+          UI.toast('Status changed to ' + STATUS[v.status] + Save.note + '.');
         });
-        w.status = v.status;
-        renderWorker();
-        UI.toast('Status changed to ' + STATUS[v.status] + ' (demo only).');
       }
     });
   }

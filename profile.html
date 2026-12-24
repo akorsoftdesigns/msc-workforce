@@ -33,7 +33,7 @@
 
         <p class="note profile-note">
           <span data-icon="help"></span>
-          <span>You can’t edit these details yet. Editing arrives once sign-in is connected (step 1.7). Until then, please ask the Workers’ Directorate to correct anything that’s wrong.</span>
+          <span>You can’t edit these details here yet. Please ask the Workers’ Directorate to correct anything that’s wrong.</span>
         </p>
 
         <section class="card page-section" aria-labelledby="personal-title">
@@ -81,11 +81,23 @@
           </dl>
         </section>
 
+        <section class="card page-section" id="notify" aria-labelledby="notify-title" tabindex="-1">
+          <h2 class="card-title" id="notify-title">Notifications</h2>
+          <form id="notify-form" novalidate>
+            <fieldset class="notify-choices">
+              <legend>Tell me in the app</legend>
+              <div id="notify-list"></div>
+            </fieldset>
+            <p class="hint">Notifications stay inside the app. No emails are sent for now; email copies can be added later, and you’ll be able to choose them here.</p>
+            <button class="btn btn-primary btn-sm" type="submit">Save my choices</button>
+          </form>
+        </section>
+
         <section class="card page-section" aria-labelledby="account-title">
           <h2 class="card-title" id="account-title">Account</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Sign-in email</dt><dd data-profile="email"></dd></div>
-            <div class="detail-row"><dt>Password</dt><dd>Change it once sign-in is connected (step 1.7)</dd></div>
+            <div class="detail-row"><dt>Password</dt><dd>Use “Forgot your password?” on the <a data-module="signin" href="signin.html">sign-in page</a> to change it.</dd></div>
           </dl>
         </section>
 
@@ -98,8 +110,10 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/pages/profile.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/pages/profile.js"></script>
 </body>
 </html>

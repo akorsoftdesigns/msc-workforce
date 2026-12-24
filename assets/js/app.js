@@ -34,7 +34,8 @@
 
   /* ---- Current role (demo) and page ------------------------------------- */
   var roleKeys = APP.roles.map(function (r) { return r.key; });
-  var role = store(STORE_ROLE);
+  // Connected mode: the role comes from the database (data.js). Demo: the switcher.
+  var role = DEMO.connectedRole || store(STORE_ROLE);
   if (roleKeys.indexOf(role) === -1) role = DEMO.defaultRole || roleKeys[0];
 
   function canSee(item) {
@@ -165,6 +166,16 @@
       APP.roles.map(function (r) {
         return '<option value="' + esc(r.key) + '"' + (r.key === role ? ' selected' : '') + '>' + esc(r.label) + '</option>';
       }).join('') + '</select></label>';
+  } else if (APP.dataMode === 'connected') {
+    // Connected to the test database (Step 1.9e): say so, and offer Sign out
+    demo = document.createElement('div');
+    demo.className = 'demo-banner';
+    demo.setAttribute('role', 'note');
+    var saves = ((APP.connection && APP.connection.savesOn) || []).indexOf(currentKey) !== -1;
+    demo.innerHTML =
+      '<p><strong>Test database</strong> · Fictional data, as the access rules allow you to see it. ' +
+        (saves ? 'Changes on this screen are saved.' : 'Changes on this screen aren’t saved yet.') + '</p>' +
+      '<a href="' + esc((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1">Sign out</a>';
   }
 
   // Bottom navigation (phone and tablet)
@@ -237,7 +248,7 @@
   sheet.addEventListener('close', function () { moreBtn.focus(); });
 
   // Demo role switcher: remember the choice and redraw
-  if (demo) {
+  if (demo && demo.querySelector('select')) {
     demo.querySelector('select').addEventListener('change', function (e) {
       store(STORE_ROLE, e.target.value);
       location.reload();

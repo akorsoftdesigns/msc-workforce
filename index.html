@@ -63,10 +63,9 @@
 
           <section class="card" aria-labelledby="upcoming-title">
             <h2 class="card-title" id="upcoming-title">Upcoming meetings</h2>
-            <div class="empty-state">
-              <span data-icon="calendar-check"></span>
-              <p>No meetings to show yet. Meetings arrive in Phase 2.</p>
-            </div>
+            <!-- The next meetings this worker is invited to (home.js, Step 2.2) -->
+            <ul class="meetings meetings-compact" id="home-meetings" role="list"></ul>
+            <a class="card-link" href="meetings.html" data-module="meetings">See all my meetings <span data-icon="arrow-right"></span></a>
           </section>
 
           <section class="card" aria-labelledby="announcements-title">
@@ -87,8 +86,11 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/pages/home.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/events.js
+                     assets/js/pages/home.js"></script>
 </body>
 </html>

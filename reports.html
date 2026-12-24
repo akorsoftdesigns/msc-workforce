@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reports · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Attendance reports (Step 2.9): per event and per session, expected,
+     present, late, left early, excused, absent and to be confirmed, with the
+     number counted always shown. Each number opens its list. CSV export is
+     recorded in the export log first. The database decides who each person
+     may see. Script: assets/js/pages/reports.js; settings: APP.reports. -->
+<body data-page="reports">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">Leadership</p>
+          <h1 class="page-title">Attendance reports</h1>
+          <p class="lead">Who was expected and who came, for each meeting or event. You see the people you’re responsible for.</p>
+        </div>
+
+        <section class="card page-section" id="rp-pick" aria-labelledby="rp-pick-title">
+          <h2 class="card-title" id="rp-pick-title">Choose an event</h2>
+          <form class="rp-dates" id="rp-dates" novalidate>
+            <div class="field">
+              <label class="label" for="rp-from">From</label>
+              <input class="input" type="date" id="rp-from" required>
+            </div>
+            <div class="field">
+              <label class="label" for="rp-to">To</label>
+              <input class="input" type="date" id="rp-to" required>
+            </div>
+            <button class="btn btn-outline btn-sm" type="submit">Show events</button>
+          </form>
+          <p class="field-error" id="rp-dates-error" hidden></p>
+          <p class="hint" id="rp-list-count" aria-live="polite"></p>
+          <div id="rp-list"></div>
+        </section>
+
+        <section class="card page-section" id="rp-report" aria-labelledby="rp-title" hidden>
+          <button class="btn btn-outline btn-sm" type="button" id="rp-back"><span data-icon="arrow-left"></span> All events</button>
+          <h2 class="card-title rp-title" id="rp-title" tabindex="-1"></h2>
+          <p class="hint" id="rp-sub"></p>
+          <div class="field rp-session-field">
+            <label class="label" for="rp-session">Session</label>
+            <select class="select" id="rp-session"></select>
+          </div>
+          <div id="rp-summary"></div>
+          <div class="rp-list-head">
+            <h3 class="rp-list-title" id="rp-people-title" aria-live="polite"></h3>
+            <div class="rp-list-actions">
+              <button class="btn btn-outline btn-sm" type="button" id="rp-show-all" hidden>Show everyone</button>
+              <button class="btn btn-primary btn-sm" type="button" id="rp-csv"><span data-icon="upload"></span> Download CSV</button>
+            </div>
+          </div>
+          <div id="rp-people"></div>
+          <p class="hint rp-note">The CSV holds names, registration numbers, departments and attendance for the list above (not reasons or contact details). Each download is recorded in the export log. Keep the file safe and delete it when you’re done.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/pages/reports.js"></script>
+</body>
+</html>

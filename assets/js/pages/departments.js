@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, UI = window.MSCAdmin;
+  var Save = window.MSCSave;   // demo: changes the screen only; connected: saves to the database first
   if (!M || !WF || M.denied) return;
   var APP = window.APP, DEMO = window.DEMO;
   var esc = M.esc, icon = window.icon;
@@ -163,13 +164,31 @@
         return errors;
       },
       onSave: function (v) {
-        var target = d || { id: v.abbr.toLowerCase(), active: true, teams: [], leaders: {} };
-        target.name = v.name;
-        if (!locked) target.abbr = v.abbr.toUpperCase();
-        (APP.positions || []).forEach(function (p) { target.leaders[p.key] = v['leader-' + p.key] || null; });
-        if (isNew) DEMO.departments.push(target);
-        render();
-        UI.toast(isNew ? target.name + ' added (demo only).' : 'Changes to ' + target.name + ' saved (demo only).');
+        // Connected mode: save the department, then any leader changes (one database action)
+        function toDatabase(db) {
+          var row = { name: v.name };
+          if (!locked) row.abbr = v.abbr.toUpperCase();
+          if (isNew) return db.from('departments').insert(row).select('id').single();
+          var leaders = {};
+          (APP.positions || []).forEach(function (p) {
+            var picked = v['leader-' + p.key] || null;
+            if (picked !== ((d.leaders || {})[p.key] || null)) leaders[p.key] = picked;
+          });
+          return db.from('departments').update(row).eq('id', d.id).select('id').then(function (r) {
+            if (r.error || !r.data.length || !Object.keys(leaders).length) return r;
+            return db.rpc('set_department_leaders', { p_department: d.id, p_leaders: leaders })
+              .then(function (r2) { return r2.error ? r2 : r; });
+          });
+        }
+        return Save.save(toDatabase, function (data) {
+          var target = d || { id: data ? data.id : v.abbr.toLowerCase(), active: true, teams: [], leaders: {} };
+          target.name = v.name;
+          if (!locked) target.abbr = v.abbr.toUpperCase();
+          (APP.positions || []).forEach(function (p) { target.leaders[p.key] = v['leader-' + p.key] || null; });
+          if (isNew) DEMO.departments.push(target);
+          render();
+          UI.toast(isNew ? target.name + ' added' + Save.note + '.' : 'Changes to ' + target.name + ' saved' + Save.note + '.');
+        });
       }
     });
   }
@@ -183,9 +202,13 @@
         : 'It will be open for registration again.',
       confirmLabel: d.active ? 'Deactivate' : 'Reactivate',
       onConfirm: function () {
-        d.active = !d.active;
-        render();
-        UI.toast(d.name + (d.active ? ' reactivated' : ' deactivated') + ' (demo only).');
+        return Save.save(function (db) {
+          return db.from('departments').update({ active: !d.active }).eq('id', d.id).select('id');
+        }, function () {
+          d.active = !d.active;
+          render();
+          UI.toast(d.name + (d.active ? ' reactivated' : ' deactivated') + Save.note + '.');
+        });
       }
     });
   }

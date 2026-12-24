@@ -1,7 +1,7 @@
 /* ==========================================================================
    MSC Workforce — Home page
-   Fills in the greeting, status, quick-action tiles, "My service" and the
-   profile checklist.
+   Fills in the greeting, status, quick-action tiles, "My service", the
+   profile checklist and the next meetings (Step 2.2, from events.js).
    Tiles and their order are set in APP.quickActions (config.js).
    ========================================================================== */
 (function () {
@@ -60,6 +60,15 @@
         '<span class="check-mark">' + window.icon(i.done ? 'check' : 'arrow-right') + '</span>' +
         '<span>' + M.esc(i.text) + (i.done ? '<span class="sr-only"> (done)</span>' : '') + '</span></li>';
     }).join('');
+  }
+
+  // "Upcoming meetings": the next three this worker is invited to (Step 2.2)
+  var meetings = document.getElementById('home-meetings');
+  if (meetings && window.EV) {
+    var next = window.EV.myEvents('upcoming').slice(0, 3);
+    meetings.innerHTML = next.length
+      ? next.map(function (e) { return window.EV.meetingHTML(e, false); }).join('')
+      : '<li class="empty-state">' + window.icon('calendar-check') + '<p>No upcoming meetings for you yet.</p></li>';
   }
 
   // Quick-action tiles

@@ -6,16 +6,23 @@
      decision: approve, ask for more information, or don't approve.
    Rules (approval, numbers, duplicates) are in assets/js/review.js.
    Demo: changes stay in memory until the page is reloaded; no email is sent.
+   Connected: approving can also email the person (send-approval, Step 1.9f)
+   when APP.connection.emails.approvals is true.
    ========================================================================== */
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, DC = window.DC, REV = window.REV, UI = window.MSCAdmin;
+  var Save = window.MSCSave;   // demo: changes the screen only; connected: saves to the database first
   if (!M || !WF || !DC || !REV || M.denied) return;
   var APP = window.APP, DEMO = window.DEMO;
   var LABEL = APP.registrationStatus;
   var esc = M.esc, icon = window.icon;
   var me = DEMO.currentWorker || {};
   var canReview = WF.can(M.role, 'reviewRegistrations');
+  // Connected: only approval can email the person (Step 1.9f, when
+  // APP.connection.emails.approvals is true); other decisions are seen when
+  // they sign in. The demo never sends anything.
+  var APPROVAL_EMAIL = Save.connected && ((APP.connection || {}).emails || {}).approvals === true;
   var regId = new URLSearchParams(window.location.search).get('r');
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -179,7 +186,8 @@
       approve.disabled = !!block;
       document.getElementById('approve-hint').textContent = block
         ? 'Can’t approve yet: ' + block
-        : 'Approving gives registration number ' + REV.nextRegNo(r.answers.departmentId) + ' and the Worker ID, and sends a welcome email.';
+        : 'Approving gives registration number ' + REV.nextRegNo(r.answers.departmentId) + ' and the Worker ID' +
+          (Save.connected && !APPROVAL_EMAIL ? '. No welcome email is sent: let them know yourself.' : ', and sends a welcome email.');
       document.getElementById('ask-info').disabled = r.status === 'email_pending';
     }
     document.getElementById('reg-answers').innerHTML = answersHTML(r);
@@ -187,6 +195,13 @@
   }
 
   /* ---- Decisions --------------------------------------------------------- */
+  function noEmail() { return Save.connected ? ' No email was sent.' : ' Demo: no email was sent.'; }
+
+  /** Connected mode: one review decision through the database action. */
+  function review(r, status, note) {
+    return function (db) { return db.rpc('review_registration', { p_id: r.id, p_status: status, p_note: note || '' }); };
+  }
+
   function after(text) {
     renderDetail();
     UI.toast(text);
@@ -198,9 +213,29 @@
     var number = REV.nextRegNo(r.answers.departmentId);
     UI.confirm({
       title: 'Approve ' + nameOf(r) + '?',
-      message: 'They become an active worker with registration number ' + number + ' and can use their Worker ID. A welcome email is sent to ' + r.answers.email + '.',
+      message: 'They become an active worker with registration number ' + number + ' and can use their Worker ID.' +
+        (Save.connected ? ' (The database issues the number, so it may differ if someone else approves at the same moment.)' : '') +
+        (APPROVAL_EMAIL || !Save.connected ? ' A welcome email with their number is sent to ' + r.answers.email + '.' : ' No email is sent: let them know yourself.'),
       confirmLabel: 'Approve',
-      onConfirm: function () { var n = REV.approve(r, me.id); after('Approved. Registration number ' + n + ' (demo: no email was sent).'); }
+      onConfirm: function () {
+        // The database issues the number (locked, so two approvals never share one).
+        // With approval emails on, the send-approval function approves, then emails.
+        return Save.save(function (db) {
+          return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', { registration: r.id })
+            : db.rpc('approve_registration', { p_id: r.id });
+        }, function (data) {
+          var n = REV.approve(r, me.id);
+          if (data) {
+            var w = WF.byId(r.workerId);
+            if (w) { w.id = data.worker_id; w.regNo = data.number || w.regNo; }
+            r.workerId = data.worker_id;
+            n = r.regNo = data.number || n;
+          }
+          var mail = !APPROVAL_EMAIL ? noEmail() : data.sent ? ' Welcome email sent to ' + r.answers.email + '.'
+            : ' The welcome email couldn’t be sent: please let them know yourself.';
+          after('Approved. Registration number ' + n + '.' + mail);
+        });
+      }
     });
   }
 
@@ -208,11 +243,16 @@
     var r = REV.registration(regId);
     UI.openForm({
       title: 'Ask ' + r.answers.firstName + ' for more information',
-      intro: 'This is emailed to ' + r.answers.email + '. Ask only for what you need to decide.',
+      intro: (Save.connected ? 'The person sees this when they sign in. No email is sent.' : 'This is emailed to ' + r.answers.email + '.') +
+        ' Ask only for what you need to decide.',
       submitLabel: 'Send request',
       fields: [{ name: 'message', label: 'What do you need to know?', type: 'textarea', required: true, maxlength: 500 }],
       validate: function (v) { return v.message ? {} : { message: 'Write what you need to know.' }; },
-      onSave: function (v) { REV.requestInfo(r, me.id, v.message); after('Request sent (demo: no email was sent).'); }
+      onSave: function (v) {
+        return Save.save(review(r, 'info_needed', v.message), function () {
+          REV.requestInfo(r, me.id, v.message); after('Request saved.' + noEmail());
+        });
+      }
     });
   }
 
@@ -220,11 +260,16 @@
     var r = REV.registration(regId);
     UI.openForm({
       title: 'Don’t approve ' + nameOf(r) + '?',
-      intro: 'The reason is emailed to ' + r.answers.email + '. Be kind and clear, and say what they can do next.',
+      intro: (Save.connected ? 'The person will see the reason.' : 'The reason is emailed to ' + r.answers.email + '.') +
+        ' Be kind and clear, and say what they can do next.',
       submitLabel: 'Don’t approve',
       fields: [{ name: 'reason', label: 'Reason', type: 'textarea', required: true, maxlength: 500 }],
       validate: function (v) { return v.reason ? {} : { reason: 'Give a reason. The person will see it.' }; },
-      onSave: function (v) { REV.reject(r, me.id, v.reason); after('Registration not approved (demo: no email was sent).'); }
+      onSave: function (v) {
+        return Save.save(review(r, 'rejected', v.reason), function () {
+          REV.reject(r, me.id, v.reason); after('Registration not approved.' + noEmail());
+        });
+      }
     });
   }
 
@@ -233,7 +278,12 @@
   if (regId) {
     document.getElementById('list-view').hidden = true;
     document.getElementById('detail-view').hidden = false;
-    if (canReview) REV.startReview(REV.registration(regId), me.id);
+    // Opening a waiting registration marks it "under review" (quietly; a refusal changes nothing)
+    var opened = REV.registration(regId);
+    if (canReview && opened.status === 'submitted') {
+      var marking = Save.save(review(opened, 'under_review'), function () { REV.startReview(opened, me.id); renderDetail(); });
+      if (marking) marking.catch(function () {});
+    }
     document.getElementById('approve').addEventListener('click', onApprove);
     document.getElementById('ask-info').addEventListener('click', onAskInfo);
     document.getElementById('reject').addEventListener('click', onReject);

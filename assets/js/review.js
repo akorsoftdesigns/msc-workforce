@@ -104,6 +104,20 @@
   var alerts = [];
   var nearMisses = {};        // registration id → similar records below the threshold
 
+  // Connected mode: the database has already found the alerts (data.js) and
+  // names each reason by a key. They are shown as they are; this page only
+  // works out the "similar but below the threshold" hints.
+  var stored = DEMO.duplicateAlerts || null;
+  var REASON_TEXT = {
+    sameEmail: 'Same email address', sameName: 'Same first and last name', reversedName: 'Same names in reverse order',
+    similarName: 'Names spelled very alike', middleInitial: 'Middle name and initial agree',
+    sameBirthday: 'Same birthday (day and month)', samePhone: 'Same phone number', sameDepartment: 'Same department'
+  };
+  if (stored) stored.forEach(function (x) {
+    x.reasons = (x.reasonKeys || []).map(function (k) { return { text: REASON_TEXT[k] || k, points: CFG.points[k] || 0 }; });
+    alerts.push(x);
+  });
+
   function candidatesFor(r) {
     var list = [];
     WF.allWorkers().forEach(function (w) {
@@ -117,6 +131,7 @@
   }
 
   function addAlert(a, b, result) {
+    if (stored) return;                        // the database decides what is flagged
     var id = [a.key, b.key].sort().join('|');
     if (alerts.some(function (x) { return x.id === id; })) return;
     alerts.push({ id: id, a: a.key, b: b.key, score: result.score, reasons: result.reasons, status: 'open', foundOn: DC.today() });
@@ -134,6 +149,7 @@
       });
     });
     // Worker records against each other (people registered twice in the past)
+    if (stored) { refreshStatuses(); return; }
     var workers = WF.allWorkers().filter(function (w) { return !w.mergedInto; });
     for (var i = 0; i < workers.length; i++) {
       for (var j = i + 1; j < workers.length; j++) {
@@ -154,7 +170,8 @@
     regs.forEach(function (r) {
       var open = openAlertsFor('r:' + r.id).length;
       if (open && (r.status === 'submitted' || r.status === 'under_review')) { r.statusBeforeDuplicate = r.status; r.status = 'duplicate_review'; }
-      if (!open && r.status === 'duplicate_review') { r.status = r.statusBeforeDuplicate || 'submitted'; delete r.statusBeforeDuplicate; }
+      // (the database puts it back to "being reviewed")
+      if (!open && r.status === 'duplicate_review') { r.status = r.statusBeforeDuplicate || (stored ? 'under_review' : 'submitted'); delete r.statusBeforeDuplicate; }
     });
   }
 

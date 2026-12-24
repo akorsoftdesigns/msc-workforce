@@ -17,6 +17,9 @@
   --blue-hover: #284789;
   --coral: #FF485E;
   --coral-hover: #CF2444;
+  --coral-fill: #CF2444;      /* coral behind white text (buttons, badges): 5.3:1 */
+  --coral-fill-hover: #A81D37;
+  --coral-on-pink: #B91C3A;   /* red text on the pale pink #FFE5E9: 5.3:1 */
   --coral-text: #CF2444;      /* coral for small text on light backgrounds */
   --coral-light: #FF9EAC;     /* coral accent on blue backgrounds */
 
@@ -25,7 +28,7 @@
   --white: #FFFFFF;
   --text: #334155;
   --soft-blue: #EEF2F9;
-  --muted: #64748B;
+  --muted: #5B6B82;           /* at least 4.5:1 on the light backgrounds */
   --border: #E2E8F0;
   --navy: #101C33;
 
@@ -108,12 +111,12 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   transition: background-color var(--speed), color var(--speed), border-color var(--speed);
 }
 .btn .icon { width: 20px; height: 20px; }
-.btn-primary { background: var(--coral); color: var(--white); }
-.btn-primary:hover { background: var(--coral-hover); }
+.btn-primary { background: var(--coral-fill); color: var(--white); }
+.btn-primary:hover { background: var(--coral-fill-hover); }
 .btn-secondary { background: var(--blue); color: var(--white); }
 .btn-secondary:hover { background: var(--blue-hover); }
 .btn-outline { background: transparent; color: var(--blue); border-color: var(--blue); }
-.btn-outline:hover { background: var(--coral); border-color: var(--coral); color: var(--white); }
+.btn-outline:hover { background: var(--coral-fill); border-color: var(--coral-fill); color: var(--white); }
 .btn-outline-light { background: transparent; color: var(--white); border-color: var(--white); }
 .btn-outline-light:hover { background: var(--white); color: var(--blue); }
 /* Not available yet: grey. Pages say why next to the button, not by colour alone. */
@@ -206,7 +209,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .count-badge {
   min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--coral); color: var(--white);
+  background: var(--coral-fill); color: var(--white);
   font-family: var(--font-head); font-weight: 700; font-size: 12px; line-height: 1;
 }
 
@@ -511,7 +514,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 }
 @media (min-width: 640px) { .wizard-card { padding: 40px; } }
 .wizard-title { font-size: var(--fs-h4); font-weight: 700; line-height: 1.3; }
-.wizard-title:focus { outline: none; }
+.wizard-title:focus,
+.invite-state .page-title:focus { outline: none; } /* focused by script for screen readers, not by the keyboard */
 .wizard-intro { margin: 6px 0 28px; color: var(--muted); }
 
 .welcome { text-align: center; }
@@ -623,7 +627,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .status-pill { margin: 0; }
 .status-pill.status-active { background: #E3F4EA; color: #17663A; }
 .status-pill.status-pending { background: #FFF4DB; color: #7A4B00; }
-.status-pill.status-suspended { background: #FFE5E9; color: var(--coral-hover); }
+.status-pill.status-suspended { background: #FFE5E9; color: var(--coral-on-pink); }
 
 /* Worker ID page layout */
 .id-layout { display: grid; gap: 24px; align-items: start; }
@@ -960,3 +964,312 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   font-size: 16px; letter-spacing: 1px; color: var(--navy); overflow-wrap: anywhere;
 }
 .input-code { max-width: 220px; font-size: 22px; letter-spacing: 6px; text-align: center; }
+
+/* 18. Connected mode (data.js) ---------------------------------------------- */
+/* While the database is being read, keep the half-built page hidden */
+.is-loading #app { visibility: hidden; }
+
+/* 19. Events (events.html, Step 2.1) ------------------------------------------ */
+.event-row .unit-row-meta { display: flex; align-items: center; gap: 6px; }
+.event-row .unit-row-meta .icon { width: 16px; height: 16px; flex: none; color: var(--blue); }
+.event-sessions { flex-basis: 100%; font-size: 15px; color: var(--muted); }
+.event-sessions summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+.event-sessions ul { margin: 6px 0 0; padding-left: 20px; }
+/* Sessions inside the event pop-up */
+.field-group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.session-list { display: grid; gap: 12px; margin-bottom: 12px; }
+.session-row { margin: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--bg); }
+.session-num { float: left; width: 100%; margin: 0 0 8px; padding: 0; color: var(--navy); font-weight: 700; font-size: 15px; }
+.session-fields { clear: both; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 520px) {
+  .session-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .session-fields .session-name { grid-column: 1 / -1; }
+}
+.session-remove { margin-top: 8px; }
+
+/* ==========================================================================
+   20. Who is invited and Meetings (Step 2.2)
+   ========================================================================== */
+/* The "Who is invited" box in the event form */
+.aud-summary { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--radius-field); background: var(--soft-blue); color: var(--navy); font-weight: 600; }
+.aud-box { display: grid; gap: 10px; }
+.aud-section { margin: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--bg); }
+.aud-title { padding: 0; color: var(--navy); font-weight: 700; font-size: 15px; }
+summary.aud-title { cursor: pointer; min-height: 32px; display: list-item; }
+fieldset.aud-section .aud-title { float: left; width: 100%; margin-bottom: 8px; }
+fieldset.aud-section .check-list { clear: both; }
+details.aud-section[open] > summary { margin-bottom: 10px; }
+.aud-count { color: var(--muted); font-weight: 500; }
+.aud-list.is-long { max-height: 320px; overflow-y: auto; padding: 2px; }
+.aud-find { margin-bottom: 10px; }
+.aud-box .check { min-height: 44px; padding: 10px 14px; }
+
+/* Meetings list (Meetings page and the Home card) */
+.meetings { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.meeting { display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-top: 1px solid var(--border); }
+.meeting:first-child { border-top: 0; padding-top: 4px; }
+.meeting.is-inactive .meeting-title { color: var(--muted); }
+.meeting-date {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 56px; height: 60px; border-radius: var(--radius-field); background: var(--soft-blue); color: var(--navy);
+}
+.meeting-day { font-family: var(--font-head); font-weight: 800; font-size: 22px; line-height: 1; }
+.meeting-month { margin-top: 2px; font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.meeting-body { flex: 1; min-width: 0; }
+.meeting-title { display: inline; margin: 0; color: var(--navy); font-size: 17px; line-height: 1.4; }
+.meeting-meta { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.meeting-meta .icon { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--blue); }
+.meeting-desc { margin: 8px 0 0; font-size: 15px; }
+.meeting-join { margin-top: 10px; }
+.meetings .event-sessions { margin-top: 8px; }
+.meetings .empty-state { border: 0; }
+.meetings-compact .meeting-title { font-size: 16px; }
+
+/* ==========================================================================
+   21. Repeating events (Step 2.3)
+   ========================================================================== */
+.rep-box { display: grid; gap: 14px; }
+.rep-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: end; }
+.rep-row[hidden], .rep-box [hidden] { display: none; }
+.rep-num { max-width: 110px; }
+.rep-ends { margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+.rep-preview:empty { display: none; }
+.rep-preview { padding: 12px 14px; border-radius: var(--radius-field); background: var(--soft-blue); }
+.rep-summary { margin: 0 0 6px; color: var(--navy); }
+.rep-dates { margin: 0 0 8px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.rep-preview .hint { margin: 0; }
+.rep-problem { display: flex; gap: 6px; margin: 0; color: var(--coral-text); font-weight: 600; }
+.rep-problem .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.series-toggle { display: block; margin-top: 6px; }
+
+/* ==========================================================================
+   22. Replies and registration (Step 2.4)
+   ========================================================================== */
+/* The worker's reply on the Meetings page */
+.rsvp { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.rsvp-q { margin: 0 0 4px; color: var(--navy); font-weight: 600; }
+.rsvp-places { margin: 0 0 8px; }
+.rsvp-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rsvp-btn { background: var(--white); color: var(--blue); border-color: var(--blue); }
+.rsvp-btn:hover { background: var(--soft-blue); color: var(--blue); }
+.rsvp-btn.is-on, .rsvp-btn.is-on:hover { background: var(--blue); color: var(--white); }
+.rsvp-btn .icon { width: 18px; height: 18px; }
+.rsvp-status { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+/* Registration settings in the event form */
+.reg-fields { display: grid; gap: 14px; margin-top: 14px; }
+.reg-fields[hidden] { display: none; }
+.rep-row.reg-closes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The organisers' Replies list */
+.replies-summary { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-field); background: var(--soft-blue); color: var(--navy); font-weight: 600; }
+.replies-list { list-style: none; margin: 14px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; border-top: 1px solid var(--border); }
+.reply-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.reply-name { color: var(--navy); font-weight: 600; }
+.reply-dept { grid-column: 1; color: var(--muted); font-size: 15px; }
+.reply-row .pill { grid-column: 2; grid-row: 1 / span 2; }
+
+/* ==========================================================================
+   23. Check In (Step 2.5)
+   ========================================================================== */
+.ci-info { margin-top: 12px; }
+.ci-info .meeting-meta { margin: 0 0 6px; }
+.ci-window { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 6px; color: var(--navy); font-weight: 600; }
+.ci-window .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--muted); }
+.ci-window.is-open .icon { color: #17663A; }
+.ci-window.is-problem { color: var(--coral-text); }
+.ci-counts { margin: 0; color: var(--muted); }
+.ci-counts strong { color: var(--navy); }
+.ci-mode { margin: 16px 0 0; padding: 0; border: 0; }
+.ci-mode-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+@media (min-width: 900px) { .ci-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; } }
+.ci-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ci-search-row { display: flex; gap: 10px; }
+.ci-search-row .input, .ci-search-row .select { flex: 1; min-width: 0; }
+.ci-demo-scan { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+/* Camera view with a square guide */
+.ci-camera { position: relative; overflow: hidden; margin-top: 4px; border-radius: var(--radius-field); background: var(--navy); aspect-ratio: 4 / 3; }
+.ci-camera video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ci-frame { position: absolute; inset: 50% auto auto 50%; width: 58%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 3px solid var(--white); border-radius: 12px; box-shadow: 0 0 0 999px rgba(16, 28, 51, 0.35); }
+/* Result of the last scan or search: icon, words and colour together */
+.ci-result { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 24px; scroll-margin: 84px 0 96px; padding: 16px 18px; border-radius: var(--radius-card); border: 2px solid; }
+.ci-result.is-ok { background: #E3F4EA; border-color: #17663A; }
+.ci-result.is-already { background: #FFF4DB; border-color: #7A4B00; }
+.ci-result.is-refused { background: #FFE5E9; border-color: var(--coral-text); }
+.ci-result-icon { flex: none; }
+.ci-result-icon .icon { width: 36px; height: 36px; }
+.ci-result.is-ok .ci-result-icon { color: #17663A; }
+.ci-result.is-already .ci-result-icon { color: #7A4B00; }
+.ci-result.is-refused .ci-result-icon { color: var(--coral-text); }
+.ci-result-body > p { margin: 0 0 2px; }
+.ci-result-title { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--navy); }
+.ci-result .btn-link { margin-top: 8px; }
+/* People: search results and who is in */
+.ci-people { list-style: none; margin: 8px 0 0; padding: 0; }
+.ci-person { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.ci-person:last-child { border-bottom: 0; }
+.ci-person-main { display: grid; gap: 2px; min-width: 0; }
+.ci-name { color: var(--navy); font-weight: 600; }
+.ci-sub { color: var(--muted); font-size: 15px; }
+.ci-person > .btn, .ci-person > .pill { flex: none; }
+
+/* 24. Attendance statuses, My Attendance and Attendance (Step 2.6) -------- */
+/* Status pill: icon + words; the colour only adds to the words */
+.att-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--font-head); font-weight: 700; font-size: 13px; background: var(--soft-blue); color: var(--blue);
+}
+.att-pill .icon { width: 15px; height: 15px; flex: none; }
+.att-pill.tone-ok { background: #E3F4EA; color: #17663A; }
+.att-pill.tone-warn { background: #FFF4DB; color: #7A4B00; }
+.att-pill.tone-bad { background: #FFE5E9; color: var(--coral-on-pink); }
+.att-pill.tone-muted { background: #EEF0F4; color: #4A5468; }
+.att-rate { margin: 0 0 14px; font-size: 17px; }
+.att-rate strong { font-family: var(--font-head); font-size: 34px; color: var(--blue); margin-right: 6px; }
+.att-counts { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0 0 14px; padding: 0; list-style: none; }
+.att-counts li { display: inline-flex; align-items: center; gap: 8px; }
+.att-num { font-weight: 700; }
+.att-list { margin: 0; padding: 0; list-style: none; }
+.att-item { display: flex; gap: 12px 16px; justify-content: space-between; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--border); }
+.att-item:first-child { border-top: 0; }
+.att-main { min-width: 0; }
+.att-title { margin: 0 0 4px; font-weight: 700; color: var(--navy); }
+.att-sub { margin: 0 0 2px; color: var(--muted); font-size: 14px; }
+.att-sub .icon { width: 15px; height: 15px; vertical-align: -2px; }
+.att-reason { margin: 6px 0 0; font-size: 14px; font-style: italic; }
+.att-reason span { font-style: normal; color: var(--muted); }
+.att-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex: none; }
+.at-filters { display: grid; gap: 16px; margin-bottom: 8px; }
+@media (min-width: 700px) { .at-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.ma-period, .ma-filter { max-width: 320px; margin-bottom: 18px; }
+@media (max-width: 520px) {
+  .att-item { flex-direction: column; }
+  .att-side { flex-direction: row; align-items: center; flex-wrap: wrap; }
+}
+
+/* 25. Calendar (Step 2.7) ------------------------------------------------- */
+.cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: 16px; }
+.cal-nav, .cal-views { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal-title { margin: 0; font-family: var(--font-head); font-size: 22px; color: var(--navy); flex: 1 1 auto; text-align: center; }
+.cal-title:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+.cal-filters { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.cal-filters summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; color: var(--blue); }
+.cal-filter-grid { display: grid; gap: 16px; margin: 16px 0; }
+@media (min-width: 700px) { .cal-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .cal-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cal-filter-checks { display: grid; gap: 10px; margin-bottom: 14px; }
+@media (min-width: 700px) { .cal-filter-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Month */
+.cal-month { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal-month th { padding: 8px 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.cal-month abbr { text-decoration: none; }
+.cal-month td { height: 112px; vertical-align: top; padding: 4px; border: 1px solid var(--border); }
+.cal-month td.is-other { background: #F8FAFC; }
+.cal-month td.is-other .cal-daynum { color: var(--muted); }
+.cal-daynum { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 700; color: var(--navy); cursor: pointer; }
+.cal-daynum:hover { background: var(--soft-blue); }
+.cal-month td.is-today .cal-daynum { background: var(--blue); color: var(--white); }
+.cal-chips { display: grid; gap: 3px; margin-top: 2px; }
+.cal-chip { display: block; width: 100%; padding: 3px 6px; border: 0; border-radius: 6px; background: var(--soft-blue); color: var(--blue); font: inherit; font-size: 12.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cal-chip:hover { background: #DCE4F5; }
+.cal-chip-time { font-weight: 700; }
+.cal-chip.is-cancelled { background: #F1F5F9; color: var(--muted); text-decoration: line-through; }
+.cal-chip.is-draft { background: #FFF4DB; color: #7A4B00; }
+.cal-more { border: 0; background: none; padding: 2px 6px; font: inherit; font-size: 12.5px; color: var(--blue); text-decoration: underline; cursor: pointer; text-align: left; }
+.cal-dots { display: none; }
+.cal-month-hint { display: none; }
+@media (max-width: 640px) {
+  .cal-month td { height: 54px; padding: 2px; text-align: center; }
+  .cal-chips { display: none; }
+  .cal-dots { display: flex; justify-content: center; gap: 3px; }
+  .cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--coral); }
+  .cal-month-hint { display: block; }
+  .cal-title { order: -1; flex-basis: 100%; text-align: left; }
+}
+/* Week, day and agenda */
+.cal-week { display: grid; gap: 12px; }
+@media (min-width: 1000px) { .cal-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } }
+.cal-weekday { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.cal-weekday.is-today { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+@media (min-width: 1000px) { .cal-week .cal-item { flex-direction: column; gap: 2px; } .cal-week .cal-item-meta { display: none; } }
+.cal-day-head { margin: 0 0 8px; font-size: 15px; font-family: var(--font-head); color: var(--navy); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cal-day-head .pill, .cal-body > .pill { margin: 0; }
+.cal-agenda-day { padding: 14px 0; border-top: 1px solid var(--border); }
+.cal-agenda-day:first-child { border-top: 0; padding-top: 0; }
+.cal-items { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.cal-item { display: flex; gap: 14px; align-items: baseline; }
+.cal-item-time { flex: none; min-width: 92px; font-weight: 700; font-size: 14px; color: var(--navy); }
+.cal-item-main { min-width: 0; }
+.cal-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--blue); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cal-item.is-cancelled .cal-link { color: var(--muted); text-decoration: line-through; }
+.cal-item-meta { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.cal-item-meta .icon, .att-sub .icon { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; }
+.cal-empty { color: var(--muted); margin: 4px 0; font-size: 14px; }
+.cal-sessions { margin: 0 0 10px; padding-left: 20px; }
+.cal-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
+
+/* 26. Notifications (Step 2.8) -------------------------------------------- */
+.nt-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.nt-list { list-style: none; margin: 0; padding: 0; }
+.nt-item { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: start; padding: 14px 12px; border-top: 1px solid var(--border); }
+.nt-item:first-child { border-top: 0; }
+.nt-item.is-unread { background: var(--soft-blue); border-left: 4px solid var(--coral); border-radius: 8px; }
+.nt-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--white); color: var(--blue); border: 1px solid var(--border); }
+.nt-icon .icon { width: 20px; height: 20px; }
+.nt-cancellation { color: var(--coral-text); }
+.nt-main { min-width: 0; }
+.nt-main p { margin: 0; }
+.nt-kind { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.nt-new { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--coral-fill); color: var(--white); font-size: 11px; letter-spacing: .06em; }
+.nt-title { display: block; margin: 2px 0; font-family: var(--font-head); font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+.nt-item:not(.is-unread) .nt-title { font-weight: 600; }
+.nt-text { color: var(--navy); font-size: 15px; overflow-wrap: anywhere; }
+.nt-main .nt-time { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.nt-hint { margin-top: 16px; }
+.notify-choices { border: 0; margin: 0 0 8px; padding: 0; }
+#notify-list { display: grid; gap: 8px; }
+#notify-form .hint { margin: 0 0 14px; }
+.notify-choices legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+@media (max-width: 639px) {
+  .nt-item { grid-template-columns: 32px 1fr; padding: 12px 8px; }
+  .nt-icon { width: 32px; height: 32px; }
+  .nt-toggle { grid-column: 2; justify-self: start; }
+}
+
+/* 27. Attendance reports (Step 2.9) ---------------------------------------- */
+.rp-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+.rp-dates .field { margin: 0; min-width: 160px; }
+.rp-events { list-style: none; margin: 0; padding: 0; }
+.rp-event { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.rp-event p { margin: 0; }
+.rp-event .btn { flex: none; white-space: nowrap; }
+.rp-event-title { font-family: var(--font-head); font-weight: 700; color: var(--navy); }
+.rp-title { margin-top: 14px; }
+.rp-session-field { max-width: 420px; }
+.rp-rate { margin: 12px 0; }
+.rp-rate .hint { display: block; margin-top: 2px; }
+.rp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.rp-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--white); color: var(--navy); font: inherit; }
+.rp-tile:hover { border-color: var(--blue); }
+.rp-tile.is-on { border: 2px solid var(--coral); background: var(--soft-blue); padding: 11px 13px; }
+.rp-tile-n { font-family: var(--font-head); font-size: 26px; font-weight: 800; line-height: 1.1; }
+.rp-tile-label { font-weight: 600; font-size: 14px; }
+.rp-tile-extra { color: var(--muted); font-size: 12px; }
+.rp-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 10px; }
+.rp-list-title { margin: 0; font-size: 17px; }
+.rp-list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.rp-table th, .rp-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.rp-table thead th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.rp-table tbody th { font-weight: 600; color: var(--navy); }
+.rp-reg { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+.rp-walkin { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.rp-note { margin-top: 14px; }
+@media (max-width: 639px) {
+  .rp-event { flex-direction: column; align-items: flex-start; }
+  .rp-tiles { grid-template-columns: repeat(2, 1fr); }
+  .rp-table thead { display: none; }
+  .rp-table, .rp-table tbody, .rp-table tr, .rp-table th, .rp-table td { display: block; }
+  .rp-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .rp-table th, .rp-table td { border: 0; padding: 2px 0; }
+}

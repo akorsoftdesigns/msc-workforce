@@ -15,6 +15,18 @@
    Privacy (demo)
    - Everything stays in this page's memory only. Nothing is saved in the
      browser or sent anywhere, and the form is cleared after "Submit".
+
+   Connected mode (Step 1.9e part 3)
+   - The invitation is checked by the database (check_invitation).
+   - "Begin registration" asks the person to create an account first (or sign
+     in). Supabase emails a link to confirm the address, which brings them
+     back here signed in. Only then is the form shown, so no answers wait in
+     the browser. The password goes to the sign-in service only.
+   - The form's "Account" step is left out (the account exists already) and
+     the email is the account's. The photo isn't collected yet.
+   - "Submit" sends the answers to the database (submit_registration), which
+     checks the invitation again, uses it up, flags possible duplicates for
+     the Directorate and records the privacy choices.
    ========================================================================== */
 (function () {
   'use strict';
@@ -27,6 +39,10 @@
   var icon = window.icon;
 
   var STEPS = ['personal', 'contact', 'workforce', 'account', 'privacy', 'review'];
+  var CONNECTED = APP.dataMode === 'connected';
+  var A = window.MSCAuth;
+  var db = CONNECTED && A && A.configured() ? A.db() : null;
+  var accountEmail = '';            // connected: the signed-in account's email
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
     'August', 'September', 'October', 'November', 'December'];
   var DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -38,6 +54,8 @@
   var verify = document.querySelector('[data-screen="verify"]');
   var duplicate = document.querySelector('[data-screen="duplicate"]');
   var done = document.querySelector('[data-screen="done"]');
+  var accountScreen = document.querySelector('[data-screen="account"]');
+  var invitedDepartment = '';       // connected: the department on the Data Call list
   var inviteCode = new URLSearchParams(window.location.search).get('invite');
   var invitation = null;            // the valid invitation in use, if any
   var submittedEmail = '';
@@ -66,21 +84,43 @@
   for (var d = 1; d <= 31; d++) fillOptions(F.birthDay, [{ value: String(d), label: String(d) }]);
 
   function isActive(x) { return x.active !== false; }
-  // Only active departments and ministries can be chosen (Departments / Ministries screens)
-  var departments = (DEMO.departments || []).filter(isActive);
-  fillOptions(F.primaryDepartment, departments.map(function (dep) { return { value: dep.id, label: dep.name }; }));
-
   function checkboxHTML(name, value, label) {
     var id = name + '-' + value.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     return '<label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" name="' + name +
       '" value="' + S.esc(value) + '"><span><span class="check-title">' + S.esc(label) + '</span></span></label>';
   }
-  document.getElementById('secondary-list').innerHTML = departments.map(function (dep) {
-    return checkboxHTML('secondaryDepartments', dep.id, dep.name);
-  }).join('');
-  document.getElementById('ministry-list').innerHTML = (DEMO.ministries || []).filter(isActive).map(function (m) {
-    return checkboxHTML('ministries', m.name, m.name);
-  }).join('');
+
+  // Only active departments and ministries can be chosen (Departments / Ministries screens)
+  var departments = [];
+  function fillLists(depts, ministries) {
+    departments = depts.filter(isActive);
+    F.primaryDepartment.querySelectorAll('option:not([value=""])').forEach(function (o) { o.remove(); });
+    fillOptions(F.primaryDepartment, departments.map(function (dep) { return { value: dep.id, label: dep.name }; }));
+    document.getElementById('secondary-list').innerHTML = departments.map(function (dep) {
+      return checkboxHTML('secondaryDepartments', dep.id, dep.name);
+    }).join('');
+    document.getElementById('ministry-list').innerHTML = ministries.filter(isActive).map(function (m) {
+      return checkboxHTML('ministries', m.name, m.name);
+    }).join('');
+  }
+  fillLists(DEMO.departments || [], DEMO.ministries || []);
+
+  /** Connected: the lists come from the database once the person is signed in. */
+  function loadLists() {
+    var q = function (query) { return query.then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
+    return Promise.all([
+      q(db.from('departments').select('id, name, abbr, active').order('name')),
+      q(db.from('teams').select('id, department_id, name, active').order('name')),
+      q(db.from('ministries').select('id, name, active').order('name'))
+    ]).then(function (r) {
+      var depts = r[0].map(function (d) {
+        return { id: d.id, name: d.name, abbr: d.abbr, active: d.active,
+          teams: r[1].filter(function (t) { return t.department_id === d.id; }) };
+      });
+      fillLists(depts, r[2]);
+      updateDepartment();
+    });
+  }
 
   /* ---- Apply field settings (required / optional / hidden) -------------- */
   Object.keys(CFG.fields).forEach(function (key) {
@@ -100,6 +140,24 @@
     var required = [].some.call(wrap.querySelectorAll('input, select, textarea'), function (c) { return c.required; });
     if (!required) label.insertAdjacentHTML('beforeend', ' <span class="optional">Optional</span>');
   });
+
+  /* ---- Connected mode: the account exists before the form ---------------- */
+  if (CONNECTED) {
+    // No "Account" step: the password was set when the account was made
+    STEPS.splice(STEPS.indexOf('account'), 1);
+    var accountItem = [].filter.call(document.querySelectorAll('#wizard-steps li'), function (li) { return li.textContent.trim() === 'Account'; })[0];
+    if (accountItem) accountItem.remove();
+    form.querySelector('[data-step="account"]').querySelectorAll('input').forEach(function (c) { c.disabled = true; });
+    // The email is the account's (the database uses that one)
+    F.email.readOnly = true;
+    document.getElementById('email-hint').textContent = 'This is your sign-in email. To use another one, create an account with it.';
+    // Photos need file storage, which isn't set up yet
+    var photoField = document.getElementById('photo').closest('.field');
+    photoField.hidden = true;
+    document.getElementById('photo').disabled = true;
+    var photoLine = welcome.querySelector('[data-icon="camera"]');
+    if (photoLine) photoLine.closest('li').hidden = true;
+  }
 
   /* ---- Department → teams and secondary departments --------------------- */
   function updateDepartment() {
@@ -335,10 +393,33 @@
 
   form.addEventListener('submit', function (e) { e.preventDefault(); goNext(); });
   form.querySelector('[data-action="back"]').addEventListener('click', goBack);
-  welcome.querySelector('[data-action="start"]').addEventListener('click', function () {
+  function openForm() {
     welcome.hidden = true;
     form.hidden = false;
     showStep(0);
+  }
+  welcome.querySelector('[data-action="start"]').addEventListener('click', function () {
+    if (!CONNECTED) { openForm(); return; }
+    var btn = this;
+    btn.disabled = true;
+    // Signed in (for example back from the confirmation email): straight to the form
+    A.session().then(function (s) {
+      if (!s.ok || !s.session) { btn.disabled = false; show(accountScreen); return; }
+      accountEmail = s.session.user.email;
+      return loadLists().then(function () {
+        btn.disabled = false;
+        F.email.value = accountEmail;
+        if (invitedDepartment && departments.some(function (x) { return x.id === invitedDepartment; }) && !F.primaryDepartment.value) {
+          F.primaryDepartment.value = invitedDepartment;
+          updateDepartment();
+        }
+        openForm();
+      });
+    }).catch(function (err) {
+      btn.disabled = false;
+      if (window.console) console.error(err);
+      document.getElementById('invite-valid').textContent = 'We can’t reach the workforce database. Check your internet connection and try again.';
+    });
   });
 
   /* ---- Review ------------------------------------------------------------ */
@@ -391,6 +472,7 @@
         ['Location check-in', yesNo('consentLocation')]
       ] }
     ];
+    if (CONNECTED) sections = sections.filter(function (s) { return s.step !== 'account'; });   // no such step
     document.getElementById('review-content').innerHTML = sections.map(function (s) {
       var rows = s.rows.filter(function (r) { return r[1] !== null; }).map(function (r) {
         return '<div class="review-row"><dt>' + S.esc(r[0]) + '</dt>' +
@@ -411,7 +493,7 @@
 
   /* ---- Submit (demo: nothing is saved or sent) --------------------------- */
   function show(screen) {
-    [inviteScreen, welcome, form, verify, duplicate, done].forEach(function (s) { s.hidden = s !== screen; });
+    [inviteScreen, welcome, accountScreen, form, verify, duplicate, done].forEach(function (s) { s.hidden = s !== screen; });
     focusHeading(screen);
   }
 
@@ -421,6 +503,7 @@
       var problems = checkStep(i);
       if (problems.length) { returnToReview = true; showStep(i); showSummary(problems); return; }
     }
+    if (CONNECTED) { submitToDatabase(); return; }
     // Same email or phone as a registered worker: neutral message, the form is kept
     if (DC.alreadyRegistered(val('email'), val('phone'))) { show(duplicate); return; }
 
@@ -437,6 +520,63 @@
     if (invitation) invitation.usedOn = DC.today();
     resetForm();
     show(verify);
+  }
+
+  /* ---- Connected: send the answers to the database ----------------------- */
+  function checkedValues(name) {
+    return [].filter.call(form.querySelectorAll('input[name="' + name + '"]'), function (b) { return b.checked && !b.disabled; })
+      .map(function (b) { return b.value; });
+  }
+  /** Only the answers the database keeps (see private.clean_answers); hidden fields are left out. */
+  function answers() {
+    var a = {};
+    ['title', 'firstName', 'middleName', 'lastName', 'preferredName', 'phone', 'address', 'city', 'state', 'zip', 'country',
+      'professionCategory', 'profession', 'responsibilities'].forEach(function (k) {
+      var v = val(k);
+      if (v !== null) a[k] = v;
+    });
+    if (!F.birthMonth.disabled && F.birthMonth.value) { a.birthMonth = +F.birthMonth.value; a.birthDay = +F.birthDay.value; }
+    a.departmentId = F.primaryDepartment.value;
+    a.team = F.team.disabled ? '' : F.team.value;
+    a.secondaryDepartments = checkedValues('secondaryDepartments');
+    a.ministries = checkedValues('ministries');
+    a.consents = { processing: F.consentProcessing.checked, birthday: F.consentBirthday.checked, photo: F.consentPhoto.checked,
+      email: F.consentEmail.checked, location: F.consentLocation.checked };
+    return a;
+  }
+
+  var sending = false;
+  function submitToDatabase() {
+    if (sending) return;
+    sending = true;
+    var next = form.querySelector('[data-action="next"]');
+    next.disabled = true;
+    nextText.textContent = 'Sending…';
+    var name = val('preferredName') || val('firstName');
+    db.rpc('submit_registration', { p_code: inviteCode, p_answers: answers() }).then(function (r) {
+      sending = false;
+      next.disabled = false;
+      nextText.textContent = 'Submit registration';
+      if (r.error) throw r.error;
+      document.getElementById('done-name').textContent = name;
+      document.getElementById('done-message').textContent =
+        'Your registration has been sent to the Workers’ Directorate for review. Once it’s approved, you’ll get your registration number ' +
+        'and your virtual Worker ID. You can sign in at any time to see how it’s going.';
+      invitation = null;
+      resetForm();
+      show(done);
+    }).catch(function (err) {
+      sending = false;
+      next.disabled = false;
+      nextText.textContent = 'Submit registration';
+      if (window.console) console.error(err);
+      var msg = err && (err.code === 'P0001' || err.code === '42501') ? err.message
+        : /fetch|network/i.test((err && err.message) || '') ? 'We can’t reach the workforce database. Check your internet connection and try again.'
+        : 'Your registration couldn’t be sent. Please try again, or contact the Workers’ Directorate.';
+      summary.innerHTML = '<h2 class="error-summary-title">' + icon('alert') + 'Your registration wasn’t sent</h2><p>' + S.esc(msg) + '</p>';
+      summary.hidden = false;
+      summary.focus();
+    });
   }
 
   /** j***@example.org: enough to recognise, without showing the whole address. */
@@ -460,8 +600,15 @@
 
   verify.querySelector('[data-action="verified"]').addEventListener('click', function () { show(done); });
   verify.querySelector('[data-action="resend"]').addEventListener('click', function () {
-    document.getElementById('verify-resent').textContent = 'We’ve sent the email again to ' + maskEmail(submittedEmail) + '.' +
-      (APP.demoMode ? ' (Demo: no email was sent.)' : '');
+    var note = document.getElementById('verify-resent');
+    var text = 'We’ve sent the email again to ' + maskEmail(submittedEmail) + '.';
+    if (!CONNECTED) { note.textContent = text + (APP.demoMode ? ' (Demo: no email was sent.)' : ''); return; }
+    var btn = this;
+    btn.disabled = true;
+    A.resendConfirmation(submittedEmail, returnAddress()).then(function (r) {
+      btn.disabled = false;
+      note.textContent = r.ok ? text : r.message;
+    });
   });
   duplicate.querySelector('[data-action="back-to-form"]').addEventListener('click', function () {
     form.hidden = false; duplicate.hidden = true;
@@ -469,8 +616,132 @@
   });
   done.querySelector('[data-action="restart"]').addEventListener('click', checkInvitation);
 
+  /* ---- Connected: create an account first -------------------------------- */
+  /** Where the confirmation email brings the person back: this invitation, signed in. */
+  function returnAddress() {
+    var url = new URL('register.html', document.baseURI);
+    url.searchParams.set('invite', inviteCode || '');
+    // While testing with ?mode=connected, the link has to ask for it too
+    if ((APP.connection || {}).mode !== 'connected') url.searchParams.set('mode', 'connected');
+    return url.href;
+  }
+  function here() { return 'register.html?' + new URL(returnAddress()).search.slice(1); }
+
+  if (CONNECTED) {
+    var accForm = accountScreen;
+    var problem = document.getElementById('account-problem');
+    var signinHref = (APP.connection.signInPage || 'signin.html') + '?next=' + encodeURIComponent(here());
+    document.getElementById('account-signin').href = signinHref;
+    document.querySelectorAll('.public-header-link[data-module="signin"]').forEach(function (a) { a.href = signinHref; });
+    verify.querySelector('p:nth-of-type(2)').textContent = 'The link brings you back here, signed in, to fill in your registration. If you already had an account with this email, sign in instead.';
+    var home = document.getElementById('done-home');
+    home.textContent = 'Go to MSC Workforce';
+    home.href = 'index.html' + ((APP.connection || {}).mode !== 'connected' ? '?mode=connected' : '');
+    done.querySelector('[data-action="restart"]').hidden = true;
+
+    accForm.querySelectorAll('.password-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var input = document.getElementById(btn.getAttribute('aria-controls'));
+        var showIt = input.type === 'password';
+        input.type = showIt ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(showIt));
+        btn.firstChild.textContent = showIt ? 'Hide' : 'Show';
+      });
+    });
+
+    var accEmail = document.getElementById('acc-email');
+    var accPw = document.getElementById('acc-password');
+    var accPw2 = document.getElementById('acc-password2');
+    function accountProblems() {
+      var list = [];
+      var e = accEmail.value.trim();
+      if (!e) list.push([accEmail, 'Enter your email address.']);
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) list.push([accEmail, 'Enter an email address like name@example.com.']);
+      if (!accPw.value) list.push([accPw, 'Create a password.']);
+      else if (accPw.value.length < CFG.passwordMinLength) list.push([accPw, 'Use at least ' + CFG.passwordMinLength + ' characters.']);
+      else if (accPw.value.trim().toLowerCase() === e.toLowerCase()) list.push([accPw, 'Your password can’t be your email address.']);
+      if (!accPw2.value) list.push([accPw2, 'Type your password again.']);
+      else if (accPw2.value !== accPw.value) list.push([accPw2, 'The two passwords don’t match.']);
+      return list;
+    }
+    function showAccountProblems(list, heading) {
+      [accEmail, accPw, accPw2].forEach(function (c) { setError(fieldOf(c), ''); });
+      list.forEach(function (p) { if (p[0]) setError(fieldOf(p[0]), p[1]); });
+      if (!list.length) { problem.hidden = true; problem.innerHTML = ''; return; }
+      problem.innerHTML = '<h2 class="error-summary-title">' + icon('alert') + S.esc(heading || 'Please check this before you continue') + '</h2><ul>' +
+        list.map(function (p) {
+          return '<li>' + (p[0] ? '<a href="#' + p[0].id + '" data-focus="' + p[0].id + '">' + S.esc(p[1]) + '</a>' : S.esc(p[1])) + '</li>';
+        }).join('') + '</ul>';
+      problem.hidden = false;
+      problem.focus();
+    }
+    problem.addEventListener('click', function (e) {
+      var link = e.target.closest('[data-focus]');
+      if (!link) return;
+      e.preventDefault();
+      document.getElementById(link.getAttribute('data-focus')).focus();
+    });
+
+    accForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var list = accountProblems();
+      showAccountProblems(list);
+      if (list.length) return;
+      var btn = document.getElementById('account-submit');
+      btn.disabled = true;
+      btn.textContent = 'Creating your account…';
+      A.signUp(accEmail.value, accPw.value, returnAddress()).then(function (r) {
+        btn.disabled = false;
+        btn.textContent = 'Create account';
+        if (!r.ok) { showAccountProblems([[null, r.message]], 'Your account wasn’t created'); return; }
+        submittedEmail = accEmail.value.trim();
+        accForm.reset();
+        if (r.session) {                         // email confirmation is switched off: carry on
+          welcome.querySelector('[data-action="start"]').click();
+          return;
+        }
+        document.getElementById('verify-email').textContent = maskEmail(submittedEmail);
+        document.getElementById('verify-resent').textContent = '';
+        show(verify);
+      });
+    });
+  }
+
   /* ---- Invitation check -------------------------------------------------- */
+  function showInviteState(state) {
+    inviteScreen.querySelectorAll('[data-invite-state]').forEach(function (el) {
+      el.hidden = el.getAttribute('data-invite-state') !== state;
+    });
+    inviteScreen.setAttribute('aria-labelledby', 'invite-' + state);
+    show(inviteScreen);
+    inviteScreen.querySelector('#invite-' + state).focus();
+  }
+
+  /** Connected: the database checks the code (and notes that the link was opened). */
+  function checkInDatabase() {
+    if (!inviteCode) { showInviteState('none'); return; }
+    db.rpc('check_invitation', { p_code: inviteCode }).then(function (r) {
+      if (r.error) throw r.error;
+      var res = r.data || {};
+      if (res.status !== 'valid') {
+        showInviteState(['used', 'expired', 'revoked'].indexOf(res.status) !== -1 ? res.status : 'unknown');
+        return;
+      }
+      invitation = { code: inviteCode };
+      invitedDepartment = res.department_id || '';
+      if (res.first_name) document.getElementById('welcome-title').textContent = 'Welcome, ' + res.first_name;
+      document.getElementById('invite-valid').textContent = 'Your invitation is valid until ' + DC.formatDate(DC.isoDate(res.expires_at));
+      show(welcome);
+    }).catch(function (err) {
+      if (window.console) console.error(err);
+      document.getElementById('invite-unknown').nextElementSibling.textContent =
+        'We can’t reach the workforce database just now. Check your internet connection and open the link again.';
+      showInviteState('unknown');
+    });
+  }
+
   function checkInvitation() {
+    if (CONNECTED) { checkInDatabase(); return; }
     var inv = DC.byCode(inviteCode);
     var state = !inviteCode ? 'none' : !inv ? 'unknown' : DC.status(inv);
     invitation = null;

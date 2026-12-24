@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Events · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Events (Step 2.1): meetings, workshops and conferences, each with one or
+     more sessions. Organisers create, change and cancel the events they're
+     allowed to manage (APP.permissions.manageEvents); the Directorate also
+     keeps the list of categories. Script: assets/js/pages/events.js. -->
+<body data-page="events">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head page-head-actions">
+          <div>
+            <p class="eyebrow">Leadership</p>
+            <h1 class="page-title">Events</h1>
+            <p class="lead" id="events-lead">Meetings, workshops and conferences. An event can have several sessions, for example one per day of a conference.</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="add-event">
+            <span data-icon="plus"></span> New event
+          </button>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: changes you make on this page last until you reload it. Nothing is saved and no one is notified.</span></p>
+
+        <section class="card page-section" aria-labelledby="event-list-title">
+          <h2 class="card-title" id="event-list-title">Events you organise</h2>
+          <div class="filter-row">
+            <div class="field">
+              <label class="label" for="f-show">Show</label>
+              <select class="select" id="f-show">
+                <option value="upcoming">Upcoming and in progress</option>
+                <option value="draft">Drafts</option>
+                <option value="past">Completed</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="all">All events</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="f-category">Category</label>
+              <select class="select" id="f-category"></select>
+            </div>
+          </div>
+          <p class="hint" id="event-count" aria-live="polite"></p>
+          <ul class="unit-rows event-rows" id="event-list" role="list"></ul>
+          <p class="hint detail-hint">Times are in the church’s time zone. Workers see only the events they’re invited to, on their Meetings page.</p>
+        </section>
+
+        <section class="card page-section" aria-labelledby="category-title" id="category-section" hidden>
+          <div class="card-head">
+            <h2 class="card-title" id="category-title">Event categories</h2>
+            <button class="btn btn-outline btn-sm" type="button" id="add-category"><span data-icon="plus"></span> Add category</button>
+          </div>
+          <p class="hint">The kinds of event organisers can choose. A deactivated category stays on past events but can’t be chosen for new ones.</p>
+          <ul class="unit-rows" id="category-list" role="list"></ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/pages/events.js"></script>
+</body>
+</html>

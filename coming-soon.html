@@ -38,8 +38,9 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/pages/coming-soon.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/app.js
+                     assets/js/pages/coming-soon.js"></script>
 </body>
 </html>

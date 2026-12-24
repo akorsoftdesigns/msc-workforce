@@ -30,6 +30,8 @@
     d.setDate(d.getDate() + n);
     return iso(d);
   }
+  /** "YYYY-MM-DD" (local time) from a database timestamp. */
+  function fromTimestamp(ts) { return ts ? iso(new Date(ts)) : undefined; }
   function formatDate(isoDate) {
     return isoDate ? new Date(isoDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   }
@@ -95,7 +97,7 @@
     return inv;
   }
   function linkFor(inv) {
-    return new URL('register.html?invite=' + encodeURIComponent(inv.code), window.location.href).href;
+    return new URL('register.html?invite=' + encodeURIComponent(inv.code), document.baseURI).href;
   }
 
   /* ---- Figures (each person counted once, by their latest invitation) ---- */
@@ -134,7 +136,7 @@
 
   window.DC = {
     batches: batches, trainees: trainees, invitations: invitations,
-    today: today, addDays: addDays, formatDate: formatDate,
+    today: today, addDays: addDays, formatDate: formatDate, isoDate: fromTimestamp,
     batch: batch, trainee: trainee, traineesIn: traineesIn, byCode: byCode, latest: latest,
     status: status, isLive: isLive, personStatus: personStatus, canInvite: canInvite, wasInvited: wasInvited,
     createInvitation: createInvitation, linkFor: linkFor, counts: counts,

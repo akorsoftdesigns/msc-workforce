@@ -11,6 +11,7 @@
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, UI = window.MSCAdmin;
+  var Save = window.MSCSave;   // demo: changes the screen only; connected: saves to the database first
   if (!M || !WF || M.denied) return;
   var DEMO = window.DEMO;
   var esc = M.esc, icon = window.icon, role = M.role;
@@ -100,15 +101,26 @@
         return errors;
       },
       onSave: function (v) {
-        if (isNew) {
-          dept.teams.push({ id: dept.id + '-' + Date.now(), name: v.name, active: true, leaderId: null });
-        } else {
-          if (team.name !== v.name) renameInRecords(dept.id, team.name, v.name);
-          team.name = v.name;
-          team.leaderId = v.leader || null;
+        // Connected mode: save the team, then the leader if it changed (database action)
+        function toDatabase(db) {
+          if (isNew) return db.from('teams').insert({ department_id: dept.id, name: v.name }).select('id').single();
+          return db.from('teams').update({ name: v.name }).eq('id', team.id).select('id').then(function (r) {
+            if (r.error || !r.data.length || (v.leader || null) === (team.leaderId || null)) return r;
+            return db.rpc('set_team_leader', { p_team: team.id, p_worker: v.leader || null })
+              .then(function (r2) { return r2.error ? r2 : r; });
+          });
         }
-        render();
-        UI.toast((isNew ? v.name + ' added' : 'Changes to ' + v.name + ' saved') + ' (demo only).');
+        return Save.save(toDatabase, function (data) {
+          if (isNew) {
+            dept.teams.push({ id: data ? data.id : dept.id + '-' + Date.now(), name: v.name, active: true, leaderId: null });
+          } else {
+            if (team.name !== v.name) renameInRecords(dept.id, team.name, v.name);
+            team.name = v.name;
+            team.leaderId = v.leader || null;
+          }
+          render();
+          UI.toast((isNew ? v.name + ' added' : 'Changes to ' + v.name + ' saved') + Save.note + '.');
+        });
       }
     });
   }
@@ -123,9 +135,13 @@
         : 'Workers will be able to join it again.',
       confirmLabel: active ? 'Deactivate' : 'Reactivate',
       onConfirm: function () {
-        team.active = !active;
-        render();
-        UI.toast(team.name + (team.active ? ' reactivated' : ' deactivated') + ' (demo only).');
+        return Save.save(function (db) {
+          return db.from('teams').update({ active: !active }).eq('id', team.id).select('id');
+        }, function () {
+          team.active = !active;
+          render();
+          UI.toast(team.name + (team.active ? ' reactivated' : ' deactivated') + Save.note + '.');
+        });
       }
     });
   }

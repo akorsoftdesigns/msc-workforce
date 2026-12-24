@@ -245,5 +245,179 @@ window.DEMO = {
   ],
 
   // Merges done in Duplicate Records (each can be undone). Starts empty.
-  recordMerges: []
+  recordMerges: [],
+
+  // ---- Events (Step 2.1) ------------------------------------------------------
+  // Kinds of event. The Directorate edits this list on the Events page.
+  eventCategories: [
+    { id: 'cat-general',      name: 'General workers’ meeting',  active: true },
+    { id: 'cat-department',   name: 'Departmental meeting',      active: true },
+    { id: 'cat-team',         name: 'Team meeting',              active: true },
+    { id: 'cat-ministry',     name: 'Ministry meeting',          active: true },
+    { id: 'cat-prayer',       name: 'Prayer meeting',            active: true },
+    { id: 'cat-training',     name: 'Training session',          active: true },
+    { id: 'cat-workshop',     name: 'Workshop',                  active: true },
+    { id: 'cat-conference',   name: 'Workers’ conference',       active: true },
+    { id: 'cat-gettogether',  name: 'Departmental get-together', active: true },
+    { id: 'cat-appreciation', name: 'Workers’ appreciation',     active: true },
+    { id: 'cat-other',        name: 'Other',                     active: true }
+  ],
+
+  // Fictional events. departmentId empty = church-wide; teamId = one team's event.
+  //   format: 'in_person', 'virtual' or 'hybrid'
+  //   status: 'draft', 'scheduled' or 'cancelled' ("upcoming", "in progress" and
+  //   "completed" follow from the session times). Times are in the church's
+  //   time zone (APP.timeZone), written with their offset.
+  //   audience (Step 2.2): who is invited, [{ kind, refId }]; left out = the event's
+  //   own group (every worker, the department or the team). See events.js.
+  events: [
+    { id: 'e01', title: 'January general workers’ meeting', description: 'Our first meeting of the year: reports, plans and prayer.',
+      categoryId: 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      sessions: [{ id: 'e01-s1', title: '', startsAt: '2027-01-10T15:00:00+01:00', endsAt: '2027-01-10T17:00:00+01:00' }] },
+    { id: 'e02', title: 'First-quarter workers’ workshop', description: 'Two days of teaching and practical sessions for all workers.',
+      categoryId: 'cat-workshop', format: 'hybrid', location: 'Main Auditorium', virtualLink: 'https://meet.example.org/msc-workshop', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      registration: { capacity: 8, closesAt: '2027-01-20T18:00:00+01:00' },
+      sessions: [
+        { id: 'e02-s1', title: 'Day 1 morning',   startsAt: '2027-01-23T09:00:00+01:00', endsAt: '2027-01-23T13:00:00+01:00' },
+        { id: 'e02-s2', title: 'Day 1 afternoon', startsAt: '2027-01-23T14:00:00+01:00', endsAt: '2027-01-23T16:00:00+01:00' },
+        { id: 'e02-s3', title: 'Day 2',           startsAt: '2027-01-24T09:00:00+01:00', endsAt: '2027-01-24T13:00:00+01:00' }] },
+    { id: 'e03', title: 'Media department planning meeting', description: 'Rota and equipment for the new year.',
+      categoryId: 'cat-department', format: 'virtual', location: '', virtualLink: 'https://meet.example.org/msc-media', organiserId: 'w02',
+      departmentId: 'mnc', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: true,
+      sessions: [{ id: 'e03-s1', title: '', startsAt: '2027-01-05T18:00:00+01:00', endsAt: '2027-01-05T19:30:00+01:00' }] },
+    { id: 'e04', title: 'Ushering team briefing', description: 'Seating plan for the new service times.',
+      categoryId: 'cat-team', format: 'in_person', location: 'Church foyer', virtualLink: '', organiserId: 'w14',
+      departmentId: 'ush', teamId: 'ush-main', status: 'draft', cancelReason: '', rescheduled: false,
+      sessions: [{ id: 'e04-s1', title: '', startsAt: '2027-01-17T07:30:00+01:00', endsAt: '2027-01-17T08:15:00+01:00' }] },
+    { id: 'e05', title: 'Workers’ prayer meeting', description: '',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      audience: [{ kind: 'ministry', refId: 'pray' }, { kind: 'leaders', refId: '' }],
+      sessions: [{ id: 'e05-s1', title: '', startsAt: '2026-12-18T18:00:00+01:00', endsAt: '2026-12-18T19:30:00+01:00' }] },
+    { id: 'e06', title: 'Workers’ appreciation dinner', description: 'An evening to thank every worker.',
+      categoryId: 'cat-appreciation', format: 'in_person', location: 'Fellowship Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'cancelled', cancelReason: 'Moved to March; the new date will follow.', rescheduled: false,
+      sessions: [{ id: 'e06-s1', title: '', startsAt: '2027-02-14T18:00:00+01:00', endsAt: '2027-02-14T21:00:00+01:00' }] },
+    { id: 'e07', title: 'Audiovisual team rehearsal', description: 'New camera positions before the conference.',
+      categoryId: 'cat-team', format: 'in_person', location: 'Media room', virtualLink: '', organiserId: 'w02',
+      departmentId: 'mnc', teamId: 'mnc-av', status: 'draft', cancelReason: '', rescheduled: false,
+      sessions: [{ id: 'e07-s1', title: '', startsAt: '2027-01-16T16:00:00+01:00', endsAt: '2027-01-16T18:00:00+01:00' }] },
+    // A repeating event (Step 2.3): one event per date, linked by seriesId
+    { id: 's1-1', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-01-03', changedAlone: false,
+      sessions: [{ id: 's1-1-s1', title: '', startsAt: '2027-01-03T07:00:00+01:00', endsAt: '2027-01-03T08:00:00+01:00' }] },
+    { id: 's1-2', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-02-07', changedAlone: false,
+      sessions: [{ id: 's1-2-s1', title: '', startsAt: '2027-02-07T07:00:00+01:00', endsAt: '2027-02-07T08:00:00+01:00' }] },
+    { id: 's1-3', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-03-07', changedAlone: false,
+      sessions: [{ id: 's1-3-s1', title: '', startsAt: '2027-03-07T07:00:00+01:00', endsAt: '2027-03-07T08:00:00+01:00' }] },
+    { id: 's1-4', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-04-04', changedAlone: false,
+      sessions: [{ id: 's1-4-s1', title: '', startsAt: '2027-04-04T07:00:00+01:00', endsAt: '2027-04-04T08:00:00+01:00' }] },
+    { id: 's1-5', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-05-02', changedAlone: false,
+      sessions: [{ id: 's1-5-s1', title: '', startsAt: '2027-05-02T07:00:00+01:00', endsAt: '2027-05-02T08:00:00+01:00' }] },
+    { id: 's1-6', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
+      categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
+      departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      seriesId: 's1', occurrenceOn: '2027-06-06', changedAlone: false,
+      sessions: [{ id: 's1-6-s1', title: '', startsAt: '2027-06-06T07:00:00+01:00', endsAt: '2027-06-06T08:00:00+01:00' }] }
+  ],
+
+  // Replies (Step 2.4): [{ eventId, workerId, response: attending | maybe | not_attending }].
+  //   No entry = no reply yet. registration on an event (e02): { capacity, closesAt }.
+  eventResponses: [
+    { eventId: 'e02', workerId: 'w02', response: 'attending' }, { eventId: 'e02', workerId: 'w04', response: 'attending' },
+    { eventId: 'e02', workerId: 'w05', response: 'attending' }, { eventId: 'e02', workerId: 'w08', response: 'attending' },
+    { eventId: 'e02', workerId: 'w16', response: 'attending' }, { eventId: 'e02', workerId: 'w19', response: 'attending' },
+    { eventId: 'e02', workerId: 'w03', response: 'maybe' },     { eventId: 'e02', workerId: 'w06', response: 'not_attending' },
+    { eventId: 'e01', workerId: 'w02', response: 'attending' }, { eventId: 'e01', workerId: 'w04', response: 'attending' },
+    { eventId: 'e01', workerId: 'w08', response: 'maybe' }
+  ],
+
+  // Repeating events (Step 2.3): the rule each series follows (see events.js, seriesDates)
+  //   occurrenceOn: the date the rule gave the event; changedAlone: edited on its own since
+  eventSeries: [
+    { id: 's1', startsOn: '2027-01-03', rule: { freq: 'monthly', interval: 1, monthlyBy: 'weekday', count: 6 } }
+  ],
+
+  // Check-in (Step 2.5): [{ sessionId, workerId, checkInAt, checkOutAt, method: qr | search | correction }].
+  //   checkin on an event: { checkout: true/false, opensMinutes } (left out = no check-out, opens 60 min before).
+  //   Worker ID codes in the demo: "demo-" + the worker's id (the signed-in worker's is idToken above).
+  attendance: [],
+  attendanceCorrections: [],
+  // Hand-set statuses (Step 2.6): excused, confirmed present or not applicable, each with a reason
+  attendanceMarks: []
 };
+
+/* A session happening now, so the Check In page has something to try in the
+   demo (fictional: made each time the page opens, starting 20 minutes ago). */
+(function () {
+  var start = new Date(Math.floor((Date.now() - 20 * 60000) / 300000) * 300000);
+  var at = function (mins) { return new Date(start.getTime() + mins * 60000).toISOString(); };
+  window.DEMO.events.push({ id: 'e08', title: 'Workers’ briefing before service', description: 'Notices and prayer before the service. (Demo: always happening now.)',
+    categoryId: 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01',
+    departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+    checkin: { checkout: true, opensMinutes: 60 },
+    sessions: [{ id: 'e08-s1', title: '', startsAt: at(0), endsAt: at(120) }] });
+  window.DEMO.attendance.push(
+    { sessionId: 'e08-s1', workerId: 'w02', checkInAt: at(-12), checkOutAt: '', method: 'qr' },
+    { sessionId: 'e08-s1', workerId: 'w05', checkInAt: at(-6), checkOutAt: '', method: 'search' },
+    { sessionId: 'e08-s1', workerId: 'w19', checkInAt: at(2), checkOutAt: '', method: 'qr' });
+})();
+
+/* Past sessions with fictional attendance (Step 2.6), so My Attendance and the
+   Attendance page have something to show. Dates are counted back from today. */
+(function () {
+  var D = window.DEMO;
+  // A date n days ago at the given Lagos time (UTC+1)
+  var day = function (n, hh, mm) { var d = new Date(); d.setUTCDate(d.getUTCDate() - n); d.setUTCHours(hh - 1, mm || 0, 0, 0); return d; };
+  var iso = function (d, plus) { return new Date(d.getTime() + (plus || 0) * 60000).toISOString(); };
+  var base = { categoryId: 'cat-general', virtualLink: '', organiserId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false };
+  function ev(id, title, extra, start, mins) {
+    D.events.push(Object.assign({ id: id, title: title, description: '(Fictional past session.)', format: 'in_person', location: 'Main Auditorium', departmentId: '' }, base, extra,
+      { sessions: [{ id: id + '-s1', title: '', startsAt: iso(start), endsAt: iso(start, mins) }] }));
+  }
+  var s09 = day(14, 15), s10 = day(10, 19), s11 = day(7, 7, 30), s12 = day(21, 17);
+  ev('e09', 'December general workers’ meeting', {}, s09, 120);
+  ev('e10', 'Media team prayer (online)', { format: 'virtual', location: '', virtualLink: 'https://example.invalid/media-prayer', departmentId: 'mnc' }, s10, 60);
+  ev('e11', 'Sunday workers’ briefing', { checkin: { checkout: true, opensMinutes: 60, lateMinutes: 10 } }, s11, 90);
+  ev('e12', 'Choir rehearsal', { departmentId: 'cho', location: 'Choir Room' }, s12, 120);
+  var rec = function (sid, w, start, inn, out) { D.attendance.push({ sessionId: sid, workerId: w, checkInAt: iso(start, inn), checkOutAt: out == null ? '' : iso(start, out), method: 'qr' }); };
+  rec('e09-s1', 'w01', s09, 5); rec('e09-s1', 'w02', s09, 25); rec('e09-s1', 'w05', s09, 0); rec('e09-s1', 'w19', s09, 2);
+  rec('e11-s1', 'w01', s11, 0, 55); rec('e11-s1', 'w02', s11, 3, 90); rec('e11-s1', 'w04', s11, 20, 90);
+  rec('e12-s1', 'w08', s12, 0);
+  var mark = function (sid, w, status, reason, by) { D.attendanceMarks.push({ sessionId: sid, workerId: w, status: status, reason: reason, markedBy: by, markedAt: new Date().toISOString() }); };
+  mark('e09-s1', 'w03', 'excused', 'Away for work (fictional)', 'w02');
+  mark('e10-s1', 'w01', 'present', 'Seen on the call (fictional)', 'w02');
+  mark('e01-s1', 'w01', 'excused', 'Travelling that weekend (fictional)', 'w02');
+})();
+
+/* Step 2.8 · demo notifications for the signed-in worker (fictional). In the
+   live app the database makes these itself, and only the worker can read
+   their own. Times are counted back from now so the demo always looks fresh. */
+(function () {
+  var D = window.DEMO, ago = function (mins) { return new Date(Date.now() - mins * 60000).toISOString(); };
+  D.currentWorker.notify = { invitation: true, cancellation: true, reschedule: true, reminder: true };
+  D.notifications = [
+    { id: 'n1', kind: 'reminder', eventId: 'e08', title: 'Coming up: Workers’ briefing before service', body: 'Today · Main Auditorium', link: 'meetings.html', createdAt: ago(25), readAt: '' },
+    { id: 'n2', kind: 'invitation', eventId: 'e02', title: 'You’re invited: First-quarter workers’ workshop', body: 'Sat, 23 Jan 2027, 09:00', link: 'meetings.html', createdAt: ago(60 * 5), readAt: '' },
+    { id: 'n3', kind: 'cancellation', eventId: 'e06', title: 'Cancelled: Workers’ appreciation dinner', body: 'Sun, 14 Feb 2027, 18:00. The hall is being repaired; a new date will follow.', link: 'meetings.html', createdAt: ago(60 * 26), readAt: '' },
+    { id: 'n4', kind: 'reschedule', eventId: 'e03', title: 'New time: Media department planning meeting', body: 'Now Tue, 5 Jan 2027, 18:00', link: 'meetings.html', createdAt: ago(60 * 24 * 3), readAt: ago(60 * 24 * 2) },
+    { id: 'n5', kind: 'invitation', eventId: 'e01', title: 'You’re invited: January general workers’ meeting', body: 'Sun, 10 Jan 2027, 15:00', link: 'meetings.html', createdAt: ago(60 * 24 * 8), readAt: ago(60 * 24 * 7) }
+  ];
+  D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+})();

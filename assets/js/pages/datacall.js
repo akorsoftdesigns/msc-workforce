@@ -6,13 +6,25 @@
    - Existing workers (?b=existing): also add people from a pasted list.
    Rules (statuses, expiry, figures) are in assets/js/datacall.js.
    Demo: changes stay in memory until the page is reloaded; no email is sent.
+   Connected (Step 1.9e part 3): every change is a database action that
+   checks the person's permission itself. Emails (Step 1.9f) go through the
+   send-invitation function once APP.connection.emails.invitations is true;
+   until then links are copied and sent by hand.
    ========================================================================== */
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, DC = window.DC, UI = window.MSCAdmin;
   if (!M || !WF || !DC || M.denied) return;
-  var APP = window.APP, DEMO = window.DEMO;
+  var APP = window.APP, DEMO = window.DEMO, Save = window.MSCSave;
   var CFG = APP.dataCall;
+  // Connected mode emails invitations only once the church mailbox is set up
+  // (APP.connection.emails.invitations, Step 1.9f); until then links are copied
+  // and sent by hand. A code is only known straight after it is made: the
+  // database keeps a scrambled copy, so an older link can't be shown again,
+  // and "Resend email" sends a new link that replaces the old one.
+  var EMAIL = !Save.connected || ((APP.connection || {}).emails || {}).invitations === true;
+  var LIVE_EMAIL = Save.connected && EMAIL;
+  function hasCode(inv) { return !!(inv && inv.code); }
   var esc = M.esc, icon = window.icon;
   var params = new URLSearchParams(window.location.search);
   var batchId = params.get('b');
@@ -57,8 +69,9 @@
     if (t.training === 'completed') acts.push(btn('btn btn-secondary btn-sm', 'confirm', t, 'check', 'Confirm eligible'));
     if (DC.canInvite(t)) acts.push(btn('btn btn-secondary btn-sm', 'invite', t, 'send', s === 'none' ? 'Invite' : 'New invitation'));
     if (DC.isLive(s)) {
-      acts.push(btn('btn btn-outline btn-sm', 'copy', t, 'copy', 'Copy link'));
-      acts.push(btn('btn-link', 'send', t, '', s === 'generated' ? 'Send by email' : 'Resend email'));
+      if (hasCode(inv)) acts.push(btn('btn btn-outline btn-sm', 'copy', t, 'copy', 'Copy link'));
+      else if (t.training === 'eligible') acts.push(btn('btn btn-outline btn-sm', 'renew', t, 'copy', 'Make a new link'));
+      if (EMAIL) acts.push(btn('btn-link', 'send', t, '', s === 'generated' ? 'Send by email' : 'Resend email'));
       acts.push(btn('btn-link', 'revoke', t, '', 'Revoke'));
     }
     if (opts.edit) acts.push(btn('btn-link', 'edit', t, '', 'Edit'));
@@ -166,7 +179,7 @@
       stat('People', c.people) + stat('Awaiting confirmation', c.awaiting) + stat('Eligible', c.eligible) +
       stat('Not sent yet', c.generated) + stat('Waiting to be used', c.waiting) + stat('Used', c.used);
     var all = document.getElementById('invite-all');
-    all.hidden = !c.notInvited;
+    all.hidden = !c.notInvited || !EMAIL;        // inviting everyone at once sends emails
     document.getElementById('invite-all-text').textContent = 'Invite everyone eligible (' + c.notInvited + ')';
     document.getElementById('people-list').innerHTML = people.map(function (t) { return personRow(t, { edit: true }); }).join('') ||
       '<li class="hint">No one on this list yet.</li>';
@@ -181,16 +194,65 @@
   /* ---- Invitations ------------------------------------------------------- */
   function done(text) { render(); UI.toast(text); }
 
+  /** Connected mode: the database makes the invitation (and cancels any older
+      link the person still holds). The code is shown once, to be copied. */
+  function createInDatabase(t) {
+    return Save.save(function (db) {
+      return db.rpc('create_invitation', { p_training_record: t.id });
+    }, function (data) {
+      DC.invitations.forEach(function (i) {
+        if (i.traineeId === t.id && !i.usedOn && !i.revokedOn) i.revokedOn = DC.today();
+      });
+      var inv = { id: data.invitation_id, traineeId: t.id, code: data.code, createdOn: DC.today(), sentOn: null,
+        expiresOn: DC.isoDate(data.expires_at) };
+      DC.invitations.push(inv);
+      render();
+      setTimeout(function () { copyLink(t, inv); }, 0);      // once this pop-up has closed
+    });
+  }
+
+  /** Connected, with emails on: the send-invitation function makes the link
+      and emails it. If the email fails, the link exists: offer to copy it. */
+  function emailFromDatabase(t) {
+    return Save.save(function (db) {
+      return Save.callFunction(db, 'send-invitation', { training_record: t.id });
+    }, function (data) { recordEmailed(t, data); });
+  }
+  function recordEmailed(t, data) {
+    DC.invitations.forEach(function (i) {
+      if (i.traineeId === t.id && !i.usedOn && !i.revokedOn) i.revokedOn = DC.today();
+    });
+    var inv = { id: data.invitation_id, traineeId: t.id, code: data.code, createdOn: DC.today(),
+      sentOn: data.sent ? DC.today() : null, expiresOn: DC.isoDate(data.expires_at) };
+    DC.invitations.push(inv);
+    if (data.sent) { done('Invitation emailed to ' + fullName(t) + '.'); return inv; }
+    render();
+    setTimeout(function () { copyLink(t, inv, data.message); }, 0);
+    return inv;
+  }
+
   function invite(t) {
+    var intro = 'The link works once and expires after ' + CFG.invitationExpiryDays + ' days. Using it only starts a registration; the Workers’ Directorate still reviews and approves it.';
+    if (!EMAIL) {
+      UI.openForm({
+        title: 'Invite ' + fullName(t),
+        intro: intro + ' Copy the link and send it yourself, for example on WhatsApp. Sending invitations by email comes later.',
+        submitLabel: 'Create invitation link',
+        fields: [],
+        onSave: function () { return createInDatabase(t); }
+      });
+      return;
+    }
     UI.openForm({
       title: 'Invite ' + fullName(t),
-      intro: 'The link works once and expires after ' + CFG.invitationExpiryDays + ' days. Using it only starts a registration; the Workers’ Directorate still reviews and approves it.',
+      intro: intro,
       submitLabel: 'Create invitation',
       fields: [{ name: 'how', label: 'How will you send it?', type: 'select', required: true, value: 'email', options: [
         { value: 'email', label: 'Email it to ' + t.email },
         { value: 'copy', label: 'I’ll copy the link and send it myself (for example on WhatsApp)' }
       ] }],
       onSave: function (v) {
+        if (LIVE_EMAIL) return v.how === 'email' ? emailFromDatabase(t) : createInDatabase(t);
         var inv = DC.createInvitation(t.id, v.how === 'email');
         if (v.how === 'email') { done('Invitation emailed to ' + fullName(t) + ' (demo: no email was sent).'); return; }
         render();
@@ -199,11 +261,22 @@
     });
   }
 
-  function copyLink(t, inv) {
+  /** A live link whose code can't be shown again: replace it with a new one. */
+  function renew(t) {
+    UI.openForm({
+      title: 'Make a new link for ' + fullName(t) + '?',
+      intro: 'For safety, an invitation link can only be shown once, when it is made. A new link replaces the old one, which stops working straight away.',
+      submitLabel: 'Make a new link',
+      fields: [],
+      onSave: function () { return createInDatabase(t); }
+    });
+  }
+
+  function copyLink(t, inv, problem) {
     var link = DC.linkFor(inv);
     UI.openForm({
       title: 'Copy invitation link',
-      intro: 'Paste it into a message to ' + fullName(t) + ' yourself. It works once and expires on ' + DC.formatDate(inv.expiresOn) + '. Copying it marks the invitation as sent.',
+      intro: (problem ? problem + ' ' : '') + 'Paste it into a message to ' + fullName(t) + ' yourself. It works once and expires on ' + DC.formatDate(inv.expiresOn) + '. Copying it marks the invitation as sent.',
       submitLabel: 'Copy link',
       fields: [{ name: 'link', label: 'Invitation link for ' + fullName(t), readonly: true, value: link }],
       onSave: function () {
@@ -212,13 +285,26 @@
         var copied = false;
         try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
         if (!copied && navigator.clipboard) navigator.clipboard.writeText(link).catch(function () {});
-        if (!inv.sentOn) inv.sentOn = DC.today();
-        done('Link copied. Paste it into your message to ' + t.firstName + '.');
+        var message = 'Link copied. Paste it into your message to ' + t.firstName + '.';
+        if (inv.sentOn) { done(message); return; }
+        return Save.save(function (db) {
+          return db.rpc('mark_invitation_sent', { p_id: inv.id });
+        }, function () { inv.sentOn = DC.today(); done(message); });
       }
     });
   }
 
   function resend(t, inv) {
+    if (LIVE_EMAIL) {
+      // The old code can't be read back, so a new link is emailed instead
+      UI.confirm({
+        title: 'Email ' + fullName(t) + ' a new link?',
+        message: 'For safety, a link can only be shown once, so the email will contain a new link. The old link stops working straight away. It goes to ' + t.email + '.',
+        confirmLabel: 'Send new link',
+        onConfirm: function () { return emailFromDatabase(t); }
+      });
+      return;
+    }
     inv.sentOn = DC.today();
     done('Invitation emailed to ' + fullName(t) + ' (demo: no email was sent).');
   }
@@ -228,7 +314,11 @@
       title: 'Revoke ' + fullName(t) + '’s invitation?',
       message: 'The link stops working straight away. You can send a new invitation later.',
       confirmLabel: 'Revoke invitation',
-      onConfirm: function () { inv.revokedOn = DC.today(); done('Invitation revoked (demo only).'); }
+      onConfirm: function () {
+        return Save.save(function (db) {
+          return db.rpc('revoke_invitation', { p_id: inv.id });
+        }, function () { inv.revokedOn = DC.today(); done('Invitation revoked' + Save.note + '.'); });
+      }
     });
   }
 
@@ -237,7 +327,11 @@
       title: 'Confirm ' + fullName(t) + ' is eligible?',
       message: 'Confirm only once they have finished the workers’ training and you’re satisfied they can serve. You can then invite them.',
       confirmLabel: 'Confirm eligible',
-      onConfirm: function () { t.training = 'eligible'; done(fullName(t) + ' is eligible (demo only).'); }
+      onConfirm: function () {
+        return Save.save(function (db) {
+          return db.rpc('confirm_trainee_eligible', { p_id: t.id });
+        }, function () { t.training = 'eligible'; done(fullName(t) + ' is eligible' + Save.note + '.'); });
+      }
     });
   }
 
@@ -249,9 +343,37 @@
       message: 'Each person on this list who is eligible and not yet invited gets their own link by email. Each link works once and expires after ' + CFG.invitationExpiryDays + ' days.',
       confirmLabel: 'Create and email invitations',
       onConfirm: function () {
+        if (LIVE_EMAIL) return emailEveryone(ready);
         ready.forEach(function (t) { DC.createInvitation(t.id, true); });
         done(plural(ready.length, 'invitation') + ' emailed (demo: no emails were sent).');
       }
+    });
+  }
+
+  /** Connected: one email at a time, so the mailbox isn't flooded. Stops at the
+      first refusal (for example, no permission); a failed email is counted
+      and its link can be copied from the list afterwards. */
+  function emailEveryone(list) {
+    var sent = 0, failed = 0;
+    return list.reduce(function (p, t) {
+      return p.then(function () {
+        return Save.save(function (db) {
+          return Save.callFunction(db, 'send-invitation', { training_record: t.id });
+        }, function (data) {
+          DC.invitations.forEach(function (i) {
+            if (i.traineeId === t.id && !i.usedOn && !i.revokedOn) i.revokedOn = DC.today();
+          });
+          DC.invitations.push({ id: data.invitation_id, traineeId: t.id, code: data.code, createdOn: DC.today(),
+            sentOn: data.sent ? DC.today() : null, expiresOn: DC.isoDate(data.expires_at) });
+          if (data.sent) sent++; else failed++;
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      done(plural(sent, 'invitation') + ' emailed' + (failed ? '. ' + plural(failed, 'email') + ' couldn’t be sent: copy those links from the list.' : '.'));
+    }, function (err) {
+      render();
+      if (sent || failed) err.message = plural(sent, 'invitation') + ' emailed before this stopped. ' + err.message;
+      throw err;
     });
   }
 
@@ -291,21 +413,27 @@
         return e;
       },
       onSave: function (v) {
-        var message;
-        if (isNew) {
-          DC.trainees.push({ id: 't' + Date.now(), batchId: b.id, firstName: v.firstName, lastName: v.lastName,
-            email: v.email, phone: v.phone, departmentId: v.departmentId, training: v.training });
-          message = fullName(v) + ' added (demo only).';
-        } else {
-          ['firstName', 'lastName', 'email', 'phone', 'departmentId', 'training'].forEach(function (k) { t[k] = v[k]; });
-          message = 'Changes saved (demo only).';
-          var inv = DC.latest(t.id);
-          if (v.training !== 'eligible' && DC.isLive(DC.status(inv))) {
-            inv.revokedOn = DC.today();
-            message = 'Changes saved. Their invitation was revoked because they’re no longer eligible (demo only).';
+        // The database checks the same things again (and that the email isn't used elsewhere)
+        return Save.save(function (db) {
+          return db.rpc('save_trainee', { p_id: t ? t.id : null, p_batch: b.id, p_first: v.firstName, p_last: v.lastName,
+            p_email: v.email, p_phone: v.phone || '', p_department: v.departmentId || null, p_status: v.training });
+        }, function (data) {
+          var message;
+          if (isNew) {
+            DC.trainees.push({ id: data ? data.id : 't' + Date.now(), batchId: b.id, firstName: v.firstName, lastName: v.lastName,
+              email: v.email.trim().toLowerCase(), phone: v.phone, departmentId: v.departmentId, training: v.training });
+            message = fullName(v) + ' added' + Save.note + '.';
+          } else {
+            ['firstName', 'lastName', 'email', 'phone', 'departmentId', 'training'].forEach(function (k) { t[k] = v[k]; });
+            message = 'Changes saved' + Save.note + '.';
+            var inv = DC.latest(t.id);
+            if (v.training !== 'eligible' && DC.isLive(DC.status(inv))) {
+              inv.revokedOn = DC.today();
+              message = 'Changes saved. Their invitation was revoked because they’re no longer eligible' + Save.note + '.';
+            }
           }
-        }
-        done(message);
+          done(message);
+        });
       }
     });
   }
@@ -333,13 +461,18 @@
         return e;
       },
       onSave: function (v) {
-        if (isNew) {
-          // New batches go before "Existing workers", which stays last
-          DC.batches.splice(DC.batches.length - 1, 0, { id: 'b' + Date.now(), name: v.name, kind: 'training', startOn: v.startOn, endOn: v.endOn, coordinatorId: v.coordinatorId || null });
-        } else {
-          b.name = v.name; b.startOn = v.startOn; b.endOn = v.endOn; b.coordinatorId = v.coordinatorId || null;
-        }
-        done((isNew ? v.name + ' added' : 'Changes to ' + v.name + ' saved') + ' (demo only).');
+        return Save.save(function (db) {
+          return db.rpc('save_training_batch', { p_id: b ? b.id : null, p_name: v.name, p_starts: v.startOn, p_ends: v.endOn,
+            p_coordinator: v.coordinatorId || null });
+        }, function (id) {
+          if (isNew) {
+            // New batches go before "Existing workers", which stays last
+            DC.batches.splice(DC.batches.length - 1, 0, { id: id || 'b' + Date.now(), name: v.name, kind: 'training', startOn: v.startOn, endOn: v.endOn, coordinatorId: v.coordinatorId || null });
+          } else {
+            b.name = v.name; b.startOn = v.startOn; b.endOn = v.endOn; b.coordinatorId = v.coordinatorId || null;
+          }
+          done((isNew ? v.name + ' added' : 'Changes to ' + v.name + ' saved') + Save.note + '.');
+        });
       }
     });
   }
@@ -413,19 +546,52 @@
     box.focus();
   }
 
+  var importBusy = false;
   function addImported() {
+    if (importBusy) return;
     var ok = importRows.filter(function (r) { return !r.problems.length; });
-    ok.forEach(function (r, i) {
-      DC.trainees.push({ id: 't' + Date.now() + '-' + i, batchId: 'existing', firstName: r.firstName, lastName: r.lastName,
-        email: r.email, phone: r.phone, departmentId: r.departmentId, training: 'eligible' });
+    var b = DC.batch(batchId);
+    var button = document.getElementById('import-add');
+    var people = plural(ok.length, 'person').replace('persons', 'people');
+    // All or nothing: if the database refuses one line, no one is added
+    var result = Save.save(function (db) {
+      return db.rpc('import_existing_workers', { p_batch: b.id, p_rows: ok.map(function (r) {
+        return { firstName: r.firstName, lastName: r.lastName, email: r.email, phone: r.phone, departmentId: r.departmentId };
+      }) });
+    }, function () {
+      // The database gives each new person an id this page doesn't know yet: read the list again
+      if (Save.connected) { location.reload(); return; }
+      ok.forEach(function (r, i) {
+        DC.trainees.push({ id: 't' + Date.now() + '-' + i, batchId: b.id, firstName: r.firstName, lastName: r.lastName,
+          email: r.email, phone: r.phone, departmentId: r.departmentId, training: 'eligible' });
+      });
+      importRows = [];
+      document.getElementById('import-text').value = '';
+      document.getElementById('import-result').innerHTML = '';
+      render();
+      document.getElementById('batch-people-title').setAttribute('tabindex', '-1');
+      document.getElementById('batch-people-title').focus();
+      UI.toast(people + ' added. Invite them when you’re ready' + Save.note + '.');
     });
-    importRows = [];
-    document.getElementById('import-text').value = '';
-    document.getElementById('import-result').innerHTML = '';
-    render();
-    document.getElementById('batch-people-title').setAttribute('tabindex', '-1');
-    document.getElementById('batch-people-title').focus();
-    UI.toast(plural(ok.length, 'person').replace('persons', 'people') + ' added. Invite them when you’re ready (demo only).');
+    if (!result) return;
+    importBusy = true;
+    button.disabled = true;
+    button.textContent = 'Adding ' + people + '…';
+    result.catch(function (err) {
+      importBusy = false;
+      button.disabled = false;
+      button.textContent = 'Add ' + people;
+      var box = document.getElementById('import-result');
+      var old = box.querySelector('.error-summary');
+      if (old) old.remove();
+      var p = document.createElement('div');
+      p.className = 'error-summary';
+      p.setAttribute('role', 'alert');
+      p.tabIndex = -1;
+      p.textContent = 'No one was added. ' + err.message;
+      box.insertBefore(p, box.firstChild);
+      p.focus();
+    });
   }
 
   // Fictional sample, including two lines with problems to show the checks
@@ -446,7 +612,7 @@
     var parts = b.getAttribute('data-act').split('|');
     var t = DC.trainee(parts[1]), inv = DC.latest(t.id);
     ({
-      invite: function () { invite(t); }, copy: function () { copyLink(t, inv); }, send: function () { resend(t, inv); },
+      invite: function () { invite(t); }, copy: function () { copyLink(t, inv); }, renew: function () { renew(t); }, send: function () { resend(t, inv); },
       revoke: function () { revoke(t, inv); }, confirm: function () { confirmEligible(t); }, edit: function () { editPerson(t); }
     })[parts[0]]();
   }

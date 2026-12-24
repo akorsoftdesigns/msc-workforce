@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Notifications · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Notifications (Step 2.8): invitations, new times, cancellations and
+     reminders for the signed-in worker. The database makes them; only the
+     worker can read their own. Choices are on My Profile.
+     Script: assets/js/pages/notifications.js; words: APP.notifications. -->
+<body data-page="notifications">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">Notifications</h1>
+          <p class="lead">Invitations, changes and reminders for the meetings and events you’re invited to.</p>
+        </div>
+
+        <section class="card page-section" aria-labelledby="nt-heading">
+          <h2 class="sr-only" id="nt-heading">Your notifications</h2>
+          <div class="nt-bar">
+            <div class="cal-views" role="group" aria-label="Show">
+              <button class="btn btn-primary btn-sm" type="button" data-show="all" aria-pressed="true">All</button>
+              <button class="btn btn-outline btn-sm" type="button" data-show="unread" aria-pressed="false">Unread</button>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" id="nt-all-read">Mark all as read</button>
+          </div>
+          <p class="hint" id="nt-count" aria-live="polite"></p>
+          <div id="nt-body"></div>
+          <p class="hint nt-hint">Choose which notifications you get on <a href="profile.html#notify">My Profile</a>. Notifications stay inside the app: no emails are sent for now.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/pages/notifications.js"></script>
+</body>
+</html>

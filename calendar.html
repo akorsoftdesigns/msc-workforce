@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calendar · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Calendar (Step 2.7): the meetings and events each person can see, by
+     month, week, day or as an agenda, with filters, and "Add to my calendar"
+     (a .ics file made in the browser). Times are in the church's time zone.
+     Script: assets/js/pages/calendar.js; the file: assets/js/ics.js. -->
+<body data-page="calendar">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">Calendar</h1>
+          <p class="lead">Meetings and events you’re invited to, and the ones you organise. Times are in the church’s time zone.</p>
+        </div>
+
+        <section class="card page-section cal-card" aria-labelledby="cal-title">
+          <div class="cal-bar">
+            <div class="cal-nav">
+              <button class="btn btn-outline btn-sm" type="button" id="cal-prev"><span data-icon="arrow-left"></span><span class="sr-only" id="cal-prev-label">Previous</span></button>
+              <button class="btn btn-outline btn-sm" type="button" id="cal-today">Today</button>
+              <button class="btn btn-outline btn-sm" type="button" id="cal-next"><span data-icon="arrow-right"></span><span class="sr-only" id="cal-next-label">Next</span></button>
+            </div>
+            <h2 class="cal-title" id="cal-title" aria-live="polite"></h2>
+            <div class="cal-views" role="group" aria-label="View">
+              <button class="btn btn-sm" type="button" data-view="month" aria-pressed="false">Month</button>
+              <button class="btn btn-sm" type="button" data-view="week" aria-pressed="false">Week</button>
+              <button class="btn btn-sm" type="button" data-view="day" aria-pressed="false">Day</button>
+              <button class="btn btn-sm" type="button" data-view="agenda" aria-pressed="false">Agenda</button>
+            </div>
+          </div>
+
+          <details class="cal-filters" id="cal-filters">
+            <summary>Filters <span id="cal-filter-count"></span></summary>
+            <div class="cal-filter-grid">
+              <div class="field"><label class="label" for="cal-dept">Department</label><select class="select" id="cal-dept"></select></div>
+              <div class="field"><label class="label" for="cal-team">Team</label><select class="select" id="cal-team"></select></div>
+              <div class="field"><label class="label" for="cal-ministry">Ministry</label><select class="select" id="cal-ministry"></select></div>
+              <div class="field"><label class="label" for="cal-cat">Category</label><select class="select" id="cal-cat"></select></div>
+            </div>
+            <div class="cal-filter-checks">
+              <label class="check"><input type="checkbox" id="cal-mine"><span><span class="check-title">Only events I’m invited to</span>
+                <span class="check-desc">Leaves out events you only organise.</span></span></label>
+              <label class="check"><input type="checkbox" id="cal-cancelled"><span><span class="check-title">Show cancelled events</span></span></label>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" id="cal-clear">Clear filters</button>
+          </details>
+
+          <p class="hint" id="cal-count" aria-live="polite"></p>
+          <div id="cal-body"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/ics.js
+                     assets/js/pages/calendar.js"></script>
+</body>
+</html>

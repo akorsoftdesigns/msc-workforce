@@ -40,10 +40,11 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/demo-data.js"></script>
-  <script src="assets/js/workforce.js"></script>
-  <script src="assets/js/app.js"></script>
-  <script src="assets/js/admin-ui.js"></script>
-  <script src="assets/js/pages/teams.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/pages/teams.js"></script>
 </body>
 </html>

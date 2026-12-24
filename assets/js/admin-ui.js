@@ -31,6 +31,8 @@
   }
 
   function open(html) {
+    // A read-only pop-up being replaced still tidies up (for example stops live updates)
+    if (onShowClose) { var f = onShowClose; onShowClose = null; f(); }
     returnFocus = document.activeElement;
     returnSelector = selectorFor(returnFocus);
     // data-act="action|id": if that action's button goes, use another button for the same id
@@ -68,10 +70,18 @@
 
   /* ---- Form ------------------------------------------------------------- */
   /**
-   * fields: [{ name, label, type: 'text' | 'textarea' | 'email' | 'tel' | 'date' | 'select' | 'checkbox', value,
+   * fields: [{ name, label, type: 'text' | 'textarea' | 'email' | 'tel' | 'url' | 'date' | 'time' | 'select' | 'checkbox' | 'custom', value,
    *            options: [{ value, label }], hint, required, readonly, maxlength }]
+   *   'custom': f.html is placed in a labelled group (for example a list of
+   *   sessions); opts.collect(form) adds its values, and an error for it is
+   *   shown under the group.
+   * onReady(form) runs once the pop-up is open (for example to show or hide
+   *   fields as choices change). collect(form) → extra values.
    * validate(values) → { fieldName: 'message' } for any problems
    * onSave(values) runs when every check passes; the pop-up then closes.
+   *   If onSave returns a promise (connected mode saves to the database), the
+   *   pop-up shows "Saving…" and closes only once it succeeds; if it fails,
+   *   the message is shown in the pop-up and nothing is lost.
    */
   function openForm(opts) {
     var fieldsHTML = opts.fields.map(function (f) {
@@ -80,6 +90,9 @@
       var describedBy = hintId ? ' aria-describedby="' + hintId + '"' : '';
       var tag = f.required || f.type === 'checkbox' || f.readonly ? '' : ' <span class="optional">Optional</span>';
       var hint = f.hint ? '<p class="hint" id="' + hintId + '">' + esc(f.hint) + '</p>' : '';
+      if (f.type === 'custom') {
+        return '<fieldset class="field field-group" data-name="' + f.name + '"><legend class="label">' + esc(f.label) + '</legend>' + hint + f.html + '</fieldset>';
+      }
       if (f.type === 'checkbox') {
         return '<div class="field" data-name="' + f.name + '"><label class="check" for="' + id + '">' +
           '<input type="checkbox" id="' + id + '" name="' + f.name + '"' + (f.value ? ' checked' : '') + describedBy + '>' +
@@ -93,7 +106,7 @@
             f.options.map(function (o) {
               return '<option value="' + esc(o.value) + '"' + (String(o.value) === String(f.value || '') ? ' selected' : '') + '>' + esc(o.label) + '</option>';
             }).join('') + '</select>'
-        : '<input class="input" type="' + (/^(date|email|tel)$/.test(f.type) ? f.type : 'text') + '" id="' + id + '" name="' + f.name + '" value="' + esc(f.value || '') + '"' +
+        : '<input class="input" type="' + (/^(date|time|email|tel|url)$/.test(f.type) ? f.type : 'text') + '" id="' + id + '" name="' + f.name + '" value="' + esc(f.value || '') + '"' +
             (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + (f.readonly ? ' readonly' : '') +
             (f.required ? ' required' : '') + ' autocomplete="off"' + describedBy + '>';
       return '<div class="field" data-name="' + f.name + '"><label class="label" for="' + id + '">' + esc(f.label) + tag + '</label>' +
@@ -106,6 +119,7 @@
       '<button class="btn btn-primary" type="submit">' + esc(opts.submitLabel || 'Save') + '</button></div></form>');
 
     var form = dialog.querySelector('form');
+    if (opts.onReady) opts.onReady(form);
     var first = form.querySelector('input:not([readonly]), select:not([disabled]), textarea');
     if (first) first.focus();
 
@@ -113,31 +127,64 @@
       e.preventDefault();
       var values = {};
       opts.fields.forEach(function (f) {
+        if (f.type === 'custom') return;
         var el = form.elements[f.name];
         values[f.name] = f.type === 'checkbox' ? el.checked : el.value.trim();
       });
+      if (opts.collect) Object.assign(values, opts.collect(form));
       var errors = opts.validate ? opts.validate(values) || {} : {};
       var firstBad = null;
       opts.fields.forEach(function (f) {
         var wrap = form.querySelector('[data-name="' + f.name + '"]');
+        // An error is a message, or for a custom group { text, focus: CSS selector
+        // of the control to mark and focus }. The message goes under the group.
+        var problem = errors[f.name], text = problem && (problem.text || problem);
         var el = form.elements[f.name];
+        if (f.type === 'custom') {
+          wrap.querySelectorAll('[aria-invalid]').forEach(function (x) {
+            x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby');
+          });
+          el = (problem && problem.focus && wrap.querySelector(problem.focus)) || wrap.querySelector('input, select, textarea, button') || wrap;
+        }
         var old = wrap.querySelector('.field-error');
         if (old) old.remove();
-        wrap.classList.toggle('has-error', !!errors[f.name]);
+        wrap.classList.toggle('has-error', !!problem);
         el.removeAttribute('aria-invalid');
         var base = f.hint ? 'mf-' + f.name + '-hint' : '';
         if (base) el.setAttribute('aria-describedby', base); else el.removeAttribute('aria-describedby');
-        if (errors[f.name]) {
+        if (problem) {
           var errId = 'mf-' + f.name + '-error';
-          wrap.insertAdjacentHTML('beforeend', '<p class="field-error" id="' + errId + '">' + icon('alert') + '<span>' + esc(errors[f.name]) + '</span></p>');
+          wrap.insertAdjacentHTML('beforeend', '<p class="field-error" id="' + errId + '">' + icon('alert') + '<span>' + esc(text) + '</span></p>');
           el.setAttribute('aria-invalid', 'true');
           el.setAttribute('aria-describedby', (base ? base + ' ' : '') + errId);
           if (!firstBad) firstBad = el;
         }
       });
       if (firstBad) { firstBad.focus(); return; }
-      opts.onSave(values);
-      close();
+      settle(form, opts.onSave(values));
+    });
+  }
+
+  /**
+   * Closes the pop-up straight away, or, when result is a promise, once it
+   * succeeds. On failure the pop-up stays open with the reason.
+   */
+  function settle(box, result) {
+    if (!result || typeof result.then !== 'function') { close(); return; }
+    var buttons = box.querySelectorAll('button');
+    var main = box.querySelector('[type="submit"], [data-ok]');
+    var label = main.textContent;
+    var problem = box.querySelector('.modal-problem');
+    if (problem) problem.remove();
+    buttons.forEach(function (b) { b.disabled = true; });
+    main.textContent = 'Saving…';
+    result.then(close, function (err) {
+      buttons.forEach(function (b) { b.disabled = false; });
+      main.textContent = label;
+      box.querySelector('.modal-actions').insertAdjacentHTML('beforebegin',
+        '<div class="error-summary modal-problem" role="alert" tabindex="-1"><p class="error-summary-title">' + icon('alert') +
+        '<span>' + esc((err && err.message) || 'That couldn’t be saved. Please try again.') + '</span></p></div>');
+      box.querySelector('.modal-problem').focus();
     });
   }
 
@@ -150,8 +197,24 @@
     var ok = dialog.querySelector('[data-ok]');
     ok.focus();
     // Update the page first, then close, so focus can return to the redrawn button
-    ok.addEventListener('click', function () { opts.onConfirm(); close(); });
+    ok.addEventListener('click', function () { settle(dialog.querySelector('.modal-body'), opts.onConfirm()); });
   }
+
+  /* ---- Show (read-only, Step 2.4) --------------------------------------
+     MSCAdmin.show({ title, intro, html, onClose }): information in the same
+     pop-up, with one Close button. html is built by the page (escape what
+     goes in it). Returns the pop-up's body, for the page to update. */
+  var onShowClose = null;
+  function show(opts) {
+    open(head(opts.title, opts.intro) + '<div class="modal-body">' + opts.html +
+      '<div class="modal-actions"><button class="btn btn-primary" type="button" data-close>Close</button></div></div>');
+    onShowClose = opts.onClose || null;
+    var first = dialog.querySelector('.modal-body select, .modal-body input, .modal-body button');
+    if (first) first.focus();
+    return dialog.querySelector('.modal-body');
+  }
+  // The page may redraw while closing: focus then goes back to the redrawn button
+  dialog.addEventListener('close', function () { if (onShowClose) { var f = onShowClose; onShowClose = null; f(); restoreFocus(); } });
 
   /* ---- Toast ------------------------------------------------------------ */
   var toastEl = document.createElement('div');
@@ -166,5 +229,5 @@
     timer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 5000);
   }
 
-  window.MSCAdmin = { openForm: openForm, confirm: confirm, toast: toast };
+  window.MSCAdmin = { openForm: openForm, confirm: confirm, show: show, toast: toast };
 })();

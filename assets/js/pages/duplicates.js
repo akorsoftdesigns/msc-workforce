@@ -6,12 +6,15 @@
    - One pair (?a=id): why it was flagged, both records side by side, and the
      decision: different people, same person (link), or merge two workers.
    Rules are in assets/js/review.js. Demo: changes stay until the page reloads.
+   Connected (Step 1.9e part 3): each decision is one database action
+   (resolve_duplicate, link_duplicate_registration, merge_duplicate,
+   undo_merge) that checks the person's permission itself.
    ========================================================================== */
 (function () {
   'use strict';
   var M = window.MSCW, WF = window.WF, DC = window.DC, REV = window.REV, UI = window.MSCAdmin;
   if (!M || !WF || !DC || !REV || M.denied) return;
-  var APP = window.APP, DEMO = window.DEMO, S = window.MSC;
+  var APP = window.APP, DEMO = window.DEMO, S = window.MSC, Save = window.MSCSave;
   var esc = M.esc, icon = window.icon;
   var me = DEMO.currentWorker || {};
   var canResolve = WF.can(M.role, 'resolveDuplicates');
@@ -77,14 +80,24 @@
   }
 
   function undo(m) {
-    UI.confirm({
+    UI.openForm({
       title: 'Undo this merge?',
-      message: 'Both records go back exactly as they were before the merge, and the pair goes back to “Needs a decision”.',
-      confirmLabel: 'Undo merge',
-      onConfirm: function () {
-        REV.undoMerge(m, me.id);
-        if (alertId) { renderPair(); document.getElementById('pair-title').focus(); } else renderList();
-        UI.toast('Merge undone (demo only).');
+      intro: 'Both records go back exactly as they were before the merge, and the pair goes back to “Needs a decision”.',
+      submitLabel: 'Undo merge',
+      fields: [{ name: 'reason', label: 'Reason', type: 'textarea', required: true, maxlength: 300, hint: 'Kept in the merge history.' }],
+      validate: function (v) { return v.reason ? {} : { reason: 'Give a reason. It’s kept in the merge history.' }; },
+      onSave: function (v) {
+        return Save.save(function (db) {
+          return db.rpc('undo_merge', { p_merge: m.id, p_reason: v.reason });
+        }, function () {
+          // A merge read from the database has no copy of the records on this
+          // screen: read them again to show both as they are now.
+          if (!m.snapshot) { location.reload(); return; }
+          REV.undoMerge(m, me.id);
+          m.undoReason = v.reason;
+          if (alertId) { renderPair(); document.getElementById('pair-title').focus(); } else renderList();
+          UI.toast('Merge undone' + Save.note + '.');
+        });
       }
     });
   }
@@ -184,7 +197,11 @@
         intro: 'They stay as separate records and this pair won’t be flagged again. Any registration goes back to waiting for review.',
         submitLabel: 'Mark as different people',
         fields: [{ name: 'note', label: 'Note for other reviewers', type: 'textarea', maxlength: 300, hint: 'For example: brothers sharing a family phone.' }],
-        onSave: function (v) { REV.markDifferent(a, me.id, v.note); after('Marked as different people (demo only).'); }
+        onSave: function (v) {
+          return Save.save(function (db) {
+            return db.rpc('resolve_duplicate', { p_alert: a.id, p_decision: 'different_people', p_note: v.note || '' });
+          }, function () { REV.markDifferent(a, me.id, v.note); after('Marked as different people' + Save.note + '.'); });
+        }
       });
     } else if (kind === 'same') {
       var reg = pa.kind === 'registration' ? pa : pb;
@@ -194,7 +211,11 @@
         intro: 'The registration from ' + fullName(reg) + ' is closed and linked to ' + label(other) + '. No new worker record or registration number is made. Staff can then help them sign in to their existing account.',
         submitLabel: 'Link records',
         fields: [{ name: 'note', label: 'Note for other reviewers', type: 'textarea', maxlength: 300 }],
-        onSave: function (v) { REV.markSame(a, me.id, v.note); after('Registration linked to the existing record (demo only).'); }
+        onSave: function (v) {
+          return Save.save(function (db) {
+            return db.rpc('link_duplicate_registration', { p_alert: a.id, p_note: v.note || '' });
+          }, function () { REV.markSame(a, me.id, v.note); after('Registration linked to the existing record' + Save.note + '.'); });
+        }
       });
     } else if (kind === 'merge') {
       UI.openForm({
@@ -209,8 +230,13 @@
         ],
         validate: function (v) { return v.reason ? {} : { reason: 'Give a reason. It’s kept in the merge history.' }; },
         onSave: function (v) {
-          var log = REV.merge(a, v.keep, me.id, v.reason);
-          after('Records merged. ' + WF.byId(log.keptId).regNo + ' is kept (demo only).');
+          return Save.save(function (db) {
+            return db.rpc('merge_duplicate', { p_alert: a.id, p_keep: v.keep, p_reason: v.reason });
+          }, function (mergeId) {
+            var log = REV.merge(a, v.keep, me.id, v.reason);
+            if (mergeId) { log.id = mergeId; a.mergeId = mergeId; }     // the database's id, so it can be undone
+            after('Records merged. ' + WF.byId(log.keptId).regNo + ' is kept' + Save.note + '.');
+          });
         }
       });
     }

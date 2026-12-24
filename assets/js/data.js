@@ -1,0 +1,502 @@
+/* ==========================================================================
+   MSC Workforce — where the data comes from (Step 1.9e)
+   Sits between the pages and the data. Load after config.js, icons.js and
+   shared.js, with the rest of the page's scripts listed in data-then:
+
+     <script src="assets/js/data.js"
+             data-then="assets/js/workforce.js assets/js/app.js assets/js/pages/home.js"></script>
+
+   Demo mode (APP.connection.mode = 'demo'):
+     loads demo-data.js (fictional people), then the page. Works from a file.
+   Connected mode ('connected'):
+     1. makes sure someone is signed in (otherwise opens the sign-in page,
+        which comes back here afterwards), including two-step sign-in for
+        roles that need it;
+     2. reads only what the database lets this person see (the access rules
+        decide; nothing extra is fetched "just in case");
+     3. puts it into the same shape as the demo data (window.DEMO), so the
+        page scripts work unchanged;
+     4. loads the page.
+   Nothing read here is stored in the browser.
+
+   Trying connected mode without changing config.js (while
+   APP.connection.allowModeSwitch is true): add ?mode=connected to a page
+   address; ?mode=demo switches back. The choice lasts until the tab closes.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var APP = window.APP;
+  var C = APP.connection || {};
+  var me = document.currentScript;
+  var pageScripts = (me && me.getAttribute('data-then') || '').split(/\s+/).filter(Boolean);
+  var MODE_KEY = 'mscw.mode';
+
+  /* ---- Which mode ---------------------------------------------------------- */
+  function chosenMode() {
+    var mode = C.mode === 'connected' ? 'connected' : 'demo';
+    if (!C.allowModeSwitch) return mode;
+    try {
+      var asked = new URLSearchParams(location.search).get('mode');
+      if (asked === 'connected' || asked === 'demo') sessionStorage.setItem(MODE_KEY, asked);
+      return sessionStorage.getItem(MODE_KEY) || mode;
+    } catch (e) { return mode; }
+  }
+  var mode = chosenMode();
+  // Connected mode needs a web address (sign-in links can't point at a file)
+  if (location.protocol === 'file:') mode = 'demo';
+  APP.dataMode = mode;
+
+  /* ---- Loading scripts in order ------------------------------------------- */
+  function load(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = false;                         // keep the listed order
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Could not load ' + src)); };
+      document.body.appendChild(s);
+    });
+  }
+  function loadAll(list) {
+    return list.reduce(function (p, src) { return p.then(function () { return load(src); }); }, Promise.resolve());
+  }
+
+  /* ======================================================================== */
+  /* Connected mode helpers                                                    */
+  /* ======================================================================== */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  /** 'YYYY-MM-DD' in local time from a database timestamp (or '' ). */
+  function isoDate(ts) {
+    if (!ts) return undefined;
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function by(list, key) {
+    var map = {};
+    (list || []).forEach(function (row) { map[row[key]] = row; });
+    return map;
+  }
+  function current(list) { return (list || []).filter(function (m) { return !m.to_date; }); }
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  // When someone holds several roles, the app shows the one highest in this list
+  var ROLE_ORDER = ['directorate', 'it_admin', 'dept_head', 'asst_dept_head', 'team_leader', 'attendance_officer', 'worker'];
+
+  /** Sends the person to sign in, then back to this page. */
+  function toSignIn() {
+    var here = location.pathname.split('/').pop() + location.search + location.hash;
+    location.replace((C.signInPage || 'signin.html') + '?next=' + encodeURIComponent(here));
+  }
+
+  /** Shown if the data can't be read; the page itself isn't loaded. */
+  function showProblem(message) {
+    document.documentElement.classList.remove('is-loading');
+    var main = document.getElementById('main');
+    if (!main) return;
+    main.innerHTML = '<div class="page"><section class="card status-card" role="alert">' +
+      '<span class="status-icon">' + window.icon('alert') + '</span>' +
+      '<h1 class="page-title">We couldn’t load your information</h1>' +
+      '<p>' + window.MSC.esc(message) + '</p>' +
+      '<button class="btn btn-secondary" type="button" onclick="location.reload()">Try again</button></section></div>';
+  }
+
+  /** Runs one query and turns a refusal into a thrown, readable error. */
+  function rows(query) {
+    return query.then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return r.data || [];
+    });
+  }
+
+  function fetchAll(db, userId) {
+    var list = function (table, columns) { return rows(db.from(table).select(columns)); };
+    return Promise.all([
+      rows(db.from('user_roles').select('role_key, department_id, team_id').eq('profile_id', userId).is('revoked_at', null)),
+      list('roles', 'key, requires_mfa'),
+      rows(db.from('departments').select('id, name, abbr, active').order('name')),
+      rows(db.from('teams').select('id, department_id, name, active').order('name')),
+      rows(db.from('ministries').select('id, name, active').order('name')),
+      rows(db.from('workers').select(
+        'id, profile_id, title, first_name, middle_name, last_name, preferred_name, profession, responsibilities, ' +
+        'status, primary_department_id, approved_at, merged_into, ' +
+        'registration_numbers(number, department_id, issued_at), ' +
+        'department_memberships(department_id, is_primary, position_key, to_date), ' +
+        'team_memberships(team_id, is_leader, to_date), ' +
+        'ministry_memberships(ministry_id, to_date)')),   // merged records too: the merge history names them
+      list('worker_contacts', 'worker_id, email, phone'),
+      list('worker_private', 'worker_id, birth_month, birth_day, address, city, state, zip, country'),
+      list('consent_records', 'worker_id, consent_type, given, recorded_at'),
+      list('id_tokens', 'worker_id, token, active'),
+      list('training_batches', 'id, name, kind, starts_on, ends_on, coordinator_id'),
+      list('training_records', 'id, batch_id, first_name, last_name, email, phone, expected_department_id, training_status'),
+      rows(db.from('invitations').select('id, training_record_id, created_at, sent_at, opened_at, used_at, expires_at, revoked_at').order('created_at')),
+      rows(db.from('registrations').select('id, worker_id, training_record_id, profile_id, status, answers, submitted_at, ' +
+        'email_verified_at, reviewed_by, decided_at, reason, info_request, info_requested_at').order('submitted_at')),
+      // Only people who decide duplicates or merge records can read these two (the access rules decide)
+      rows(db.from('duplicate_alerts').select('id, registration_id, worker_id, match_worker_id, score, reasons, status, note, ' +
+        'resolved_by, resolved_at, created_at').order('score', { ascending: false })),
+      rows(db.from('record_merges').select('id, kept_id, merged_id, alert_id, reason, merged_by, merged_at, undone_by, undone_at, undo_reason')
+        .order('merged_at', { ascending: false })),
+      rows(db.from('worker_status_events').select('worker_id, from_status, to_status, reason, changed_by, changed_at').order('changed_at')),
+      // Events (Step 2.1): organisers see the events they can manage (the access rules decide)
+      rows(db.from('event_categories').select('id, name, active, sort_order').order('sort_order').order('name')),
+      rows(db.from('events').select('id, title, description, category_id, format, location, virtual_link, organiser_id, ' +
+        'department_id, team_id, status, cancel_reason, rescheduled_at, series_id, occurrence_on, changed_alone, ' +
+        'event_sessions(id, title, starts_at, ends_at), event_features(registration, capacity, registration_closes_at, checkout, checkin_opens_minutes, late_minutes), ' +
+        'event_audience(kind, ref_id)')),   // the audience: organisers only (the access rules decide)
+      // Step 2.2: the events this person is invited to (workers see only these)
+      rows(db.rpc('my_event_invitations')),
+      // Step 2.3: the rules of repeating events
+      rows(db.from('event_series').select('id, rule, starts_on')),
+      // Step 2.4: replies this person may read (their own; organisers: their events'), and places taken
+      rows(db.from('event_responses').select('event_id, worker_id, response')),
+      rows(db.rpc('event_places')),
+      // Step 2.8: own notification choices, and the unread count (the database
+      // also makes any reminders that are due when this is asked)
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder')),
+      db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; })
+    ]).then(function (r) {
+      return { roles: r[0], roleList: r[1], departments: r[2], teams: r[3], ministries: r[4], workers: r[5],
+        contacts: r[6], private: r[7], consents: r[8], tokens: r[9], batches: r[10], trainees: r[11],
+        invitations: r[12], registrations: r[13], alerts: r[14], merges: r[15], statusEvents: r[16],
+        eventCategories: r[17], events: r[18], invitedTo: r[19], eventSeries: r[20], responses: r[21], places: r[22],
+        preferences: r[23], unread: r[24] };
+    });
+  }
+
+  /* ---- Into the demo-data shape -------------------------------------------- */
+  function shape(d, user) {
+    var dept = by(d.departments, 'id');
+    var team = by(d.teams, 'id');
+    var ministry = by(d.ministries, 'id');
+    var contact = by(d.contacts, 'worker_id');
+    var priv = by(d.private, 'worker_id');
+    var abbrToId = {};
+    d.departments.forEach(function (x) { abbrToId[x.abbr.toLowerCase()] = x.id; });
+    // Older answers may name a department by abbreviation ("mnc"); use its id
+    function deptId(v) { return !v ? '' : UUID.test(v) ? v : (abbrToId[String(v).toLowerCase()] || v); }
+
+    function worker(w) {
+      var places = current(w.department_memberships);
+      var teams = current(w.team_memberships).map(function (t) { return team[t.team_id]; }).filter(Boolean);
+      var mainTeam = teams.filter(function (t) { return t.department_id === w.primary_department_id; })[0] || teams[0];
+      var numbers = (w.registration_numbers || []).slice().sort(function (a, b) { return a.issued_at < b.issued_at ? 1 : -1; });
+      var number = numbers.filter(function (n) { return n.department_id === w.primary_department_id; })[0] || numbers[0];
+      var c = contact[w.id] || {};
+      var p = priv[w.id] || {};
+      return {
+        id: w.id,
+        profileId: w.profile_id,
+        title: w.title, firstName: w.first_name, middleName: w.middle_name, lastName: w.last_name, preferredName: w.preferred_name,
+        email: c.email, phone: c.phone,
+        birthMonth: p.birth_month || undefined, birthDay: p.birth_day || undefined,
+        address: p.address, city: p.city, state: p.state, zip: p.zip, country: p.country,
+        departmentId: w.primary_department_id,
+        department: (dept[w.primary_department_id] || {}).name || '',
+        team: mainTeam ? mainTeam.name : '',
+        secondaryDepartments: places.filter(function (m) { return m.department_id !== w.primary_department_id; })
+          .map(function (m) { return m.department_id; }),
+        ministries: current(w.ministry_memberships).map(function (m) { return (ministry[m.ministry_id] || {}).name; }).filter(Boolean),
+        profession: w.profession, responsibilities: w.responsibilities,
+        registration: 'approved',
+        status: w.status,
+        regNo: number ? number.number : '',
+        approvedOn: isoDate(w.approved_at),
+        mergedInto: w.merged_into || undefined,
+        statusHistory: (d.statusEvents || []).filter(function (e) { return e.worker_id === w.id; }).map(statusEvent)
+      };
+    }
+
+    function statusEvent(e) {
+      return { from: e.from_status, to: e.to_status, reason: e.reason, byId: e.changed_by,
+        on: new Date(e.changed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) };
+    }
+
+    // Training batches by start date, the existing-workers list last (as in the demo)
+    var batches = (d.batches || []).slice().sort(function (a, b) {
+      if (a.kind !== b.kind) return a.kind === 'existing' ? 1 : -1;
+      return (a.starts_on || '') < (b.starts_on || '') ? -1 : 1;
+    });
+
+    // Duplicate decisions, in the shape Duplicate Records uses (review.js)
+    var ALERT_STATUS = { open: 'open', same_person: 'same', different_people: 'different', dismissed: 'closed' };
+    var liveMerge = {};
+    (d.merges || []).forEach(function (m) { if (m.alert_id && !m.undone_at) liveMerge[m.alert_id] = m.id; });
+
+    var workers = d.workers.map(worker);
+    var mine = workers.filter(function (w) { return w.profileId === user.id; })[0];
+
+    // Department leaders and team leaders (only those this person may see)
+    var departments = d.departments.map(function (x) {
+      var leaders = {};
+      (APP.positions || []).forEach(function (pos) { leaders[pos.key] = null; });
+      var teamsHere = d.teams.filter(function (t) { return t.department_id === x.id; }).map(function (t) {
+        return { id: t.id, name: t.name, active: t.active, leaderId: null };
+      });
+      d.workers.forEach(function (w) {
+        current(w.department_memberships).forEach(function (m) {
+          if (m.department_id === x.id && m.position_key) leaders[m.position_key] = w.id;
+        });
+        current(w.team_memberships).forEach(function (m) {
+          if (!m.is_leader) return;
+          teamsHere.forEach(function (t) { if (t.id === m.team_id) t.leaderId = w.id; });
+        });
+      });
+      return { id: x.id, name: x.name, abbr: x.abbr, active: x.active, leaders: leaders, teams: teamsHere };
+    });
+
+    // The signed-in person
+    var roleKeys = d.roles.map(function (r) { return r.role_key; });
+    var role = ROLE_ORDER.filter(function (k) { return roleKeys.indexOf(k) !== -1; })[0] || 'worker';
+    var ownReg = d.registrations.filter(function (r) { return r.profile_id === user.id; }).pop();
+    var currentWorker;
+    if (mine) {
+      currentWorker = mine;
+      var consents = {};
+      d.consents.filter(function (c) { return c.worker_id === mine.id; })
+        .sort(function (a, b) { return a.recorded_at < b.recorded_at ? -1 : 1; })
+        .forEach(function (c) { consents[c.consent_type] = c.given; });
+      currentWorker.consents = consents;
+      var pref = d.preferences.filter(function (p) { return p.worker_id === mine.id; })[0] || {};
+      currentWorker.notify = { invitation: pref.notify_invitation !== false, cancellation: pref.notify_cancellation !== false,
+        reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false };
+      var token = d.tokens.filter(function (t) { return t.worker_id === mine.id && t.active; })[0];
+      currentWorker.idToken = token ? token.token : '';
+      currentWorker.photo = '';
+    } else {
+      // Not a worker (yet): an applicant waiting for review, or a role holder such as the IT admin
+      var a = (ownReg && ownReg.answers) || {};
+      currentWorker = {
+        id: null,
+        title: a.title || '', firstName: a.firstName || '', lastName: a.lastName || '', preferredName: a.preferredName || '',
+        email: user.email, departmentId: deptId(a.departmentId),
+        department: (dept[deptId(a.departmentId)] || {}).name || '',
+        team: a.team || '', secondaryDepartments: [], ministries: [], consents: a.consents || {},
+        registration: 'pending',
+        status: roleKeys.length ? 'active' : 'pending',
+        registrationStatus: ownReg ? ownReg.status : '',
+        infoRequest: ownReg ? ownReg.info_request : '',
+        regNo: '', idToken: '', photo: ''
+      };
+    }
+
+    return {
+      connectedRole: role,
+      defaultRole: role,
+      currentWorker: currentWorker,
+      unreadNotifications: d.unread,
+      departments: departments,
+      ministries: d.ministries.map(function (m) { return { id: m.id, name: m.name, active: m.active }; }),
+      workers: workers.filter(function (w) { return w !== mine; }),
+      existingEmails: d.contacts.map(function (c) { return c.email; }).filter(Boolean),
+      existingPhones: d.contacts.map(function (c) { return c.phone; }).filter(Boolean),
+      trainingBatches: batches.map(function (b) {
+        return { id: b.id, name: b.name, kind: b.kind, startOn: b.starts_on || undefined, endOn: b.ends_on || undefined,
+          coordinatorId: b.coordinator_id };
+      }),
+      trainees: d.trainees.map(function (t) {
+        return { id: t.id, batchId: t.batch_id, firstName: t.first_name, lastName: t.last_name, email: t.email, phone: t.phone,
+          departmentId: t.expected_department_id, training: t.training_status };
+      }),
+      // The code itself is never stored (only a scrambled copy), so it can't be shown again
+      invitations: d.invitations.map(function (i) {
+        return { id: i.id, traineeId: i.training_record_id, code: '',
+          createdOn: isoDate(i.created_at), sentOn: isoDate(i.sent_at), openedOn: isoDate(i.opened_at),
+          usedOn: isoDate(i.used_at), revokedOn: isoDate(i.revoked_at), expiresOn: isoDate(i.expires_at) };
+      }),
+      registrations: d.registrations.map(function (r) {
+        var a = Object.assign({}, r.answers || {});
+        a.departmentId = deptId(a.departmentId);
+        a.secondaryDepartments = (a.secondaryDepartments || []).map(deptId);
+        return { id: r.id, workerId: r.worker_id, traineeId: r.training_record_id, status: r.status, answers: a,
+          submittedOn: isoDate(r.submitted_at), emailVerifiedOn: isoDate(r.email_verified_at) || null,
+          reviewedById: r.reviewed_by, decisionOn: isoDate(r.decided_at), reason: r.reason,
+          infoRequest: r.info_request, infoRequestedOn: isoDate(r.info_requested_at) };
+      }),
+      // Found by the database (review.js shows these instead of checking again)
+      duplicateAlerts: (d.alerts || []).map(function (x) {
+        return { id: x.id, a: x.registration_id ? 'r:' + x.registration_id : 'w:' + x.worker_id, b: 'w:' + x.match_worker_id,
+          score: x.score, reasonKeys: x.reasons || [], status: ALERT_STATUS[x.status] || x.status, note: x.note || '',
+          decidedById: x.resolved_by, decidedOn: isoDate(x.resolved_at), foundOn: isoDate(x.created_at),
+          mergeId: liveMerge[x.id] };
+      }),
+      eventCategories: (d.eventCategories || []).map(function (c) { return { id: c.id, name: c.name, active: c.active }; }),
+      events: (d.events || []).map(function (e) {
+        // my_event_invitations gives ids (or rows named after the function)
+        var invited = (d.invitedTo || []).map(function (x) { return typeof x === 'string' ? x : x.my_event_invitations; });
+        return { id: e.id, title: e.title, description: e.description, categoryId: e.category_id, format: e.format,
+          location: e.location, virtualLink: e.virtual_link, organiserId: e.organiser_id || '',
+          departmentId: e.department_id || '', teamId: e.team_id || '', status: e.status, cancelReason: e.cancel_reason,
+          rescheduled: !!e.rescheduled_at, invited: invited.indexOf(e.id) >= 0,
+          registration: registrationOf(e.event_features), taken: takenOf(d.places, e.id), checkin: checkinOf(e.event_features),
+          seriesId: e.series_id || '', occurrenceOn: e.occurrence_on || '', changedAlone: !!e.changed_alone,
+          audience: (e.event_audience || []).map(function (a) { return { kind: a.kind, refId: a.ref_id || '' }; }),
+          sessions: (e.event_sessions || []).map(function (x) {
+            return { id: x.id, title: x.title, startsAt: x.starts_at, endsAt: x.ends_at };
+          }).sort(function (a, b) { return a.startsAt < b.startsAt ? -1 : 1; }) };
+      }),
+      eventResponses: (d.responses || []).map(function (x) { return { eventId: x.event_id, workerId: x.worker_id, response: x.response }; }),
+      eventSeries: (d.eventSeries || []).map(function (x) { return { id: x.id, startsOn: x.starts_on, rule: x.rule || {} }; }),
+      recordMerges: (d.merges || []).map(function (m) {
+        return { id: m.id, keptId: m.kept_id, mergedId: m.merged_id, alertId: m.alert_id, byId: m.merged_by,
+          on: isoDate(m.merged_at), reason: m.reason, undoneOn: isoDate(m.undone_at), undoneById: m.undone_by,
+          undoReason: m.undo_reason };
+      })
+    };
+  }
+
+  // For the automated check of the shaping step (no data, no side effects)
+  /* Step 2.4: registration settings ({ capacity, closesAt } or null) and places taken */
+  function registrationOf(f) {
+    f = Array.isArray(f) ? f[0] : f;
+    return f && f.registration ? { capacity: f.capacity || null, closesAt: f.registration_closes_at || '' } : null;
+  }
+  /* Steps 2.5 and 2.6: check-in settings ({ checkout, opensMinutes, lateMinutes } or null = the defaults) */
+  function checkinOf(f) {
+    f = Array.isArray(f) ? f[0] : f;
+    return f ? { checkout: !!f.checkout, opensMinutes: f.checkin_opens_minutes == null ? 60 : f.checkin_opens_minutes,
+      lateMinutes: f.late_minutes == null ? 15 : f.late_minutes } : null;
+  }
+  function takenOf(places, id) {
+    var p = (places || []).filter(function (x) { return x.event_id === id; })[0];
+    return p ? p.taken : undefined;
+  }
+
+  window.MSCData = { shape: shape };
+
+  /* ======================================================================== */
+  /* Saving changes (Step 1.9e part 2)                                          */
+  /* ======================================================================== */
+  var db = null;                               // set once signed in (connected mode)
+
+  /** Turns a database refusal into a sentence for people. */
+  function friendly(err) {
+    var msg = (err && err.message) || '';
+    var code = err && err.code;
+    if (/fetch|network/i.test(msg)) return 'We can’t reach the workforce database. Check your internet connection and try again.';
+    if (code === '42501' && /row-level security/i.test(msg)) return 'You don’t have permission to make this change.';
+    if (code === '23505') return 'That name is already in use. Choose another.';
+    if (code === '23514' || code === '22P02') return 'Some details aren’t in the right format. Check them and try again.';
+    if (code === 'PGRST116' || code === 'no-rows') return 'You don’t have permission to make this change, or the record has changed. Reload the page and try again.';
+    // Messages written in the database actions are already plain English
+    if (code === 'P0001' || code === '42501') return msg;
+    return 'That couldn’t be saved. Please try again, or contact the Workers’ Directorate.';
+  }
+
+  /**
+   * MSCSave.save(toDatabase, onScreen)
+   *   toDatabase(db) → a database request (connected mode only), e.g.
+   *       function (db) { return db.from('ministries').insert({ name: v.name }).select('id').single(); }
+   *   onScreen(data) → updates the page; gets the database's answer (null in demo mode).
+   * Demo mode: runs onScreen straight away and returns nothing.
+   * Connected: returns a promise; onScreen runs only after the database accepts
+   * the change, and a refusal is passed on as a plain-English message.
+   * Updates must end with .select(...): an empty answer means the access rules
+   * refused it (the database doesn't say so on its own).
+   */
+  function save(toDatabase, onScreen) {
+    if (mode !== 'connected') { onScreen(null); return undefined; }
+    return Promise.resolve()
+      .then(function () { return toDatabase(db); })
+      .then(function (r) {
+        if (r && r.error) throw r.error;
+        var data = r ? r.data : null;
+        if (Array.isArray(data) && data.length === 0) throw { code: 'no-rows' };
+        return data;
+      })
+      .then(onScreen, function (err) {
+        if (window.console) console.error(err);
+        throw new Error(friendly(err));
+      });
+  }
+
+  /**
+   * MSCSave.callFunction(db, name, body): calls a Supabase Edge Function (for
+   * example send-invitation, Step 1.9f) and answers like a database request,
+   * { data, error }, so it can be used inside save(). The function's own
+   * plain-English refusal is passed on.
+   */
+  function callFunction(db, name, body) {
+    return db.functions.invoke(name, { body: body }).then(function (r) {
+      if (!r.error) return r;
+      if (r.error.name === 'FunctionsFetchError') return { data: null, error: { message: 'Failed to fetch' } };
+      var res = r.error.context;
+      if (!res || typeof res.json !== 'function') return r;
+      return res.json().then(function (info) {
+        return { data: null, error: info && info.message ? { code: 'P0001', message: info.message, reason: info.code } : r.error };
+      }, function () { return r; });
+    });
+  }
+
+  window.MSCSave = {
+    connected: mode === 'connected',
+    save: save,
+    callFunction: callFunction,
+    /** The database client in connected mode (for reads such as live replies), else null */
+    client: function () { return mode === 'connected' ? db : null; },
+    /** Added to messages such as "Changes saved (demo only)." */
+    note: mode === 'connected' ? '' : ' (demo only)'
+  };
+
+  /**
+   * For the local automated checks only (docs/test-fixtures): sends saves to a
+   * stand-in database object instead of the real one. It can't bypass any
+   * access rule, since the real database checks every change itself.
+   */
+  window.MSCData.useTestDatabase = function (fake) {
+    mode = 'connected'; db = fake;
+    window.MSCSave.connected = true; window.MSCSave.note = '';
+  };
+
+  /* ---- Start ---------------------------------------------------------------- */
+  if (mode === 'demo') {
+    loadAll(['assets/js/demo-data.js'].concat(pageScripts));
+    return;
+  }
+
+  APP.demoMode = false;                        // no role switcher or demo notes
+
+  // A page anyone may open (data-public, e.g. register.html): no sign-in is
+  // required and nothing is read here. The page itself asks the database only
+  // for what it needs, through MSCAuth.
+  if (me && me.hasAttribute('data-public')) {
+    window.DEMO = { departments: [], ministries: [], trainingBatches: [], trainees: [], invitations: [], workers: [] };
+    loadAll(['assets/vendor/supabase-2.121.0.js', 'assets/js/auth.js'].concat(pageScripts)).catch(function (err) {
+      showProblem('We can’t reach the workforce database. Check your internet connection and try again.');
+      if (window.console) console.error(err);
+    });
+    return;
+  }
+
+  document.documentElement.classList.add('is-loading');
+
+  loadAll(['assets/vendor/supabase-2.121.0.js', 'assets/js/auth.js']).then(function () {
+    var A = window.MSCAuth;
+    if (!A.configured()) throw new Error('This copy of the app isn’t connected to the workforce database.');
+    return A.session().then(function (s) {
+      if (!s.ok || !s.session) { toSignIn(); return null; }
+      var user = s.session.user;
+      db = A.db();
+      return Promise.all([fetchAll(db, user.id), A.twoStepStatus()]).then(function (res) {
+        var d = res[0], st = res[1];
+        // A role that needs two-step sign-in only counts after the code: finish signing in first
+        var needs = d.roles.some(function (r) {
+          return d.roleList.some(function (x) { return x.key === r.role_key && x.requires_mfa; });
+        });
+        if (needs && (!st.ok || st.level !== 'aal2')) { toSignIn(); return null; }
+        window.DEMO = shape(d, user);
+        // First sign-in after approval ("activated"); does nothing otherwise
+        db.rpc('mark_activated').then(function () {}, function () {});
+        return loadAll(pageScripts);
+      });
+    });
+  }).then(function () {
+    document.documentElement.classList.remove('is-loading');
+  }).catch(function (err) {
+    showProblem(err && /fetch|network/i.test(err.message)
+      ? 'We can’t reach the workforce database. Check your internet connection and try again.'
+      : 'Something went wrong while reading your information. Please try again, or contact the Workers’ Directorate.');
+    if (window.console) console.error(err);
+  });
+})();

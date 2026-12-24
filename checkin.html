@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Check In · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Check In (Step 2.5): attendance officers and organisers check people in
+     (and out, where the event uses it) by scanning the QR on their Worker ID
+     or by searching. The database checks every check-in. Corrections need a
+     reason and are kept. Scripts: assets/js/scanner.js (camera) and
+     assets/js/pages/checkin.js. -->
+<body data-page="checkin">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">Attendance</p>
+          <h1 class="page-title">Check In</h1>
+          <p class="lead">Scan the QR code on a worker’s Worker ID, or find them by name. Times are in the church’s time zone.</p>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: check-ins last until you reload the page. The “Workers’ briefing before service” is always happening now, so you can try it.</span></p>
+
+        <!-- 1. Which session -->
+        <section class="card page-section" aria-labelledby="ci-session-title">
+          <h2 class="card-title" id="ci-session-title">Session</h2>
+          <div class="field">
+            <label class="label" for="ci-session">Session</label>
+            <select class="select" id="ci-session" aria-describedby="ci-session-info"></select>
+          </div>
+          <div id="ci-session-info" class="ci-info" aria-live="polite"></div>
+          <fieldset class="ci-mode" id="ci-mode" hidden>
+            <legend class="label">Record</legend>
+            <div class="ci-mode-options">
+              <label class="check"><input type="radio" name="ci-mode" value="in" checked><span><span class="check-title">Check in</span></span></label>
+              <label class="check"><input type="radio" name="ci-mode" value="out"><span><span class="check-title">Check out</span></span></label>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- Result of the last scan or search: read out to screen readers -->
+        <div class="ci-result" id="ci-result" role="status" aria-live="assertive" hidden></div>
+
+        <div class="ci-grid" id="ci-tools">
+          <!-- 2. Scan -->
+          <section class="card page-section" aria-labelledby="ci-scan-title">
+            <h2 class="card-title" id="ci-scan-title">Scan a Worker ID</h2>
+            <div class="ci-camera" id="ci-camera" hidden>
+              <video id="ci-video" aria-label="Camera view for scanning a Worker ID"></video>
+              <span class="ci-frame" aria-hidden="true"></span>
+            </div>
+            <p class="hint" id="ci-scan-hint">Ask the worker to open My Worker ID on their phone and show the QR code.</p>
+            <div class="ci-actions">
+              <button class="btn btn-primary" type="button" id="ci-scan-start"><span data-icon="camera"></span> Start camera</button>
+              <button class="btn btn-outline" type="button" id="ci-scan-stop" hidden>Stop camera</button>
+            </div>
+            <!-- Demo only: no camera needed -->
+            <div class="field ci-demo-scan" data-demo-only>
+              <label class="label" for="ci-demo-code">Demo: pretend to scan</label>
+              <p class="hint" id="ci-demo-hint">Fictional Worker IDs, including some that should be refused.</p>
+              <div class="ci-search-row">
+                <select class="select" id="ci-demo-code" aria-describedby="ci-demo-hint"></select>
+                <button class="btn btn-outline" type="button" id="ci-demo-go">Scan</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Search -->
+          <section class="card page-section" aria-labelledby="ci-find-title">
+            <h2 class="card-title" id="ci-find-title">Find a person</h2>
+            <form id="ci-find" class="field" role="search" novalidate>
+              <label class="label" for="ci-q">Name, registration number or department</label>
+              <p class="hint" id="ci-q-hint">Only people expected at this session are listed. After the session ends, you can still add someone who was missed: find them, then choose Add.</p>
+              <div class="ci-search-row">
+                <input class="input" type="search" id="ci-q" autocomplete="off" aria-describedby="ci-q-hint" minlength="2">
+                <button class="btn btn-outline" type="submit">Search</button>
+              </div>
+            </form>
+            <p class="hint" id="ci-find-count" aria-live="polite"></p>
+            <ul class="ci-people" id="ci-found" role="list"></ul>
+          </section>
+        </div>
+
+        <!-- 4. Who is in -->
+        <section class="card page-section" aria-labelledby="ci-in-title">
+          <h2 class="card-title" id="ci-in-title">Checked in</h2>
+          <p class="hint" id="ci-in-count" aria-live="polite"></p>
+          <ul class="ci-people" id="ci-in" role="list"></ul>
+          <p class="hint detail-hint">To correct a time or remove a check-in made by mistake, choose Correct. Every correction needs a reason, and is kept with who made it and when.</p>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/scanner.js
+                     assets/js/pages/checkin.js"></script>
+</body>
+</html>

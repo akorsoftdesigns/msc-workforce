@@ -55,6 +55,12 @@
     if (m.indexOf('password') !== -1 && (m.indexOf('weak') !== -1 || m.indexOf('at least') !== -1 || m.indexOf('characters') !== -1)) {
       return 'That password is too short or too easy to guess. Try a longer one.';
     }
+    if (m.indexOf('already registered') !== -1 || m.indexOf('already been registered') !== -1) {
+      return 'Please sign in with your existing account instead, or reset your password if you’ve forgotten it.';
+    }
+    if (m.indexOf('signups not allowed') !== -1 || m.indexOf('signup is disabled') !== -1 || m.indexOf('signups are disabled') !== -1) {
+      return 'New accounts can’t be created at the moment. Please contact the Workers’ Directorate.';
+    }
     if (m.indexOf('failed to fetch') !== -1 || m.indexOf('network') !== -1 || m.indexOf('load failed') !== -1) {
       return 'We can’t reach the sign-in service. Check your internet connection and try again.';
     }
@@ -76,6 +82,30 @@
     if (!db()) return notReady();
     return db().auth.signInWithPassword({ email: String(email).trim(), password: password }).then(function (r) {
       return r.error ? fail(r.error) : { ok: true, session: r.data.session };
+    }, fail);
+  }
+
+  /**
+   * Creates an account (registration page, Step 1.9e part 3). Supabase emails
+   * a link to confirm the address; it opens returnTo (a full web address),
+   * already signed in. An account on its own gives no access: a registration
+   * still needs a valid invitation and the Directorate's approval.
+   * The answer is the same whether or not the email already has an account.
+   * { ok, session } (session is null until the email is confirmed)
+   */
+  function signUp(email, password, returnTo) {
+    if (!db()) return notReady();
+    return db().auth.signUp({ email: String(email).trim(), password: password, options: { emailRedirectTo: returnTo } }).then(function (r) {
+      return r.error ? fail(r.error) : { ok: true, session: r.data.session };
+    }, fail);
+  }
+
+  /** Sends the confirmation email again. Same answer whether or not the account exists. */
+  function resendConfirmation(email, returnTo) {
+    if (!db()) return notReady();
+    return db().auth.resend({ type: 'signup', email: String(email).trim(), options: { emailRedirectTo: returnTo } }).then(function (r) {
+      if (r.error && /rate limit|too many|security purposes/i.test(r.error.message || '')) return fail(r.error);
+      return { ok: true };
     }, fail);
   }
 
@@ -178,6 +208,8 @@
     db: db,
     session: session,
     signIn: signIn,
+    signUp: signUp,
+    resendConfirmation: resendConfirmation,
     signOut: signOut,
     sendReset: sendReset,
     setPassword: setPassword,
