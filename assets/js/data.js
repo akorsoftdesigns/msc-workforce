@@ -31,6 +31,10 @@
   var me = document.currentScript;
   var pageScripts = (me && me.getAttribute('data-then') || '').split(/\s+/).filter(Boolean);
   var MODE_KEY = 'mscw.mode';
+  // data-offline="id" or "schedule": this page keeps an offline copy (Step 5.2)
+  var offlineName = me && me.getAttribute('data-offline');
+  var OFF = APP.offline || {};
+  function isOffline() { return navigator.onLine === false; }
 
   /* ---- Which mode ---------------------------------------------------------- */
   function chosenMode() {
@@ -143,7 +147,7 @@
       rows(db.from('event_categories').select('id, name, active, sort_order').order('sort_order').order('name')),
       rows(db.from('events').select('id, title, description, category_id, format, location, virtual_link, organiser_id, ' +
         'department_id, team_id, status, cancel_reason, rescheduled_at, series_id, occurrence_on, changed_alone, ' +
-        'event_sessions(id, title, starts_at, ends_at), event_features(registration, capacity, registration_closes_at, checkout, checkin_opens_minutes, late_minutes), ' +
+        'event_sessions(id, title, starts_at, ends_at), event_features(registration, capacity, registration_closes_at, checkout, checkin_opens_minutes, late_minutes, location_checkin, venue_lat, venue_lng, location_radius), ' +
         'event_audience(kind, ref_id)')),   // the audience: organisers only (the access rules decide)
       // Step 2.2: the events this person is invited to (workers see only these)
       rows(db.rpc('my_event_invitations')),
@@ -383,7 +387,10 @@
   function checkinOf(f) {
     f = Array.isArray(f) ? f[0] : f;
     return f ? { checkout: !!f.checkout, opensMinutes: f.checkin_opens_minutes == null ? 60 : f.checkin_opens_minutes,
-      lateMinutes: f.late_minutes == null ? 15 : f.late_minutes } : null;
+      lateMinutes: f.late_minutes == null ? 15 : f.late_minutes,
+      // Step 5.3: location check-in (the venue point is kept for next time even when off)
+      location: { on: !!f.location_checkin, lat: f.venue_lat == null ? null : +f.venue_lat, lng: f.venue_lng == null ? null : +f.venue_lng,
+        radius: f.location_radius || 150 } } : null;
   }
   /* Step 3.2: one list. forMe = in my_announcements (showing now and for me);
      the rest come from the table: posters' own group's, with who it's for. */
@@ -408,6 +415,105 @@
   }
 
   window.MSCData = { shape: shape };
+
+  /* ======================================================================== */
+  /* Offline copies of the worker's own pages (Step 5.2)                       */
+  /* ======================================================================== */
+  // Pages marked data-offline keep a copy of what they showed, in this
+  // browser only (localStorage 'mscw.offline.<page>'), for when there's no
+  // signal: only the worker's own Worker ID and My Schedule. A copy is kept
+  // only for an active worker, and all copies go on sign-out
+  // (MSC.clearOffline), when the worker is no longer active, or when someone
+  // else signs in on this device.
+  var COPY = 'mscw.offline.';
+
+  function readCopy(name) {
+    try { return JSON.parse(localStorage.getItem(COPY + name) || 'null'); } catch (e) { return null; }
+  }
+
+  function keepCopy(userId, name) {
+    name = name || offlineName;
+    if (!name) return;
+    var w = window.DEMO && window.DEMO.currentWorker;
+    if (!w || w.status !== 'active' || w.mergedInto) { window.MSC.clearOffline(); return; }
+    function write() {
+      var main = document.getElementById('main');
+      if (!main || isOffline()) return;
+      var clone = main.cloneNode(true);
+      clone.querySelectorAll('[data-demo-only], .offline-banner, script').forEach(function (el) { el.remove(); });
+      var keep = [].map.call(document.querySelectorAll('[data-offline-keep]'), function (el) { return el.outerHTML; }).join('');
+      try {
+        Object.keys(localStorage).forEach(function (k) {      // someone else's copies: remove
+          if (k.indexOf(COPY) !== 0) return;
+          var c = readCopy(k.slice(COPY.length));
+          if (!c || c.user !== userId) localStorage.removeItem(k);
+        });
+        localStorage.setItem(COPY + name, JSON.stringify({
+          user: userId, savedAt: new Date().toISOString(), html: clone.innerHTML, keep: keep
+        }));
+      } catch (e) { /* storage full or blocked: no offline copy */ }
+    }
+    setTimeout(write, 1500);                                   // once the page has drawn
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') write();      // and the latest state on leaving
+    });
+  }
+
+  /** "Fri 25 Dec at 14:05" */
+  function whenText(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' at ' +
+      d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /** Links to the offline copies kept on this device. */
+  function copyLinks() {
+    var names = Object.keys(OFF.copies || {}).filter(function (n) { return readCopy(n); });
+    if (!names.length) return '';
+    var file = { id: 'id.html', schedule: 'schedule.html' };
+    return '<nav class="offline-links" aria-label="Saved for offline">' + names.map(function (n) {
+      return '<a href="' + file[n] + '"' + (n === offlineName ? ' aria-current="page"' : '') + '>' +
+        window.MSC.esc(OFF.copies[n]) + '</a>';
+    }).join('') + '</nav>';
+  }
+
+  /** Offline, in connected mode: the saved copy of this page, or a short note. */
+  function showOffline() {
+    document.documentElement.classList.remove('is-loading');
+    var main = document.getElementById('main');
+    if (!main) return;
+    var app = document.getElementById('app');
+    if (app) app.classList.add('is-offline-copy');            // no menu offline: use the full width
+    var esc = window.MSC.esc;
+    var c = offlineName && readCopy(offlineName);
+    var again = '<button class="btn btn-secondary btn-sm" type="button" onclick="location.reload()">' + esc(OFF.tryAgain || 'Try again') + '</button>';
+    if (!c) {
+      main.innerHTML = '<div class="page"><section class="card status-card" role="alert">' +
+        '<span class="status-icon">' + window.icon('alert') + '</span>' +
+        '<h1 class="page-title">' + esc(OFF.noCopy || 'You’re offline.') + '</h1>' + copyLinks() + again + '</section></div>';
+      return;
+    }
+    var note = esc(OFF.saved || '').replace('{page}', esc((OFF.copies || {})[offlineName] || ''))
+      .replace('{when}', esc(whenText(c.savedAt)));
+    main.innerHTML = '<div class="offline-copy-bar" role="status" data-offline-copy>' + window.icon('alert') +
+      '<span>' + note + '</span>' + again + '</div>' + copyLinks() + '<div class="offline-copy">' + c.html + '</div>';
+    if (c.keep) document.body.insertAdjacentHTML('beforeend', c.keep);
+    // A saved copy is for looking at: nothing in it can be changed
+    main.querySelectorAll('.offline-copy button, .offline-copy input, .offline-copy select, .offline-copy textarea').forEach(function (el) {
+      if (!el.hasAttribute('data-offline-open')) el.disabled = true;
+    });
+    // Except opening a kept view, such as the full-screen QR code
+    document.addEventListener('click', function (e) {
+      var open = e.target.closest('[data-offline-open]');
+      if (open) {
+        var dlg = document.getElementById(open.getAttribute('data-offline-open'));
+        if (dlg && typeof dlg.showModal === 'function') dlg.showModal(); else if (dlg) dlg.setAttribute('open', '');
+        return;
+      }
+      var close = e.target.closest('dialog [data-close]');
+      if (close) close.closest('dialog').close();
+    });
+  }
 
   /* ======================================================================== */
   /* Saving changes (Step 1.9e part 2)                                          */
@@ -441,6 +547,7 @@
    */
   function save(toDatabase, onScreen) {
     if (mode !== 'connected') { onScreen(null); return undefined; }
+    if (isOffline()) return Promise.reject(new Error(OFF.blocked || 'You’re offline.'));
     return Promise.resolve()
       .then(function () { return toDatabase(db); })
       .then(function (r) {
@@ -462,6 +569,7 @@
    * plain-English refusal is passed on.
    */
   function callFunction(db, name, body) {
+    if (isOffline()) return Promise.resolve({ data: null, error: { code: 'P0001', message: OFF.blocked || 'You’re offline.' } });
     return db.functions.invoke(name, { body: body }).then(function (r) {
       if (!r.error) return r;
       if (r.error.name === 'FunctionsFetchError') return { data: null, error: { message: 'Failed to fetch' } };
@@ -488,10 +596,27 @@
    * stand-in database object instead of the real one. It can't bypass any
    * access rule, since the real database checks every change itself.
    */
+  /** For the local automated checks only: keep an offline copy of the page now. */
+  window.MSCData.keepCopy = keepCopy;
+
   window.MSCData.useTestDatabase = function (fake) {
     mode = 'connected'; db = fake;
     window.MSCSave.connected = true; window.MSCSave.note = '';
   };
+
+  /** Database calls made while offline answer at once with a clear message,
+      instead of waiting for the connection to fail (Step 5.2). */
+  function offlineGuard(client) {
+    var rpc = client.rpc.bind(client);
+    client.rpc = function () {
+      if (isOffline()) {
+        var answer = Promise.resolve({ data: null, error: { code: 'P0001', message: OFF.blocked || 'You’re offline.' } });
+        return answer;
+      }
+      return rpc.apply(null, arguments);
+    };
+    return client;
+  }
 
   /* ---- Start ---------------------------------------------------------------- */
   if (mode === 'demo') {
@@ -513,15 +638,18 @@
     return;
   }
 
+  // No signal: show this page's saved copy, if there is one (Step 5.2)
+  if (isOffline()) { showOffline(); return; }
+
   document.documentElement.classList.add('is-loading');
 
   loadAll(['assets/vendor/supabase-2.121.0.js', 'assets/js/auth.js']).then(function () {
     var A = window.MSCAuth;
     if (!A.configured()) throw new Error('This copy of the app isn’t connected to the workforce database.');
     return A.session().then(function (s) {
-      if (!s.ok || !s.session) { toSignIn(); return null; }
+      if (!s.ok || !s.session) { window.MSC.clearOffline(); toSignIn(); return null; }
       var user = s.session.user;
-      db = A.db();
+      db = offlineGuard(A.db());
       return Promise.all([fetchAll(db, user.id), A.twoStepStatus()]).then(function (res) {
         var d = res[0], st = res[1];
         // A role that needs two-step sign-in only counts after the code: finish signing in first
@@ -532,12 +660,15 @@
         window.DEMO = shape(d, user);
         // First sign-in after approval ("activated"); does nothing otherwise
         db.rpc('mark_activated').then(function () {}, function () {});
-        return loadAll(pageScripts);
+        return loadAll(pageScripts).then(function () { keepCopy(user.id); });
       });
     });
   }).then(function () {
     document.documentElement.classList.remove('is-loading');
   }).catch(function (err) {
+    if (isOffline() || (err && /fetch|network/i.test(err.message) && offlineName && readCopy(offlineName))) {
+      showOffline(); return;
+    }
     showProblem(err && /fetch|network/i.test(err.message)
       ? 'We can’t reach the workforce database. Check your internet connection and try again.'
       : 'Something went wrong while reading your information. Please try again, or contact the Workers’ Directorate.');

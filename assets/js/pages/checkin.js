@@ -170,7 +170,7 @@
     return rows.map(function (w) {
       var c = workerCard(w), r = demoRecord(s.sessionId, w.id);
       return { workerId: w.id, name: c.name, department: c.department, regNo: c.regNo,
-        checkInAt: r ? r.checkInAt : '', checkOutAt: r ? r.checkOutAt || '' : '', method: r ? r.method : '' };
+        checkInAt: r ? r.checkInAt : '', checkOutAt: r ? r.checkOutAt || '' : '', method: r ? r.method : '', distance: r ? r.distance : null };
     });
   }
 
@@ -265,7 +265,7 @@
   function rowsFromDb(rows) {
     return (rows || []).map(function (x) {
       return { workerId: x.worker_id, name: x.name, department: x.department, regNo: x.reg_no,
-        checkInAt: x.check_in_at || '', checkOutAt: x.check_out_at || '', method: x.method || '' };
+        checkInAt: x.check_in_at || '', checkOutAt: x.check_out_at || '', method: x.method || '', distance: x.distance_m };
     });
   }
   function people$(query) {
@@ -286,9 +286,10 @@
       drawIn();
     }, function (err) { inCount.textContent = err.message; });
   }
-  var METHOD = { qr: 'QR', search: 'search', correction: 'correction' };
+  var METHOD = { qr: 'QR', search: 'search', correction: 'correction', location: 'location' };   // location: Step 5.3
   function timesText(p) {
-    return 'In ' + EV.time(p.checkInAt) + (p.checkOutAt ? ' · out ' + EV.time(p.checkOutAt) : '') + (p.method ? ' · ' + (METHOD[p.method] || p.method) : '');
+    return 'In ' + EV.time(p.checkInAt) + (p.checkOutAt ? ' · out ' + EV.time(p.checkOutAt) : '') + (p.method ? ' · ' + (METHOD[p.method] || p.method) : '') +
+      (p.method === 'location' && p.distance != null ? ', about ' + p.distance + ' m away' : '');
   }
   function drawIn() {
     var want = groupSession ? groupSel.value : '';

@@ -7,9 +7,12 @@
   <meta name="theme-color" content="#1B3068">
   <!-- Demo: keep out of search engines until the church approves going public -->
   <meta name="robots" content="noindex, nofollow">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <!-- App icons (Step 5.1). The manifest is added by install.js on https only. -->
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="MSC Workforce">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <!-- Departments: list (departments.html) and one department (departments.html?d=mnc).
@@ -105,6 +108,8 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
+  <script src="assets/js/install.js"></script>
+  <script src="assets/js/offline.js"></script>
   <!-- data.js loads the demo data or the database, then these (in order) -->
   <script src="assets/js/data.js"
           data-then="assets/js/workforce.js

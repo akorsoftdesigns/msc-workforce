@@ -71,6 +71,16 @@
       .toLowerCase().replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  window.MSC = { esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
+  /** Removes this device's offline copies of the worker's own pages (Step 5.2):
+      on sign-out, and when the worker is no longer active. */
+  function clearOffline() {
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('mscw.offline.') === 0) localStorage.removeItem(k);
+      });
+    } catch (e) { /* storage blocked: nothing was saved */ }
+  }
+
+  window.MSC = { clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
     normEmail: normEmail, normPhone: normPhone, normName: normName };
 })();

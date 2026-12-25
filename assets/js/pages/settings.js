@@ -48,7 +48,9 @@
       { key: 'reminder_hours', label: 'Reminder before a session', type: 'int', unit: 'hours', min: 1, max: 168, who: 'church',
         hint: 'Invited workers get a reminder this many hours before a session starts, unless they replied “Not attending”.' },
       { key: 'notification_emails', label: 'Email copies of notifications', type: 'bool',
-        why: 'Off until the church mailbox is set up. Switching it on is a separate step, so no real emails go out by accident.' }
+        why: 'Off until the church mailbox is set up. Switching it on is a separate step, so no real emails go out by accident.' },
+      { key: 'push_enabled', label: 'Alerts on workers’ devices', type: 'bool',
+        why: 'Off until approved. Switching it on also needs the signing key and a scheduled job on the server (Step 5.4), so no real alerts go out by accident.' }
     ] },
     { title: 'Birthdays, announcements, duties and volunteers', items: [
       { key: 'birthday_greetings', label: 'Birthday greeting in the app', type: 'bool', who: 'church',
@@ -96,6 +98,7 @@
     duplicate_points: dup.points || {},
     reminder_hours: 24,
     notification_emails: false,
+    push_enabled: false,
     birthday_greetings: (APP.birthdays || {}).greetings !== false,
     birthday_department_notice: (APP.birthdays || {}).departmentNotice !== false,
     announcement_days: (APP.announcements || {}).days || 30,

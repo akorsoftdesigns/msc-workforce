@@ -107,4 +107,7 @@
     if (done && done.catch) done.catch(function (err) { UI.toast(err.message); });
   });
   render();
+
+  // "Check in by location" (Step 5.3): shown only while a session is open for it
+  if (window.LC) window.LC.card(document.querySelector('[data-location-card]'));
 })();

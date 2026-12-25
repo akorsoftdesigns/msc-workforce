@@ -38,7 +38,7 @@ window.DEMO = {
     profession: 'Graphic designer',
     responsibilities: 'Camera operator at Sunday services',
 
-    consents: { processing: true, birthday: true, photo: true, email: true, location: false },
+    consents: { processing: true, birthday: true, photo: true, email: true, location: true },
 
     // Random code held by the ID's QR code. It contains no personal details;
     // in the live app it is made by the database and can be cancelled.
@@ -355,7 +355,7 @@ window.DEMO = {
     { id: 's1', startsOn: '2027-01-03', rule: { freq: 'monthly', interval: 1, monthlyBy: 'weekday', count: 6 } }
   ],
 
-  // Check-in (Step 2.5): [{ sessionId, workerId, checkInAt, checkOutAt, method: qr | search | correction }].
+  // Check-in (Step 2.5): [{ sessionId, workerId, checkInAt, checkOutAt, method: qr | search | correction | location (Step 5.3) }].
   //   checkin on an event: { checkout: true/false, opensMinutes } (left out = no check-out, opens 60 min before).
   //   Worker ID codes in the demo: "demo-" + the worker's id (the signed-in worker's is idToken above).
   attendance: [],
@@ -372,7 +372,8 @@ window.DEMO = {
   window.DEMO.events.push({ id: 'e08', title: 'Workers’ briefing before service', description: 'Notices and prayer before the service. (Demo: always happening now.)',
     categoryId: 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01',
     departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
-    checkin: { checkout: true, opensMinutes: 60 },
+    // Location check-in (Step 5.3): a fictional venue point, 150 m
+    checkin: { checkout: true, opensMinutes: 60, location: { on: true, lat: 6.5, lng: 3.35, radius: 150 } },
     sessions: [{ id: 'e08-s1', title: '', startsAt: at(0), endsAt: at(120) }] });
   window.DEMO.attendance.push(
     { sessionId: 'e08-s1', workerId: 'w02', checkInAt: at(-12), checkOutAt: '', method: 'qr' },

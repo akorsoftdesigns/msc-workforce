@@ -142,4 +142,7 @@
   load().then(function (rows) { list = rows; render(); }, function (e) {
     body.innerHTML = '<div class="empty-state"><p>' + esc(problem(e)) + '</p></div>';
   });
+
+  // Alerts on this device (Step 5.4)
+  if (window.PUSH) window.PUSH.card(document.querySelector('[data-push-card]'));
 })();

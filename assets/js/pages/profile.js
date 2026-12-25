@@ -43,7 +43,10 @@
         window.icon(yes ? 'check' : 'x') + (yes ? 'Yes' : 'No') + '</span>' +
         // "Celebrate my birthday" (Step 3.3): the worker can change it any time
         (key === 'birthday' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="birthday-change" data-birthday-change>' +
-          (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Celebrate my birthday</span></button>' : '');
+          (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Celebrate my birthday</span></button>' : '') +
+        // "Allow location check-in" (Step 5.3): also the worker's to change any time
+        (key === 'location' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="location-change" data-location-change>' +
+          (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Allow location check-in</span></button>' : '');
     });
   }
   showConsents();
@@ -64,6 +67,25 @@
           consents.birthday = give;
           showConsents();
           UI.toast((give ? 'Birthday celebrations turned on' : 'Birthday celebrations turned off') + Save.note + '.');
+        });
+      }
+    });
+  });
+
+  // Saved by set_location_checkin, which only changes the signed-in worker's
+  // own choice and keeps a record of each change (Step 5.3).
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-location-change]')) return;
+    var Save = window.MSCSave, UI = window.MSCAdmin, L = window.APP.location || {}, give = !consents.location;
+    UI.confirm({
+      title: give ? L.turnOnTitle : L.turnOffTitle,
+      message: give ? L.turnOnText : L.turnOffText,
+      confirmLabel: give ? 'Turn on' : 'Turn off',
+      onConfirm: function () {
+        return Save.save(function (db) { return db.rpc('set_location_checkin', { p_given: give }); }, function () {
+          consents.location = give;
+          showConsents();
+          UI.toast((give ? 'Location check-in turned on' : 'Location check-in turned off') + Save.note + '.');
         });
       }
     });

@@ -220,7 +220,12 @@
       '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(o.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
       '<button class="btn btn-outline btn-sm" type="button" data-act="' + (o.status === 'open' ? 'close' : 'reopen') + '|' + esc(o.id) + '">' +
         (o.status === 'open' ? 'Close' : 'Reopen') + name + '</button>' +
-      (waiting ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="delete|' + esc(o.id) + '">' + icon('x') + ' Delete' + name + '</button>');
+      (waiting ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="delete|' + esc(o.id) + '">' + icon('x') + ' Delete' + name + '</button>') +
+      // Step 5.5: ask for help on WhatsApp while places are left
+      (left && o.status === 'open' && window.SHARE ? window.SHARE.button('volunteer', {
+        title: o.title, event: o.eventTitle + (o.sessionTitle ? ', ' + o.sessionTitle : ''), when: VO.timeText(o),
+        link: window.SHARE.appLink('volunteer.html')
+      }, o.title) : '');
     return '<section class="card page-section du-position" aria-labelledby="o-' + esc(o.id) + '">' +
       '<div class="card-head"><h2 class="card-title" id="o-' + esc(o.id) + '" tabindex="-1">' + esc(o.title) +
         '<span class="card-title-sub">' + esc(VO.placesText(o) + (left ? ' · ' + people(left) + ' still needed' : ' · full')) + '</span></h2>' +

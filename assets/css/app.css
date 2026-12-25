@@ -10,6 +10,21 @@
              15 Workers’ Directory · 16 Admin dashboard
    ========================================================================== */
 
+/* 0. Fonts (saved in assets/fonts, Step 5.1: no outside requests, works offline).
+   Each file holds every weight. Licences: assets/fonts/OFL-*.txt -------------- */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600 800; font-display: swap;
+  src: url("../fonts/montserrat-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600 800; font-display: swap;
+  src: url("../fonts/montserrat-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("../fonts/dm-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("../fonts/dm-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 /* 1. Tokens ---------------------------------------------------------------- */
 :root {
   /* Brand colours */
@@ -976,6 +991,9 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* 19. Events (events.html, Step 2.1) ------------------------------------------ */
 .event-row .unit-row-meta { display: flex; align-items: center; gap: 6px; }
 .event-row .unit-row-meta .icon { width: 16px; height: 16px; flex: none; color: var(--blue); }
+/* Step 5.5: list rows with several buttons (events have many since Phase 4,
+   and Share on WhatsApp adds one) wrap them instead of pushing the page sideways */
+.unit-row .row-actions { flex-wrap: wrap; min-width: 0; }
 .event-sessions { flex-basis: 100%; font-size: 15px; color: var(--muted); }
 .event-sessions summary { cursor: pointer; color: var(--blue); font-weight: 600; }
 .event-sessions ul { margin: 6px 0 0; padding-left: 20px; }
@@ -1570,3 +1588,72 @@ a.rs-title { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 639px) {
   .mc-item-actions { margin-left: 0; flex-basis: 100%; }
 }
+
+/* 17. Use as an app (Step 5.1, install.js) ----------------------------------- */
+.install-card .card-title { display: flex; align-items: center; gap: 8px; }
+.install-card .card-title .icon { width: 22px; height: 22px; color: var(--coral-text); }
+.install-lead { margin: 0 0 12px; display: flex; align-items: flex-start; gap: 8px; }
+.install-lead .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--blue); }
+.install-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.install-steps { margin: 0 0 12px; padding-left: 1.4em; }
+.install-steps li { margin-bottom: 6px; }
+.install-share { display: inline-flex; vertical-align: -4px; color: var(--blue); }
+.install-share .icon { width: 20px; height: 20px; }
+
+/* 18. Offline (Step 5.2: offline.js, data.js) --------------------------------- */
+.offline-banner, .offline-copy-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+  margin: 0 0 20px; padding: 10px 16px; border-radius: 8px; background: var(--navy); color: var(--white); font-weight: 500;
+}
+.offline-banner .icon, .offline-copy-bar .icon { flex: none; width: 20px; height: 20px; color: var(--coral-light); }
+.offline-banner span { flex: 1 1 0; min-width: 0; }
+.offline-copy-bar span { flex: 1 1 240px; }
+.app.is-offline-copy { display: block; }
+.offline-copy-bar .btn { background: var(--white); color: var(--blue); }
+.offline-links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-weight: 600; }
+.offline-links a { color: var(--blue); }
+.offline-links a[aria-current="page"] { color: var(--coral-text); text-decoration: none; }
+.status-card .offline-links { padding: 0 0 16px; justify-content: center; }
+.offline-copy .page { padding-top: 16px; }
+
+/* 19. Location check-in (Step 5.3: location.js, Events page) ------------------- */
+.lc-card .card-title { display: flex; align-items: center; gap: 8px; }
+.lc-card .card-title .icon { width: 22px; height: 22px; color: var(--coral-text); }
+.lc-lead { margin: 0 0 12px; }
+.lc-list { list-style: none; margin: 0; padding: 0; }
+.lc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--border); }
+.lc-title { margin: 0; font-weight: 600; color: var(--blue); }
+.lc-when { margin: 2px 0 0; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 15px; }
+.lc-when .icon { width: 16px; height: 16px; flex: none; }
+.lc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; justify-content: flex-end; }
+.lc-done { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blue); }
+.lc-done .icon { width: 20px; height: 20px; }
+.lc-msg { grid-column: 1 / -1; margin: 0; }
+.lc-msg:empty { display: none; }
+.lc-msg.is-ok { font-weight: 600; color: var(--blue); }
+.lc-msg.is-error { color: var(--coral-on-pink); }
+@media (max-width: 639px) {
+  .lc-row { grid-template-columns: minmax(0, 1fr); }
+  .lc-actions { justify-content: flex-start; }
+}
+.loc-fields { margin-top: 12px; }
+.loc-here { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
+.loc-here .icon { width: 18px; height: 18px; }
+
+/* 20. Alerts on this device (Step 5.4: push.js, Notifications page) ----------- */
+.push-card .card-title { display: flex; align-items: center; gap: 8px; }
+.push-card .card-title .icon { width: 22px; height: 22px; }
+.push-lead { margin: 0 0 12px; }
+.push-state, .push-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; font-weight: 600; color: var(--blue); }
+.push-note { font-weight: 400; color: inherit; }
+.push-state .icon, .push-note .icon { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.push-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 8px; }
+.push-msg { margin: 0 0 8px; }
+.push-msg:empty { display: none; }
+.push-msg.is-ok { font-weight: 600; color: var(--blue); }
+.push-msg.is-error { color: var(--coral-on-pink); }
+.push-privacy { margin-top: 12px; }
+
+/* 21. Share on WhatsApp (Step 5.5: share.js) ----------------------------------- */
+.share-wa { display: inline-flex; align-items: center; gap: 6px; }
+.share-wa .icon { width: 18px; height: 18px; }

@@ -144,4 +144,7 @@
           '<span>' + M.esc(m.label) + '</span></a></li>';
       }).join('');
   }
+
+  // "Check in by location" (Step 5.3): shown only while a session is open for it
+  if (window.LC) window.LC.card(document.querySelector('[data-location-card]'));
 })();

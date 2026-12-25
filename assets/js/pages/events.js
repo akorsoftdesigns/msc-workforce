@@ -65,6 +65,12 @@
         (st === 'draft' ? 'Edit or publish' : 'Edit') + '<span class="sr-only"> ' + esc(e.title) + '</span></button>' +
       (st === 'draft' ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="replies|' + esc(e.id) + '">' + icon('users') +
         'Replies<span class="sr-only"> to ' + esc(e.title) + '</span></button>') +
+      // Step 5.5: tell people on WhatsApp (published events that aren't over)
+      (st === 'draft' || st === 'completed' || !window.SHARE ? '' : window.SHARE.button('event', {
+        title: e.title, when: EV.when(e),
+        place: e.format === 'virtual' ? 'Online' : e.location + (e.format === 'hybrid' ? ', or online' : ''),
+        link: window.SHARE.appLink('meetings.html')
+      }, e.title)) +
       // Step 3.4: agenda, minutes and action items
       '<a class="btn btn-outline btn-sm" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' + icon('clipboard') +
         'Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
@@ -442,15 +448,70 @@
         '<div class="rep-row"><input class="input rep-num" type="number" id="chk-late" min="0" max="240" inputmode="numeric" aria-describedby="chk-late-hint" value="' + esc(String(late)) + '">' +
         '<span>minutes</span></div></div>' +
       '<label class="check"><input type="checkbox" id="chk-out"' + (c && c.checkout ? ' checked' : '') + '><span><span class="check-title">People also check out</span>' +
-        '<span class="check-desc">For events where it matters when people leave, such as a training day.</span></span></label>';
+        '<span class="check-desc">For events where it matters when people leave, such as a training day.</span></span></label>' +
+      locationHTML(c && c.location);
+  }
+
+  /* ---- Location check-in (Step 5.3) -------------------------------------------
+     on, the venue point (latitude, longitude) and how close people must be.
+     The venue is kept when it's switched off, for next time. The database
+     checks the same and works out each distance itself. */
+  var LOC = APP.location || {};
+  function locationHTML(l) {
+    var on = !!(l && l.on), venue = l && l.lat != null ? l.lat + ', ' + l.lng : '';
+    var radius = l && l.radius ? l.radius : (LOC.radiusDefault || 150);
+    return '<label class="check"><input type="checkbox" id="loc-on"' + (on ? ' checked' : '') + '><span><span class="check-title">' + esc(LOC.settingTitle) + '</span>' +
+        '<span class="check-desc">' + esc(LOC.settingDesc) + '</span></span></label>' +
+      '<div class="loc-fields" data-loc-fields' + (on ? '' : ' hidden') + '>' +
+        '<div class="field"><label class="label" for="loc-venue">' + esc(LOC.venueLabel) + '</label>' +
+          '<p class="hint" id="loc-venue-hint">' + esc(LOC.venueHint) + '</p>' +
+          '<input class="input" type="text" id="loc-venue" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="loc-venue-hint" value="' + esc(venue) + '">' +
+          '<button class="btn-link loc-here" type="button" data-loc-here>' + window.icon('map-pin') + ' ' + esc(LOC.useHere) + '</button>' +
+          '<p class="hint" role="status" aria-live="polite" data-loc-here-msg></p></div>' +
+        '<div class="field"><label class="label" for="loc-radius">' + esc(LOC.radiusLabel) + '</label>' +
+          '<p class="hint" id="loc-radius-hint">' + esc(LOC.radiusHint) + '</p>' +
+          '<div class="rep-row"><input class="input rep-num" type="number" id="loc-radius" min="' + (LOC.radiusMin || 50) + '" max="' + (LOC.radiusMax || 1000) + '" step="10" inputmode="numeric" aria-describedby="loc-radius-hint" value="' + esc(String(radius)) + '">' +
+          '<span>metres</span></div></div>' +
+      '</div>';
+  }
+  /** "6.524379, 3.379206" → { lat, lng }, or null if it isn't two numbers in range */
+  function parseVenue(text) {
+    var m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text || '');
+    if (!m) return null;
+    var lat = +m[1], lng = +m[2];
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+  }
+  function readLocation(form) {
+    var on = form.querySelector('#loc-on');
+    return on ? { on: on.checked, venue: form.querySelector('#loc-venue').value.trim(), radius: form.querySelector('#loc-radius').value.trim() } : null;
+  }
+  function wireLocation(form) {
+    var on = form.querySelector('#loc-on');
+    if (!on) return;
+    on.addEventListener('change', function () { form.querySelector('[data-loc-fields]').hidden = !on.checked; });
+    form.querySelector('[data-loc-here]').addEventListener('click', function () {
+      var msg = form.querySelector('[data-loc-here-msg]');
+      if (!navigator.geolocation || !window.isSecureContext) { msg.textContent = LOC.noGeo; return; }
+      msg.textContent = LOC.finding;
+      navigator.geolocation.getCurrentPosition(function (p) {
+        form.querySelector('#loc-venue').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+        msg.textContent = 'Position filled in (accurate to about ' + Math.round(p.coords.accuracy) + ' m).';
+      }, function (err) {
+        msg.textContent = err && err.code === 1 ? LOC.denied : LOC.unavailable;
+      }, { enableHighAccuracy: true, timeout: (LOC.waitSeconds || 20) * 1000, maximumAge: 0 });
+    });
   }
   function readCheckin(form) {
     var o = form.querySelector('#chk-opens');
-    return o ? { opens: o.value.trim(), late: form.querySelector('#chk-late').value.trim(), checkout: form.querySelector('#chk-out').checked } : null;
+    return o ? { opens: o.value.trim(), late: form.querySelector('#chk-late').value.trim(), checkout: form.querySelector('#chk-out').checked,
+      location: readLocation(form) } : null;
   }
   function checkinOf(keys) {
     return { checkout: !!keys.checkout, opensMinutes: keys.checkinOpensMinutes === '' ? 60 : +keys.checkinOpensMinutes,
-      lateMinutes: keys.lateMinutes === '' ? 15 : +keys.lateMinutes };
+      lateMinutes: keys.lateMinutes === '' ? 15 : +keys.lateMinutes,
+      location: 'locationCheckin' in keys ? { on: !!keys.locationCheckin, lat: keys.venueLat === '' ? null : +keys.venueLat,
+        lng: keys.venueLng === '' ? null : +keys.venueLng, radius: +keys.locationRadius || 150 } : undefined };
   }
 
   function openEditor(e) {
@@ -564,6 +625,9 @@
         var regOn = form.querySelector('#reg-on');
         regOn.addEventListener('change', function () { form.querySelector('[data-reg-fields]').hidden = !regOn.checked; });
 
+        // Location check-in (Step 5.3): its fields only when it is on
+        wireLocation(form);
+
         // Who is invited
         EV.wireAudience(form, PICK);
       },
@@ -591,6 +655,11 @@
           err.checkin = { text: 'Check-in can open from 0 to 1,440 minutes (24 hours) before a session.', focus: '#chk-opens' };
         } else if (v.chk && !(/^[0-9]+$/.test(v.chk.late) && +v.chk.late <= 240)) {
           err.checkin = { text: '“Late after” must be from 0 to 240 minutes.', focus: '#chk-late' };
+        } else if (v.chk && v.chk.location && (v.chk.location.on || v.chk.location.venue) && !parseVenue(v.chk.location.venue)) {
+          err.checkin = { text: v.chk.location.venue ? 'Enter the venue position as two numbers, latitude then longitude, for example 6.524379, 3.379206.'
+            : 'Set the venue position to use location check-in.', focus: '#loc-venue' };
+        } else if (v.chk && v.chk.location && !(/^[0-9]+$/.test(v.chk.location.radius) && +v.chk.location.radius >= (LOC.radiusMin || 50) && +v.chk.location.radius <= (LOC.radiusMax || 1000))) {
+          err.checkin = { text: 'The check-in distance must be from 50 to 1,000 metres.', focus: '#loc-radius' };
         }
         var r = v.reg;
         if (r && r.on) {
@@ -632,6 +701,11 @@
         // "Every worker" stands alone (the database does the same)
         var aud = v.audience.some(function (p) { return p.kind === 'all'; }) ? [{ kind: 'all', refId: '' }] : v.audience;
         var keys = Object.assign(registrationKeys(v.reg), { checkout: v.chk.checkout, checkinOpensMinutes: v.chk.opens, lateMinutes: v.chk.late });
+        if (v.chk.location) {
+          var pt = parseVenue(v.chk.location.venue);
+          Object.assign(keys, { locationCheckin: v.chk.location.on, venueLat: pt ? String(pt.lat) : '', venueLng: pt ? String(pt.lng) : '',
+            locationRadius: v.chk.location.radius });
+        }
         if (v.rule) return saveSeries(details, sess, aud, v.rule, keys);
         if (v.applyTo === 'following') return saveFollowing(e, details, sess, aud, keys);
         return Save.save(function (db) {

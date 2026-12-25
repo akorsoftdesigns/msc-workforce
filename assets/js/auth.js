@@ -110,8 +110,24 @@
   }
 
   function signOut() {
+    if (window.MSC && window.MSC.clearOffline) window.MSC.clearOffline();   // Step 5.2
     if (!db()) return notReady();
-    return db().auth.signOut().then(function () { return { ok: true }; }, fail);
+    return forgetDevice().then(function () { return db().auth.signOut(); }).then(function () { return { ok: true }; }, fail);
+  }
+
+  /**
+   * Step 5.4: stop alerts on this device before signing out, while still
+   * signed in (remove_push_subscription only removes the worker's own), then
+   * make the browser forget the address. Never holds sign-out up for long.
+   */
+  function forgetDevice() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !navigator.serviceWorker.controller) return Promise.resolve();
+    var done = navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return null;
+      var gone = function () { return sub.unsubscribe(); };
+      return db().rpc('remove_push_subscription', { p_endpoint: sub.endpoint }).then(gone, gone);
+    }).catch(function () {});
+    return Promise.race([done, new Promise(function (r) { setTimeout(r, 2000); })]);
   }
 
   /** Emails a reset link that opens resetPage (a full web address). Always answers the same way. */

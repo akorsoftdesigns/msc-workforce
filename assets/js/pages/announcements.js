@@ -70,6 +70,10 @@
     return '<div class="row-actions">' +
       '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(a.id) + '">' + icon('pencil') + ' Edit<span class="sr-only">: ' + esc(a.title) + '</span></button>' +
       '<button class="btn btn-outline btn-sm" type="button" data-act="withdraw|' + esc(a.id) + '">' + icon('x') + ' Withdraw<span class="sr-only">: ' + esc(a.title) + '</span></button>' +
+      // Step 5.5: tell people on WhatsApp (only once it's showing)
+      (window.SHARE && new Date(a.startsAt) <= new Date() ? window.SHARE.button('announcement', {
+        title: a.title, text: window.SHARE.short(a.body, 280), link: window.SHARE.appLink('announcements.html')
+      }, a.title) : '') +
       '</div>';
   }
   function itemHTML(a) {

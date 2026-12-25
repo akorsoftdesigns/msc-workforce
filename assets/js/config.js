@@ -596,5 +596,123 @@ window.APP = {
       'Education and training', 'Health care', 'IT and technology', 'Law',
       'Public service', 'Self-employed or trader', 'Student', 'Retired', 'Other'
     ]
+  },
+
+  // "Use as an app" (Step 5.1, assets/js/install.js). Shown on Home until the
+  // worker installs or dismisses it, and always on My Profile. Installing
+  // works only from the app's https address, not from a file on this computer.
+  // The app's name and colours for the phone are in manifest.webmanifest.
+  install: {
+    title: 'Use MSC Workforce as an app',
+    lead: 'Add it to your phone’s home screen to open it in one tap, full screen, like any other app.',
+    button: 'Install the app',
+    iosSteps: [
+      'Open this page in Safari.',
+      'Tap the Share button {share} at the bottom (or top) of the screen.',
+      'Scroll down and tap “Add to Home Screen”, then “Add”.'
+    ],
+    installed: 'You’re using the installed app.',
+    otherBrowser: 'To install it, open the app in Chrome or Edge (Android or a computer) or in Safari (iPhone or iPad), then use “Install app” or “Add to Home Screen”.',
+    localFile: 'Installing works once the app is opened from its web address. It isn’t available when the app is opened as a file on this computer.',
+    dismiss: 'Not now',
+    done: 'Installed. You’ll find MSC Workforce on your home screen.'
+  },
+
+  // Offline (Step 5.2: sw.js, assets/js/offline.js and data.js). Without a
+  // signal the app still opens. In connected mode it shows the worker's own
+  // Worker ID and My Schedule as last loaded on this device; nothing else
+  // about anyone is kept. Saved copies are removed on sign-out.
+  offline: {
+    banner: 'You’re offline. You can look around, but changes are turned off until you’re back online.',
+    bannerDemo: 'You’re offline. The demo still works, and as always nothing is saved.',
+    saved: 'You’re offline. Showing your {page} as it was saved on {when}.',
+    blocked: 'You’re offline, so this can’t be done now. Try again when you’re back online.',
+    noCopy: 'You’re offline, and this page needs a connection.',
+    copies: { id: 'Worker ID', schedule: 'Schedule' },
+    tryAgain: 'Try again'
+  },
+
+  // Location check-in (Step 5.3: assets/js/location.js). Off for every event
+  // unless its organiser switches it on. Only workers who chose "Allow
+  // location check-in" see it. The phone's position is asked once per tap
+  // and never kept: the database keeps only the distance, rounded to 10 m.
+  // The database has the same limits (radius 50 to 1,000 m; accuracy 500 m).
+  location: {
+    radiusDefault: 150, radiusMin: 50, radiusMax: 1000,
+    maxAccuracy: 500,          // metres: a vaguer position is refused
+    waitSeconds: 20,           // how long to wait for the phone's position
+    title: 'Check in by location',
+    lead: 'You’re at an event that uses location check-in. Tap “I’m here” when you arrive: your phone shares its position once, and only the distance is kept.',
+    button: 'I’m here',
+    within: 'within {m} m of the venue',
+    finding: 'Finding your position…',
+    done: 'You’re checked in. Welcome!',
+    already: 'You were already checked in.',
+    checkedIn: 'Checked in at {time}',
+    demoFar: 'Demo: try from 2 km away',
+    notOptedIn: 'Location check-in is turned off in your privacy choices. Turn it on in My Profile, or show your Worker ID QR code instead.',
+    noGeo: 'This device or browser can’t share its position here. Show your Worker ID QR code instead.',
+    denied: 'Your phone didn’t share its position. Allow location for this app in your browser settings, or show your Worker ID QR code.',
+    timeout: 'Your phone took too long to find its position. Try again, or show your Worker ID QR code.',
+    unavailable: 'Your phone couldn’t find its position. Try again, or show your Worker ID QR code.',
+    // My Profile: turning the choice on or off
+    turnOnTitle: 'Allow location check-in',
+    turnOnText: 'At events that use it, you’ll see an “I’m here” button. Tapping it shares your phone’s position once, to check you’re at the venue. Your position is never kept, only the rough distance, and there is no tracking in the background.',
+    turnOffTitle: 'Stop location check-in',
+    turnOffText: 'You won’t see “I’m here” any more. You can still check in with your Worker ID QR code, and you can turn this back on at any time.',
+    // Events page
+    settingTitle: 'Location check-in',
+    settingDesc: 'Workers who chose to allow it can check themselves in with one tap when they’re at the venue.',
+    venueLabel: 'Venue position',
+    venueHint: 'Latitude and longitude, for example 6.524379, 3.379206. In a map app, press and hold the venue and copy the numbers, or stand at the venue and use “Use my current position”.',
+    useHere: 'Use my current position',
+    radiusLabel: 'Check-in distance',
+    radiusHint: 'How close to the venue point people must be, from 50 to 1,000 metres. Allow for the size of the building and car park.'
+  },
+
+  // Alerts on this device (Step 5.4: assets/js/push.js, sw.js). Web Push
+  // through the browsers' own free push services. Alerts carry what the
+  // notification centre already says (its title, short text and page).
+  // Sending is switched on in the database (setting push_enabled), not here.
+  // publicKey is the PUBLIC half of the signing pair; the private half is a
+  // Supabase secret and never goes in the app's files.
+  push: {
+    publicKey: 'BOw2rDRkuXAI_rncorkv9-eUSVRq7-8G7vDbEBtsqn6_lZYMipltGqxvCNTc5IDV2dk5gBMmVdwbK30LFkn1CNA',
+    title: 'Alerts on this device',
+    lead: 'Get a phone or computer alert when a new notification arrives, such as an invitation, a changed time or a reminder. It tells you what the notification says, and tapping it opens the right page.',
+    turnOn: 'Turn on alerts',
+    turnOff: 'Turn off alerts',
+    test: 'Send a test alert',
+    on: 'Alerts are on for this device.',
+    off: 'Alerts are off for this device.',
+    notYet: 'The church hasn’t started sending alerts yet. Your choice is saved, and alerts will arrive once it does.',
+    asking: 'Your browser will ask whether to allow notifications…',
+    turnedOn: 'Alerts turned on for this device.',
+    turnedOff: 'Alerts turned off for this device.',
+    testSent: 'Test alert sent. It should arrive in a few seconds.',
+    blocked: 'Notifications are blocked for this app in your browser settings. Allow them there, then come back and turn alerts on.',
+    unsupported: 'This browser can’t show alerts. Notifications still appear here in the app.',
+    localFile: 'Alerts work only when the app is opened from its web address, not as a file on this computer.',
+    iosInstall: 'On iPhone and iPad, alerts work once the app is on your Home Screen. Add it first, then open it from there and turn alerts on.',
+    iosInstallLink: 'How to add it',
+    privacy: 'Alerts travel through your browser maker’s free push service (Google, Apple or Mozilla), encrypted so it can’t read them. Turning alerts off, or signing out, stops them on this device.',
+    demo: 'Demo: nothing is sent and your browser isn’t asked. The switch only shows how it works.'
+  },
+
+  // Share on WhatsApp (Step 5.5: assets/js/share.js). Opens WhatsApp with the
+  // message ready; the person picks the chat and sends it themselves. Keep
+  // messages free of personal details: they pass through WhatsApp.
+  // Placeholders: {church}, {title}, {when}, {place}, {text}, {event},
+  // {link}, {expires}.
+  share: {
+    appUrl: 'https://akorsoftdesigns.github.io/msc-workforce/',  // used for links when the app is opened as a file
+    button: 'Share on WhatsApp',
+    opens: 'opens WhatsApp',
+    messages: {
+      event: '*{title}*\n{when}\n{place}\n\nDetails, and to reply, in the MSC Workforce app:\n{link}',
+      announcement: '*{title}*\n{text}\n\nRead it in the MSC Workforce app:\n{link}',
+      volunteer: '*Volunteers needed: {title}*\n{event}, {when}\n\nOffer to help in the MSC Workforce app:\n{link}',
+      invitation: 'Hello! You’re invited to register as a worker at {church}. This link is just for you: it works once and expires on {expires}.\n{link}'
+    }
   }
 };

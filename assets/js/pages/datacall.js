@@ -278,7 +278,26 @@
       title: 'Copy invitation link',
       intro: (problem ? problem + ' ' : '') + 'Paste it into a message to ' + fullName(t) + ' yourself. It works once and expires on ' + DC.formatDate(inv.expiresOn) + '. Copying it marks the invitation as sent.',
       submitLabel: 'Copy link',
-      fields: [{ name: 'link', label: 'Invitation link for ' + fullName(t), readonly: true, value: link }],
+      fields: [{ name: 'link', label: 'Invitation link for ' + fullName(t), readonly: true, value: link }].concat(window.SHARE ? [{
+        // Step 5.5: or send it on WhatsApp (the leader picks the chat; marks it sent too)
+        name: 'whatsapp', label: 'Or send it on WhatsApp', type: 'custom',
+        html: window.SHARE.button('invitation', { church: APP.church.name, expires: DC.formatDate(inv.expiresOn), link: link }, 'invitation link for ' + fullName(t))
+      }] : []),
+      onReady: function (form) {
+        var wa = form.querySelector('.share-wa');
+        if (!wa) return;
+        wa.addEventListener('click', function () {
+          var dialog = form.closest('dialog');
+          setTimeout(function () {
+            if (dialog && dialog.open) dialog.close();
+            var message = 'WhatsApp opened with the link. Choose ' + t.firstName + '’s chat and send it.';
+            if (inv.sentOn) { done(message); return; }
+            var p = Save.save(function (db) { return db.rpc('mark_invitation_sent', { p_id: inv.id }); },
+              function () { inv.sentOn = DC.today(); done(message); });
+            if (p) p.catch(function (err) { UI.toast(err.message); });
+          }, 0);
+        });
+      },
       onSave: function () {
         var input = document.getElementById('mf-link');
         input.select();
