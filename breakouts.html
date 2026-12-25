@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Breakout groups · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Breakout groups (Step 4.4).
+     breakouts.html          every worker: the breakout groups at events
+                             they're invited to; choose one where the event
+                             lets workers choose
+     breakouts.html?e=ID     one event's groups, for the people who manage it:
+                             set them up, say how people join, assign people
+     Who manages: APP.permissions.manageBreakouts in config.js, plus the
+     event's organiser. Words: APP.breakouts. Script: assets/js/pages/breakouts.js. -->
+<body data-page="meetings">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- Every worker -->
+        <div id="bk-mine-view" hidden>
+          <a class="back-link" href="meetings.html"><span data-icon="arrow-left"></span> Meetings</a>
+          <div class="page-head">
+            <p class="eyebrow">My workspace</p>
+            <h1 class="page-title">Breakout groups</h1>
+            <p class="lead">Some events split into groups that run at the same time. Here is your group for each, or where you can choose one.</p>
+          </div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: what you choose lasts until you reload the page.</span></p>
+          <div id="bk-mine"></div>
+        </div>
+
+        <!-- One event, for the people who manage it -->
+        <div id="bk-event-view" hidden>
+          <a class="back-link" href="events.html"><span data-icon="arrow-left"></span> Events</a>
+          <div class="page-head">
+            <p class="eyebrow">Breakout groups</p>
+            <h1 class="page-title" id="bk-title" tabindex="-1">Breakout groups</h1>
+            <p class="lead" id="bk-when"></p>
+          </div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes last until you reload the page. Nobody is told.</span></p>
+          <div class="note" id="bk-draft" hidden></div>
+          <section class="card page-section" aria-labelledby="bk-mode-title">
+            <h2 class="card-title" id="bk-mode-title">How people join a group</h2>
+            <fieldset class="bk-mode" id="bk-mode">
+              <legend class="sr-only">How people join a group</legend>
+              <label class="check"><input type="radio" name="bk-mode" value="choose"><span><span class="check-title" id="bk-mode-choose"></span>
+                <span class="check-desc">They choose until the session starts. With registration on, only people who registered can choose.</span></span></label>
+              <label class="check"><input type="radio" name="bk-mode" value="assign"><span><span class="check-title" id="bk-mode-assign"></span>
+                <span class="check-desc">You put each person in a group. Workers see their group but can’t change it.</span></span></label>
+            </fieldset>
+            <p class="hint">Either way, you can add, move or remove people yourself. A full group takes nobody else.</p>
+          </section>
+          <div id="bk-sessions"></div>
+        </div>
+
+        <div class="note" id="bk-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/breakouts.js
+                     assets/js/pages/breakouts.js"></script>
+</body>
+</html>

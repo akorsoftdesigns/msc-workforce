@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Payments · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Payments (Step 4.6). Recorded, never taken: no card or bank account
+     details are handled here.
+     payments.html        every worker: their own fees, what they've paid and
+                          a printable receipt for each payment; and, for the
+                          people who record payments, the events with a fee
+     payments.html?e=ID   one event, for the people who record payments: the
+                          fee and concessions, who owes what, and every entry
+                          (payments, refunds, reversals). Saved entries never
+                          change: a mistake is reversed by a new entry.
+     Who records: APP.permissions.recordPayments in config.js, plus the
+     event's organiser. Words: APP.payments. Script: assets/js/pages/payments.js. -->
+<body data-page="payments">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- Every worker -->
+        <div id="py-mine-view" hidden>
+          <a class="back-link no-print" href="meetings.html"><span data-icon="arrow-left"></span> Meetings</a>
+          <div class="page-head no-print">
+            <p class="eyebrow">My workspace</p>
+            <h1 class="page-title">Payments</h1>
+            <p class="lead">Fees for the events you’re registered for, and the payments the church has recorded for you.</p>
+          </div>
+          <p class="note no-print" data-demo-only><span data-icon="help"></span>
+            <span>Demo: fictional amounts. Changes last until you reload the page.</span></p>
+          <p class="hint py-howto no-print" id="py-howto"></p>
+          <div id="py-mine"></div>
+          <div id="py-events"></div>
+          <!-- One receipt, filled in only while printing -->
+          <div class="py-receipt" id="py-receipt" hidden></div>
+        </div>
+
+        <!-- One event, for the people who record payments -->
+        <div id="py-event-view" hidden>
+          <a class="back-link no-print" href="payments.html"><span data-icon="arrow-left"></span> Payments</a>
+          <div class="page-head no-print">
+            <p class="eyebrow">Payments</p>
+            <h1 class="page-title" id="py-title" tabindex="-1">Payments</h1>
+            <p class="lead" id="py-when"></p>
+          </div>
+          <div class="print-head" id="print-head"></div>
+          <p class="note no-print" data-demo-only><span data-icon="help"></span>
+            <span>Demo: fictional amounts. Changes last until you reload the page. Nobody is told.</span></p>
+          <div class="note no-print" id="py-viewonly" hidden></div>
+          <section class="card page-section no-print" aria-labelledby="py-fee-title">
+            <div class="card-head"><h2 class="card-title" id="py-fee-title">Fee</h2><div class="row-actions" id="py-fee-actions"></div></div>
+            <div id="py-fee"></div>
+          </section>
+          <section class="card page-section" id="py-people-card" aria-labelledby="py-people-title" hidden>
+            <div class="rp-tiles py-tiles no-print" id="py-tiles"></div>
+            <div class="rp-list-head">
+              <h2 class="rp-list-title" id="py-people-title" tabindex="-1">Everyone</h2>
+              <div class="rp-list-actions no-print">
+                <button class="btn btn-outline btn-sm" type="button" id="py-csv"><span data-icon="download"></span> Download CSV</button>
+                <button class="btn btn-outline btn-sm" type="button" id="py-print"><span data-icon="printer"></span> Print</button>
+              </div>
+            </div>
+            <p class="hint no-print">The CSV and the print have names and amounts. Each is recorded in the export log.</p>
+            <div id="py-people"></div>
+          </section>
+          <section class="card page-section no-print" id="py-entries-card" aria-labelledby="py-entries-title" hidden>
+            <h2 class="card-title" id="py-entries-title">Every entry</h2>
+            <p class="hint">Newest first. Saved entries never change: a mistake is reversed by a new entry, and money given back is a refund.</p>
+            <div id="py-entries"></div>
+          </section>
+        </div>
+
+        <div class="note" id="py-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/report-print.js
+                     assets/js/payments.js
+                     assets/js/pages/payments.js"></script>
+</body>
+</html>

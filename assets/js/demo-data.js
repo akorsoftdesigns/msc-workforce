@@ -636,3 +636,156 @@ window.DEMO = {
     if (!w.approvedOn) w.approvedOn = ago(f[1]);
   });
 })();
+
+/* Step 4.1 · fictional volunteer slots and applications (made up for testing).
+   Workshop e02: Registration desk (3 needed: Tobi accepted, Chika and Ruth
+   waiting), Car park marshals (2 needed: Michael accepted) and Tea and
+   refreshments on Day 2 (4 needed: Grace accepted). General meeting e01:
+   Seating and welcome, closed (Nkem not accepted). This Sunday's service:
+   Welcome team, 07:30–08:30, while Grace is on the Sound desk (a clash).
+   Step 4.2: Mrs. Ada Nnaji, a visiting speaker's assistant, helps with Tea. */
+(function () {
+  var D = window.DEMO, ago = function (hours) { return new Date(Date.now() - hours * 3600000).toISOString(); };
+  var app = function (id, w, status, hours, note, decision) {
+    return { id: id, workerId: w, status: status, note: note || '', decisionNote: decision || '', appliedAt: ago(hours) };
+  };
+  var svc = (D.events || []).filter(function (e) { return e.id === 'svc1'; })[0];
+  var sunday = svc ? svc.sessions[0].startsAt.slice(0, 10) : '2027-01-03';
+  D.volunteerSlots = [
+    { id: 'vo1', eventId: 'e02', sessionId: 'e02-s1', title: 'Registration desk', status: 'open', needed: 3,
+      description: 'Welcome people, tick them off the list and hand out name badges.',
+      startsAt: '2027-01-23T08:00:00+01:00', endsAt: '2027-01-23T10:00:00+01:00',
+      applications: [app('va1', 'w05', 'accepted', 72), app('va2', 'w06', 'applied', 30, 'I can stay until 10 but not after.'), app('va3', 'w04', 'applied', 5)] },
+    { id: 'vo2', eventId: 'e02', sessionId: 'e02-s1', title: 'Car park marshals', status: 'open', needed: 2,
+      description: 'Guide cars into the side car park. High-visibility vests are provided.',
+      startsAt: '2027-01-23T08:00:00+01:00', endsAt: '2027-01-23T09:30:00+01:00',
+      applications: [app('va4', 'w14', 'accepted', 50)] },
+    { id: 'vo3', eventId: 'e02', sessionId: 'e02-s3', title: 'Tea and refreshments', status: 'open', needed: 4,
+      description: 'Set out tea, water and snacks for the break, then tidy up.',
+      startsAt: '2027-01-24T10:30:00+01:00', endsAt: '2027-01-24T11:30:00+01:00',
+      applications: [app('va6', 'w01', 'accepted', 20)],
+      // Step 4.2: a helper from outside the church (fictional; not a real number)
+      externals: [{ id: 'xv1', name: 'Mrs. Ada Nnaji', contact: '0800 000 0101', contactKind: 'phone', consentBy: 'w01', addedAt: ago(40) }] },
+    { id: 'vo4', eventId: 'e01', sessionId: 'e01-s1', title: 'Seating and welcome', status: 'closed', needed: 2,
+      description: 'Show people to their seats.', startsAt: '2027-01-10T14:15:00+01:00', endsAt: '2027-01-10T15:15:00+01:00',
+      applications: [app('va5', 'w15', 'declined', 90, '', 'We have enough people. Thank you!')] },
+    { id: 'vo5', eventId: 'svc1', sessionId: 'svc1-s1', title: 'Welcome team', status: 'open', needed: 2,
+      description: 'Greet people at the main door before the service.',
+      startsAt: sunday + 'T07:30:00+01:00', endsAt: sunday + 'T08:30:00+01:00', applications: [] }
+  ];
+  // Step 4.3: last week's Sunday briefing (e11), for the Volunteers report.
+  // Chairs: Daniel checked in on time, Ruth late, Tobi didn't check in; Mr.
+  // Femi Ojo (from outside) was marked present, Mrs. Bola Ade was not.
+  // Car park: Grace checked in (and left early, which still counts). All fictional.
+  var e11 = (D.events || []).filter(function (e) { return e.id === 'e11'; })[0];
+  if (e11) {
+    var s11 = e11.sessions[0];
+    D.volunteerSlots.push({ id: 'vo6', eventId: 'e11', sessionId: s11.id, title: 'Chairs and welcome desk', status: 'open', needed: 5,
+      description: 'Set out the chairs and welcome people at the door.', startsAt: s11.startsAt, endsAt: s11.endsAt,
+      applications: [app('va7', 'w02', 'accepted', 240), app('va8', 'w04', 'accepted', 230), app('va9', 'w05', 'accepted', 220)],
+      externals: [
+        { id: 'xv2', name: 'Mr. Femi Ojo', contact: '0800 000 0102', contactKind: 'phone', consentBy: 'w01', addedAt: ago(250), presentAt: s11.startsAt },
+        { id: 'xv3', name: 'Mrs. Bola Ade', contact: 'bola.ade@example.org', contactKind: 'email', consentBy: 'w01', addedAt: ago(250) }] });
+    var park = new Date(new Date(s11.startsAt).getTime() - 30 * 60000).toISOString();
+    D.volunteerSlots.push({ id: 'vo7', eventId: 'e11', sessionId: s11.id, title: 'Car park marshals', status: 'open', needed: 2,
+      description: 'Guide cars into the side car park.', startsAt: park, endsAt: s11.startsAt,
+      applications: [app('va10', 'w01', 'accepted', 240)] });
+  }
+  D.currentWorker.notify.volunteer = true;
+})();
+
+/* Step 4.4 · fictional breakout groups (made up for testing), as in the
+   database seed. Workshop e02, Day 1 afternoon, workers choose: Track A
+   (Room 2, 3 places: Tobi, Ruth, Esther, so full), Track B (Main Auditorium,
+   4 places, nobody yet) and Track C (Media Room, 2 places: Daniel). Grace,
+   the demo's signed-in worker, has registered so she can choose. */
+(function () {
+  var D = window.DEMO;
+  var e02 = (D.events || []).filter(function (e) { return e.id === 'e02'; })[0];
+  if (!e02) return;
+  e02.breakoutChoose = true;
+  D.eventResponses = D.eventResponses || [];
+  if (!D.eventResponses.some(function (r) { return r.eventId === 'e02' && r.workerId === 'w01'; })) {
+    D.eventResponses.push({ eventId: 'e02', workerId: 'w01', response: 'attending' });
+  }
+  D.breakoutGroups = [
+    { id: 'bg1', sessionId: 'e02-s2', name: 'Track A: Leadership', room: 'Room 2', places: 3 },
+    { id: 'bg2', sessionId: 'e02-s2', name: 'Track B: Ushering and hospitality', room: 'Main Auditorium', places: 4 },
+    { id: 'bg3', sessionId: 'e02-s2', name: 'Track C: Media and sound', room: 'Media Room', places: 2 }
+  ];
+  D.breakoutChoices = [
+    { id: 'bc1', groupId: 'bg1', sessionId: 'e02-s2', workerId: 'w05', how: 'chosen' },
+    { id: 'bc2', groupId: 'bg1', sessionId: 'e02-s2', workerId: 'w04', how: 'chosen' },
+    { id: 'bc3', groupId: 'bg1', sessionId: 'e02-s2', workerId: 'w08', how: 'chosen' },
+    { id: 'bc4', groupId: 'bg3', sessionId: 'e02-s2', workerId: 'w02', how: 'chosen' }
+  ];
+})();
+
+/* Step 4.5 · fictional meal options (made up for testing), as in the database
+   seed. Workshop e02, Day 1 morning (lunch), choices close Wed 20 Jan 2027,
+   18:00: Jollof rice and chicken (Tobi, Daniel), Vegetarian: beans and
+   plantain (Ruth), No meal (Esther). Grace (registered in the 4.4 block above)
+   hasn't chosen yet. */
+(function () {
+  var D = window.DEMO;
+  D.mealOptions = [
+    { id: 'mo1', sessionId: 'e02-s1', name: 'Jollof rice and chicken', noMeal: false },
+    { id: 'mo2', sessionId: 'e02-s1', name: 'Vegetarian: beans and plantain', noMeal: false },
+    { id: 'mo3', sessionId: 'e02-s1', name: 'No meal', noMeal: true }
+  ];
+  D.mealDeadlines = { 'e02-s1': '2027-01-20T17:00:00Z' };
+  D.mealChoices = [
+    { id: 'mc1', optionId: 'mo1', sessionId: 'e02-s1', workerId: 'w05' },
+    { id: 'mc2', optionId: 'mo1', sessionId: 'e02-s1', workerId: 'w02' },
+    { id: 'mc3', optionId: 'mo2', sessionId: 'e02-s1', workerId: 'w04' },
+    { id: 'mc4', optionId: 'mo3', sessionId: 'e02-s1', workerId: 'w08' }
+  ];
+})();
+
+/* Step 4.6 · fictional fee and payments (made up for testing), as in the
+   database seed. Workshop e02: fee 5,000, concessions Student 2,500 and
+   Waived 0. Tobi paid 5,000 cash; Ruth (Student) paid 2,500 by transfer;
+   Daniel's 5,000 transfer was entered twice and the second entry reversed;
+   Esther is waived; Samuel Ayo and Sarah Okeke haven't paid. In the demo
+   only, Grace (the signed-in worker) has paid 2,000 of her 5,000, so her own
+   Payments page has something to show. */
+(function () {
+  var D = window.DEMO;
+  D.eventFees = { e02: { amount: 5000, concessions: [{ key: 'student', name: 'Student', amount: 2500 }, { key: 'waived', name: 'Waived', amount: 0 }] } };
+  D.feeConcessions = { 'e02|w04': 'student', 'e02|w08': 'waived' };
+  D.payments = [
+    { id: 'pay1', receiptNo: 1, eventId: 'e02', workerId: 'w05', kind: 'payment', amount: 5000, method: 'cash', reference: '', paidOn: '2026-12-13', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-13T10:00:00Z' },
+    { id: 'pay2', receiptNo: 2, eventId: 'e02', workerId: 'w04', kind: 'payment', amount: 2500, method: 'transfer', reference: 'TRF-118204', paidOn: '2026-12-15', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:30:00Z' },
+    { id: 'pay3', receiptNo: 3, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:10:00Z' },
+    { id: 'pay4', receiptNo: 4, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:12:00Z' },
+    { id: 'pay5', receiptNo: 5, eventId: 'e02', workerId: 'w02', kind: 'reversal', amount: -5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: 'pay4', reason: 'Duplicate entry', recordedBy: null, recordedAt: '2026-12-19T09:00:00Z' },
+    { id: 'pay6', receiptNo: 6, eventId: 'e02', workerId: 'w01', kind: 'payment', amount: 2000, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T12:00:00Z' }
+  ];
+})();
+
+/* Step 4.7 · fictional merchandise (made up for testing), as in the database
+   seed. Church shop: Workers' T-shirt, 6,000, S 10, M 15, L 15, XL 8.
+   Workshop (e02): Workshop notebook, 1,500, 40 in stock. Tobi ordered a
+   T-shirt (not paid); Ruth's T-shirt is paid, to collect; Daniel's two
+   notebooks are paid and collected; Esther cancelled hers. In the demo only,
+   Grace (the signed-in worker) has a paid notebook waiting to collect. Order
+   payments go in DEMO.payments with orderId and no eventId. */
+(function () {
+  var D = window.DEMO;
+  D.merchItems = [
+    { id: 'mi1', eventId: null, name: 'Workers’ T-shirt', price: 6000, sizes: [{ size: 'S', stock: 10 }, { size: 'M', stock: 15 }, { size: 'L', stock: 15 }, { size: 'XL', stock: 8 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:00:00Z' },
+    { id: 'mi2', eventId: 'e02', name: 'Workshop notebook', price: 1500, sizes: [{ size: '', stock: 40 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:05:00Z' }
+  ];
+  D.merchOrders = [
+    { id: 'mo1', orderNo: 1, eventId: null, workerId: 'w05', status: 'ordered', total: 6000, lines: [{ itemId: 'mi1', size: 'M', quantity: 1, unitPrice: 6000 }], placedAt: '2026-12-14T09:00:00Z' },
+    { id: 'mo2', orderNo: 2, eventId: null, workerId: 'w04', status: 'paid', total: 6000, lines: [{ itemId: 'mi1', size: 'S', quantity: 1, unitPrice: 6000 }], placedAt: '2026-12-15T10:00:00Z', paidAt: '2026-12-16T08:00:00Z' },
+    { id: 'mo3', orderNo: 3, eventId: 'e02', workerId: 'w02', status: 'collected', total: 3000, lines: [{ itemId: 'mi2', size: '', quantity: 2, unitPrice: 1500 }], placedAt: '2026-12-16T11:00:00Z', paidAt: '2026-12-17T09:00:00Z', collectedAt: '2026-12-20T11:00:00Z' },
+    { id: 'mo4', orderNo: 4, eventId: null, workerId: 'w08', status: 'cancelled', total: 12000, lines: [{ itemId: 'mi1', size: 'L', quantity: 2, unitPrice: 6000 }], placedAt: '2026-12-17T07:00:00Z', cancelledAt: '2026-12-18T07:00:00Z', cancelReason: 'Cancelled by the worker' },
+    { id: 'mo5', orderNo: 5, eventId: 'e02', workerId: 'w01', status: 'paid', total: 1500, lines: [{ itemId: 'mi2', size: '', quantity: 1, unitPrice: 1500 }], placedAt: '2026-12-19T09:00:00Z', paidAt: '2026-12-20T10:00:00Z' }
+  ];
+  D.payments = (D.payments || []).concat([
+    { id: 'mpay1', receiptNo: 7, eventId: null, orderId: 'mo2', workerId: 'w04', kind: 'payment', amount: 6000, method: 'cash', reference: '', paidOn: '2026-12-16', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:00:00Z' },
+    { id: 'mpay2', receiptNo: 8, eventId: null, orderId: 'mo3', workerId: 'w02', kind: 'payment', amount: 3000, method: 'transfer', reference: 'TRF-121905', paidOn: '2026-12-17', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-17T09:00:00Z' },
+    { id: 'mpay3', receiptNo: 9, eventId: null, orderId: 'mo5', workerId: 'w01', kind: 'payment', amount: 1500, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T10:00:00Z' }
+  ]);
+})();

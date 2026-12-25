@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meals · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Meals (Step 4.5).
+     meals.html          every worker: choose a meal for event sessions that
+                         offer one, until choices close
+     meals.html?e=ID     one event, for the people who manage it: the meal
+                         options and closing time for each session, and the
+                         catering list (numbers and names), which can be printed
+     Who manages: APP.permissions.manageMeals in config.js, plus the event's
+     organiser. Words: APP.meals. Script: assets/js/pages/meals.js.
+     No free-text dietary note is collected (Phase 4, decision 4). -->
+<body data-page="meetings">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- Every worker -->
+        <div id="ml-mine-view" hidden>
+          <a class="back-link" href="meetings.html"><span data-icon="arrow-left"></span> Meetings</a>
+          <div class="page-head">
+            <p class="eyebrow">My workspace</p>
+            <h1 class="page-title">Meals</h1>
+            <p class="lead">Choose your meal for events that provide one. You can change it until choices close.</p>
+          </div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: what you choose lasts until you reload the page.</span></p>
+          <p class="hint ml-privacy">Only the event’s organisers see what you choose. If you have an allergy or dietary need, speak to the organiser directly: the app doesn’t record it.</p>
+          <div id="ml-mine"></div>
+        </div>
+
+        <!-- One event, for the people who manage it -->
+        <div id="ml-event-view" hidden>
+          <a class="back-link no-print" href="events.html"><span data-icon="arrow-left"></span> Events</a>
+          <div class="page-head">
+            <p class="eyebrow">Meals and catering</p>
+            <h1 class="page-title" id="ml-title" tabindex="-1">Meals</h1>
+            <p class="lead" id="ml-when"></p>
+          </div>
+          <div class="print-head" id="print-head"></div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: changes last until you reload the page. Nobody is told.</span></p>
+          <div class="note" id="ml-draft" hidden></div>
+          <div class="row-actions ml-print-row no-print" id="ml-print-row" hidden>
+            <button class="btn btn-outline btn-sm" type="button" id="ml-print"><span data-icon="printer"></span> Print the catering list</button>
+            <p class="hint">The print has names and meal choices. It’s recorded in the export log. Shred it when catering is done.</p>
+          </div>
+          <div id="ml-sessions"></div>
+        </div>
+
+        <div class="note" id="ml-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/report-print.js
+                     assets/js/meals.js
+                     assets/js/pages/meals.js"></script>
+</body>
+</html>

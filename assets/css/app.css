@@ -1446,3 +1446,127 @@ a.rs-title { text-decoration: underline; text-underline-offset: 3px; }
   .rp-tiles { grid-template-columns: repeat(4, 1fr); }
   .funnel-bar span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Volunteer (Step 4.1): reuses the duty roster rows and slot cards above */
+.du-slot-text { margin: 0 0 12px; max-width: 72ch; }
+.du-position > .hint .status-pill { margin-left: 6px; }
+#vo-mine-hint { margin-bottom: 16px; }
+#home-volunteers .unit-row-name { text-decoration: none; color: var(--blue); }
+#home-volunteers a.unit-row-name:hover { text-decoration: underline; }
+.du-position > .hint .icon { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; color: var(--blue); }
+.vo-other { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 16px; }
+.vo-other .field { flex: 1 1 260px; margin: 0; }
+
+/* Volunteers report (Step 4.3): figures per event and per slot */
+.vr-fig > .stat { height: 100%; }
+.vr-figs { margin: 4px 0 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.vr-figs .stat { padding: 14px; box-shadow: none; }
+.vr-figs .stat-value { font-size: 24px; }
+.vr-sub { margin: 16px 0 4px; font-family: var(--font-head); font-size: 16px; color: var(--navy); }
+.vr-fig .stat-label { display: block; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.vr-fig .stat-value { margin-top: 6px; }
+#vr-explain { margin-top: 12px; }
+
+/* Breakout groups (Step 4.4): the groups page, and a line on meetings, check-in and reports */
+.bk-mode { border: 0; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.bk-session { padding: 16px 0 4px; border-top: 1px solid var(--border); }
+.bk-session:first-of-type { border-top: 0; padding-top: 4px; }
+.bk-session-title, .bk-group-title { margin: 0 0 8px; font-family: var(--font-head); font-size: 16px; color: var(--navy); }
+.bk-yours { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; }
+.bk-yours .icon { flex: none; width: 20px; height: 20px; color: #17663A; margin-top: 2px; }
+.bk-how { display: block; color: var(--muted); font-size: 14px; }
+.bk-choose fieldset { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.bk-choose .check.is-disabled { opacity: .6; }
+.bk-glist { margin: 0 0 8px; padding-left: 20px; }
+.bk-group { padding: 16px 0 0; border-top: 1px solid var(--border); margin-top: 12px; }
+.bk-group-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: flex-start; }
+.bk-group-head .hint { margin: 0 0 8px; }
+.bk-group-head .hint .icon { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; }
+.bk-group-title .status-pill { margin-left: 6px; vertical-align: 2px; }
+.meeting-group-link, .meeting-meal-link { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.meeting-group-link .icon, .meeting-meal-link .icon { width: 18px; height: 18px; flex: none; }
+.ci-group-field { margin-top: 12px; max-width: 480px; }
+.ci-group-note.is-warning { color: var(--coral-on-pink); font-weight: 600; }
+
+/* Meals (Step 4.5): reuses the breakout group session rows above */
+.ml-privacy { margin: 12px 0 16px; }
+.ml-choose fieldset { border: 0; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.ml-closes { margin: 0 0 12px; color: var(--muted); }
+.ml-closes .icon { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+.ml-closes .btn-link { margin-left: 4px; }
+.ml-table { margin-bottom: 16px; }
+.ml-table th, .ml-table td { vertical-align: middle; }
+.ml-table td.ml-actions { white-space: nowrap; }
+.ml-table .status-pill { margin-left: 6px; }
+.ml-total { margin: 0 0 12px; }
+.ml-names-grid { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.ml-names-title { margin: 0 0 6px; font-size: 15px; color: var(--navy); }
+.ml-name-list { margin: 0; padding-left: 18px; }
+.ml-print-row { align-items: center; margin-bottom: 16px; }
+.ml-print-row .hint { margin: 0; }
+@media print { .ml-names-grid { grid-template-columns: repeat(3, 1fr); } .ml-session { break-inside: auto; } }
+
+/* Payments (Step 4.6): reuses the report tiles and table (.rp-*) */
+.py-howto { margin: 12px 0 16px; }
+.py-tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.py-tiles .rp-tile-n { font-size: 21px; overflow-wrap: anywhere; }
+.py-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.py-sums div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.py-sums dt { color: var(--muted); font-size: 13px; }
+.py-sums dd { margin: 2px 0 0; font-family: var(--font-head); font-weight: 700; font-size: 18px; color: var(--navy); }
+.py-entries { margin: 0; padding: 0; list-style: none; }
+.py-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.py-entry:last-child { border-bottom: 0; }
+.py-entry .hint { flex-basis: 100%; margin: 0; }
+.py-entry.is-reversed .py-entry-main strong { text-decoration: line-through; color: var(--muted); }
+.py-fee-amount { margin: 0 0 8px; font-size: 17px; }
+.py-concessions { margin: 0; padding-left: 18px; }
+.py-table td, .py-table th { vertical-align: middle; }
+.py-table .status-pill { margin-left: 4px; }
+.py-table td.py-actions { white-space: nowrap; text-align: right; }
+.py-table .btn-link { margin-left: 8px; }
+.py-cell-label { display: none; }
+@media (max-width: 1100px) {
+  .py-table td.py-actions { white-space: normal; min-width: 150px; }
+  .py-table td.py-actions .btn { margin-bottom: 6px; }
+  .py-table td.py-actions .btn-link { display: inline-block; margin: 4px 0 0 12px; }
+}
+.py-receipt { display: none; }
+@media (max-width: 639px) {
+  .py-sums { grid-template-columns: 1fr; }
+  .py-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .py-tiles .rp-tile-n { font-size: 17px; }
+  .py-cell-label { display: inline; color: var(--muted); }
+  .py-table td.py-actions { text-align: left; white-space: normal; padding-top: 8px; }
+  .py-table .btn-link { margin: 0 12px 0 0; }
+}
+@media print {
+  body.py-printing-receipt .page > *:not(#py-mine-view), body.py-printing-receipt #py-mine-view > *:not(#py-receipt) { display: none; }
+  body.py-printing-receipt .py-receipt { display: block; max-width: 520px; }
+  .py-receipt-list div { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #ccc; }
+  .py-receipt-list dt { width: 140px; font-weight: 600; }
+  .py-receipt-list dd { margin: 0; }
+}
+
+/* Merchandise (Step 4.7): reuses the payments (.py-*) and report (.rp-*) pieces */
+.mc-items { display: grid; gap: 12px; margin-bottom: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.mc-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
+.mc-item .hint { margin: 2px 0 0; }
+.mc-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mc-item-name { font-weight: 600; color: var(--navy); }
+.mc-item-price { font-family: var(--font-head); font-weight: 700; color: var(--navy); }
+.mc-item-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.mc-item-fields .field { margin: 0; }
+.mc-lines { flex-basis: 100%; }
+.mc-admin-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.mc-admin-item:last-child { border-bottom: 0; }
+.mc-item-actions { margin-left: auto; white-space: nowrap; }
+.mc-item-actions .btn-link + .btn-link { margin-left: 12px; }
+.mc-stock { margin-top: 8px; border-collapse: collapse; font-size: 14px; }
+.mc-stock th, .mc-stock td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--border); text-align: right; }
+.mc-stock th:first-child { text-align: left; }
+.mc-stock thead th { color: var(--muted); font-weight: 500; font-size: 12px; }
+.mc-orders td:nth-child(2) { min-width: 160px; }
+@media (max-width: 639px) {
+  .mc-item-actions { margin-left: 0; flex-basis: 100%; }
+}

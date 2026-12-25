@@ -3,7 +3,7 @@
    Fills in the greeting, status, quick-action tiles, "My service", the
    profile checklist, the next meetings (Step 2.2, from events.js) and the
    latest announcements (Step 3.2), this week's birthdays (Step 3.3) and my
-   open action items (Step 3.4).
+   open action items (Step 3.4), and "Volunteers needed" (Step 4.1).
    Tiles and their order are set in APP.quickActions (config.js).
    ========================================================================== */
 (function () {
@@ -111,6 +111,25 @@
         MN.statusHTML(a) + '<span class="unit-row-meta">' + M.esc(a.eventTitle) + (a.dueOn ? ' · ' + M.esc(MN.dueText(a.dueOn)) : '') + '</span>' +
         '</div></li>';
     }).join('') : '<li class="empty-state">' + window.icon('check-square') + '<p>No open action items. Anything a meeting gives you appears here.</p></li>';
+  }
+
+  // "Volunteers needed" (Step 4.1): open slots I can offer to help with.
+  // Shown only while there are some, and only if Settings allows (volunteers_home).
+  var vols = document.getElementById('home-volunteers'), VO = window.VO;
+  if (vols && VO && VO.homeCard() && !VO.noWorker()) {
+    VO.call('volunteer_board').then(function (list) {
+      var open = (list || []).filter(function (x) { return x.open && !x.mine && x.accepted < x.needed; })
+        .slice(0, (window.APP.volunteers || {}).homeItems || 3);
+      if (!open.length) return;
+      vols.innerHTML = open.map(function (x) {
+        return '<li class="unit-row sc-duty"><div class="unit-row-main">' +
+          '<a class="unit-row-name" href="volunteer.html#s-' + M.esc(x.id) + '">' + M.esc(x.title) + '</a>' +
+          '<span class="unit-row-meta">' + window.icon('calendar') + ' ' + M.esc(VO.timeText(x)) + '</span>' +
+          '<span class="unit-row-meta">' + window.icon('ticket') + ' ' + M.esc(VO.eventText(x)) + ' · ' + M.esc(VO.placesText(x)) + '</span>' +
+          '</div></li>';
+      }).join('');
+      document.getElementById('home-volunteers-card').hidden = false;
+    }, function () {});
   }
 
   // Quick-action tiles

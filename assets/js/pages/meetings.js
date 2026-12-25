@@ -5,6 +5,10 @@
    Demo: worked out from the fictional data (events.js, isInvited).
    Connected: the database sends only these events (and the events a leader
    manages, which are left out here unless they're invited too).
+   Step 4.4: a meeting with breakout groups shows my group for each session,
+   or a link to choose one (breakouts.html).
+   Step 4.5: a meeting with a meal shows my meal for each session, or a link
+   to choose one before choices close (meals.html).
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,6 +30,48 @@
     list.innerHTML = events.length
       ? events.map(function (e) { return EV.meetingHTML(e, true); }).join('')
       : '<li class="empty-state">' + window.icon('calendar-check') + '<p>' + M.esc(EMPTY[which]) + '</p></li>';
+    if (which === 'upcoming') { showGroups(); showMeals(); }
+  }
+  /* ---- Breakout groups (Step 4.4): one line per session that has groups ----- */
+  var groups = null;
+  function groupLine(x) {
+    var g = (x.groups || []).filter(function (y) { return y.id === x.myGroupId; })[0];
+    var when = (x.sessionTitle ? x.sessionTitle : EV.day(x.startsAt)) + ': ';
+    var text = g ? when + window.BK.groupText(g)
+      : x.choose && x.open && x.reply !== 'not_attending' ? when + 'choose your breakout group'
+      : when + 'breakout group to be assigned';
+    return '<a class="btn-link meeting-group-link" href="breakouts.html#s-' + encodeURIComponent(x.sessionId) + '">' + window.icon('layers') + ' ' + M.esc(text) + '</a>';
+  }
+  function drawGroups() {
+    (groups || []).forEach(function (x) {
+      var li = list.querySelector('li[data-event="' + x.eventId + '"] .meeting-body');
+      if (li) li.insertAdjacentHTML('beforeend', groupLine(x));
+    });
+  }
+  function showGroups(fresh) {
+    if (!window.BK || window.BK.noWorker()) return;
+    if (groups && !fresh) { drawGroups(); return; }
+    window.BK.call('my_breakouts').then(function (rows) { groups = rows || []; if (showSel.value === 'upcoming') { list.querySelectorAll('.meeting-group-link').forEach(function (a) { a.remove(); }); drawGroups(); } }, function () { groups = []; });
+  }
+  /* ---- Meals (Step 4.5): one line per session that offers a meal ------------ */
+  var meals = null;
+  function mealLine(x) {
+    var o = window.ML.myOption(x), when = (x.sessionTitle ? x.sessionTitle : EV.day(x.startsAt)) + ' meal: ';
+    var text = o ? when + o.name
+      : x.open && x.reply !== 'not_attending' ? when + 'choose by ' + window.ML.closesText(x.closesAt)
+      : when + 'none chosen';
+    return '<a class="btn-link meeting-meal-link" href="meals.html#s-' + encodeURIComponent(x.sessionId) + '">' + window.icon('utensils') + ' ' + M.esc(text) + '</a>';
+  }
+  function drawMeals() {
+    (meals || []).forEach(function (x) {
+      var li = list.querySelector('li[data-event="' + x.eventId + '"] .meeting-body');
+      if (li) li.insertAdjacentHTML('beforeend', mealLine(x));
+    });
+  }
+  function showMeals() {
+    if (!window.ML || window.ML.noWorker()) return;
+    if (meals) { drawMeals(); return; }
+    window.ML.call('my_meals').then(function (rows) { meals = rows || []; if (showSel.value === 'upcoming') { list.querySelectorAll('.meeting-meal-link').forEach(function (a) { a.remove(); }); drawMeals(); } }, function () { meals = []; });
   }
   showSel.addEventListener('change', render);
 
@@ -48,6 +94,9 @@
     }, function (data) {
       DEMO.eventResponses = (DEMO.eventResponses || []).filter(function (x) { return !(x.eventId === e.id && x.workerId === me); });
       DEMO.eventResponses.push({ eventId: e.id, workerId: me, response: response });
+      if (!Save.client() && window.BK) window.BK.afterReply(e.id, me, response);   // the demo's copy of the database's rule (Step 4.4)
+      if (!Save.client() && window.ML) window.ML.afterReply(e.id, me, response);   // the same for meals (Step 4.5)
+      groups = null; meals = null;
       if (data && typeof data.taken === 'number') e.taken = data.taken;
       render();
       // Keep the keyboard where it was

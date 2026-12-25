@@ -77,11 +77,17 @@
             <label class="label" for="rp-session">Session</label>
             <select class="select" id="rp-session"></select>
           </div>
+          <!-- Step 4.4: a session with breakout groups splits by group -->
+          <div class="field rp-session-field" id="rp-group-field" hidden>
+            <label class="label" for="rp-group">Breakout group</label>
+            <select class="select" id="rp-group"></select>
+          </div>
           <div id="rp-summary"></div>
           <div class="rp-list-head">
             <h3 class="rp-list-title" id="rp-people-title" aria-live="polite"></h3>
             <div class="rp-list-actions">
               <button class="btn btn-outline btn-sm" type="button" id="rp-show-all" hidden>Show everyone</button>
+              <a class="btn btn-outline btn-sm" id="rp-volunteers" href="volunteer.html"><span data-icon="users"></span> Volunteers report</a>
               <button class="btn btn-outline btn-sm" type="button" id="rp-print"><span data-icon="printer"></span> Print or save as PDF</button>
               <button class="btn btn-primary btn-sm" type="button" id="rp-csv"><span data-icon="upload"></span> Download CSV</button>
             </div>
@@ -156,6 +162,7 @@
                      assets/js/admin-ui.js
                      assets/js/events.js
                      assets/js/attendance.js
+                     assets/js/breakouts.js
                      assets/js/report-print.js
                      assets/js/pages/reports.js
                      assets/js/pages/report-summary.js"></script>

@@ -154,7 +154,7 @@
       rows(db.rpc('event_places')),
       // Step 2.8: own notification choices, and the unread count (the database
       // also makes any reminders that are due when this is asked)
-      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, birthday_public')),
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, birthday_public')),
       db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; }),
       // Step 3.2: the announcements for me now, and those posters may manage
       // (their group's, including ended and withdrawn; the access rules decide)
@@ -164,8 +164,9 @@
       // Step 3.3: listed birthdays (workers only), and the church's birthday switches
       // (refused for role holders who aren't workers, such as the IT Administrator: no list then).
       // Step 3.5 adds the duty_swaps switch: may workers ask to swap a duty.
+      // Step 4.1 adds volunteer_withdraw and volunteers_home (the Home card).
       db.rpc('birthdays').then(function (x) { return x.error ? [] : x.data || []; }),
-      rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps'])),
+      rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps', 'volunteer_withdraw', 'volunteers_home', 'currency'])),
       // Step 3.4: the signed-in worker's own action items (none for role holders who aren't workers)
       db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; })
     ]).then(function (r) {
@@ -274,7 +275,8 @@
       currentWorker.notify = { invitation: pref.notify_invitation !== false, cancellation: pref.notify_cancellation !== false,
         reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false,
         announcement: pref.notify_announcement !== false, birthday: pref.notify_birthday !== false,
-        action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false };
+        action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false,
+        volunteer: pref.notify_volunteer !== false };
       // The current birthday choice (My Profile can change it): kept with the preferences
       if ('birthday_public' in pref) currentWorker.consents.birthday = !!pref.birthday_public;
       var token = d.tokens.filter(function (t) { return t.worker_id === mine.id && t.active; })[0];

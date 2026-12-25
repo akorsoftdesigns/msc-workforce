@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Merchandise · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Merchandise (Step 4.7). Workers only, collected in person: no
+     delivery address is collected.
+     merchandise.html            every worker: order from the church shop and
+                                 from events they're invited to; their orders;
+                                 and the shops this person runs
+     merchandise.html?e=church   the church shop, for the people who run it
+     merchandise.html?e=ID       one event's shop, for the people who run it:
+                                 items, sizes and stock; orders; record a
+                                 payment, mark collected, cancel; the orders
+                                 CSV and the printed collection list
+     Who runs a shop: APP.permissions.manageMerchandise in config.js, plus
+     the event's organiser for an event shop. Words: APP.merch.
+     Script: assets/js/pages/merchandise.js. -->
+<body data-page="merchandise">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- Every worker -->
+        <div id="mc-mine-view" hidden>
+          <a class="back-link" href="index.html"><span data-icon="arrow-left"></span> Home</a>
+          <div class="page-head">
+            <p class="eyebrow">My workspace</p>
+            <h1 class="page-title">Merchandise</h1>
+            <p class="lead">Order church and event merchandise. Pay the organiser or the church office in cash or by bank transfer, then collect it in person.</p>
+          </div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: fictional items and orders. Changes last until you reload the page.</span></p>
+          <div id="mc-shops"></div>
+          <section class="card page-section" aria-labelledby="mc-orders-title">
+            <h2 class="card-title" id="mc-orders-title" tabindex="-1">My orders</h2>
+            <div id="mc-orders"></div>
+          </section>
+          <div id="mc-run"></div>
+        </div>
+
+        <!-- One shop, for the people who run it -->
+        <div id="mc-shop-view" hidden>
+          <a class="back-link no-print" href="merchandise.html"><span data-icon="arrow-left"></span> Merchandise</a>
+          <div class="page-head no-print">
+            <p class="eyebrow">Merchandise</p>
+            <h1 class="page-title" id="mc-title" tabindex="-1">Merchandise</h1>
+            <p class="lead" id="mc-lead"></p>
+          </div>
+          <div class="print-head" id="print-head"></div>
+          <p class="note no-print" data-demo-only><span data-icon="help"></span>
+            <span>Demo: fictional items and orders. Changes last until you reload the page. Nobody is told.</span></p>
+          <div class="note no-print" id="mc-draft" hidden></div>
+          <section class="card page-section no-print" aria-labelledby="mc-items-title">
+            <div class="card-head"><h2 class="card-title" id="mc-items-title" tabindex="-1">Items</h2>
+              <div class="row-actions"><button class="btn btn-primary btn-sm" type="button" id="mc-add"><span data-icon="plus"></span> Add an item</button></div></div>
+            <div id="mc-items"></div>
+          </section>
+          <section class="card page-section" aria-labelledby="mc-list-title">
+            <div class="rp-tiles py-tiles no-print" id="mc-tiles"></div>
+            <div class="rp-list-head">
+              <h2 class="rp-list-title" id="mc-list-title" tabindex="-1">Orders</h2>
+              <div class="rp-list-actions no-print">
+                <button class="btn btn-outline btn-sm" type="button" id="mc-csv"><span data-icon="download"></span> Download CSV</button>
+                <button class="btn btn-outline btn-sm" type="button" id="mc-print"><span data-icon="printer"></span> Print the collection list</button>
+              </div>
+            </div>
+            <p class="hint no-print">The CSV and the collection list have names and orders. Each is recorded in the export log. The collection list shows paid orders not yet collected.</p>
+            <div id="mc-list"></div>
+          </section>
+        </div>
+
+        <div class="note" id="mc-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/report-print.js
+                     assets/js/payments.js
+                     assets/js/merch.js
+                     assets/js/pages/merchandise.js"></script>
+</body>
+</html>

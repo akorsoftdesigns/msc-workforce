@@ -6,6 +6,10 @@
    correct_attendance), which applies all the rules; the list of who is in
    updates live when several people record the same session.
    Demo: the same rules, worked out here from the fictional data.
+   Step 4.4: in a session with breakout groups, a group can be chosen: the
+   "who is in" list shows only its people, each person's group is shown, and
+   a scan warns (doesn't refuse) when someone is in another group. Check-in
+   itself stays per session.
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,6 +30,7 @@
   var video = $('ci-video'), camBox = $('ci-camera'), startBtn = $('ci-scan-start'), stopBtn = $('ci-scan-stop'), scanHint = $('ci-scan-hint');
 
   var sessions = [], current = null, people = [], channel = null, busy = false, lastScan = { text: '', at: 0 };
+  var groupSel = $('ci-group'), groupSession = null, groupOf = {};
 
   /* ---- Small helpers ------------------------------------------------------- */
   function now() { return new Date(); }
@@ -223,7 +228,35 @@
     found.innerHTML = ''; findCount.textContent = '';
     listen();
     loadPeople();
+    loadGroups(s);
   }
+  /* ---- Breakout groups (Step 4.4) ------------------------------------------------ */
+  function loadGroups(s) {
+    groupSession = null; groupOf = {};
+    $('ci-group-field').hidden = true;
+    if (!window.BK) return;
+    window.BK.call('event_breakouts', { p_event: s.eventId }).then(function (e) {
+      if (!current || current.sessionId !== s.sessionId) return;
+      var ss = (e.sessions || []).filter(function (x) { return x.id === s.sessionId; })[0];
+      if (!ss || !ss.groups.length) return;
+      groupSession = ss; groupOf = window.BK.groupMap(ss);
+      groupSel.innerHTML = '<option value="">Everyone in the session</option>' + ss.groups.map(function (g) {
+        return '<option value="' + esc(g.id) + '">' + esc(window.BK.groupText(g) + ' (' + g.taken + ')') + '</option>';
+      }).join('') + '<option value="none">Not in a group</option>';
+      $('ci-group-field').hidden = false;
+      drawIn();
+    }, function () { /* no groups shown if this person can't see them */ });
+  }
+  function groupNameOf(workerId) { var g = groupOf[workerId]; return g ? window.BK.groupText(g) : 'Not in a breakout group'; }
+  /** A warning when the person scanned isn't in the group being checked in */
+  function groupNote(card) {
+    if (!groupSession || !card) return '';
+    var want = groupSel.value, g = groupOf[card.workerId];
+    if (!want) return 'Group: ' + groupNameOf(card.workerId);
+    if (want === 'none' ? !g : g && g.id === want) return 'Group: ' + groupNameOf(card.workerId);
+    return 'Note: ' + (g ? 'they’re in ' + window.BK.groupText(g) : 'they aren’t in a breakout group') + ', not the group you’re checking in.';
+  }
+  groupSel.addEventListener('change', drawIn);
   sessionSel.addEventListener('change', function () {
     choose(sessions.filter(function (s) { return s.sessionId === sessionSel.value; })[0]);
   });
@@ -258,15 +291,21 @@
     return 'In ' + EV.time(p.checkInAt) + (p.checkOutAt ? ' · out ' + EV.time(p.checkOutAt) : '') + (p.method ? ' · ' + (METHOD[p.method] || p.method) : '');
   }
   function drawIn() {
-    var list = people.slice().sort(function (a, b) { return new Date(b.checkInAt) - new Date(a.checkInAt); });
+    var want = groupSession ? groupSel.value : '';
+    var list = people.filter(function (p) {
+      if (!want) return true;
+      var g = groupOf[p.workerId];
+      return want === 'none' ? !g : !!g && g.id === want;
+    }).sort(function (a, b) { return new Date(b.checkInAt) - new Date(a.checkInAt); });
     inCount.textContent = list.length ? list.length + (list.length === 1 ? ' person' : ' people') + ', latest first.' : '';
     inList.innerHTML = list.length ? list.map(function (p) {
       return '<li class="ci-person"><div class="ci-person-main"><span class="ci-name">' + esc(p.name) + '</span>' +
         '<span class="ci-sub">' + esc([p.department, p.regNo].filter(Boolean).join(' · ')) + '</span>' +
-        '<span class="ci-sub">' + esc(timesText(p)) + '</span></div>' +
+        '<span class="ci-sub">' + esc(timesText(p)) + '</span>' +
+        (groupSession ? '<span class="ci-sub">' + esc('Group: ' + groupNameOf(p.workerId)) + '</span>' : '') + '</div>' +
         '<button class="btn btn-outline btn-sm" type="button" data-act="correct|' + esc(p.workerId) + '">' + icon('pencil') +
           ' Correct<span class="sr-only"> ' + esc(p.name) + '</span></button></li>';
-    }).join('') : '<li class="empty-state">' + icon('users') + '<p>Nobody has been checked in to this session yet.</p></li>';
+    }).join('') : '<li class="empty-state">' + icon('users') + '<p>' + (want ? 'Nobody from this group has been checked in yet.' : 'Nobody has been checked in to this session yet.') + '</p></li>';
   }
   // Live: other officers' check-ins appear here too (connected mode)
   var channelClient = null;
@@ -290,6 +329,7 @@
       '<div class="ci-result-body"><p class="ci-result-title">' + esc(title) + '</p>' +
       (card ? '<p class="ci-name">' + esc(card.name) + '</p><p class="ci-sub">' + esc([card.department, card.regNo].filter(Boolean).join(' · ')) + '</p>' : '') +
       (detail ? '<p class="ci-sub">' + esc(detail) + '</p>' : '') +
+      (groupNote(card) ? '<p class="ci-sub ci-group-note' + (/^Note/.test(groupNote(card)) ? ' is-warning' : '') + '">' + esc(groupNote(card)) + '</p>' : '') +
       (undo ? '<button class="btn-link" type="button" data-undo="' + esc(card.workerId) + '">Undo this check-in</button>' : '') + '</div>';
     result.hidden = false;
     // On a phone the result can be above the screen while the camera is in view: bring it into sight

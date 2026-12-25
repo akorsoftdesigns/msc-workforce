@@ -68,6 +68,23 @@
       // Step 3.4: agenda, minutes and action items
       '<a class="btn btn-outline btn-sm" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' + icon('clipboard') +
         'Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
+      // Step 4.1: volunteer slots and who offered
+      '<a class="btn btn-outline btn-sm" href="volunteer.html?e=' + encodeURIComponent(e.id) + '">' + icon('heart') +
+        'Volunteers<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
+      // Step 4.4: groups that run at the same time within a session
+      '<a class="btn btn-outline btn-sm" href="breakouts.html?e=' + encodeURIComponent(e.id) + '">' + icon('layers') +
+        'Breakout groups<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
+      // Step 4.5: meal options and the catering list
+      '<a class="btn btn-outline btn-sm" href="meals.html?e=' + encodeURIComponent(e.id) + '">' + icon('utensils') +
+        'Meals<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
+      // Step 4.6: the fee and payments, for the organiser and APP.permissions.recordPayments
+      (((APP.permissions.recordPayments || {})[M.role] || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id))
+        ? '<a class="btn btn-outline btn-sm" href="payments.html?e=' + encodeURIComponent(e.id) + '">' + icon('wallet') +
+          'Payments<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
+      // Step 4.7: the event's merchandise, for the organiser and APP.permissions.manageMerchandise
+      (((APP.permissions.manageMerchandise || {})[M.role] || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id))
+        ? '<a class="btn btn-outline btn-sm" href="merchandise.html?e=' + encodeURIComponent(e.id) + '">' + icon('shirt') +
+          'Merchandise<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
       (st === 'completed' ? '' : '<button class="btn-link" type="button" data-act="cancel|' + esc(e.id) + '">Cancel event' +
         '<span class="sr-only"> ' + esc(e.title) + '</span></button>') + '</div>';
     return '<li class="unit-row event-row' + (st === 'cancelled' ? ' is-inactive' : '') + '"><div class="unit-row-main">' +

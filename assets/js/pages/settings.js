@@ -24,7 +24,7 @@
 
   /* ---- What each setting means --------------------------------------------
      key    the setting's name in the database (settings table)
-     type   'int' | 'num' | 'bool' | 'text' | 'tz' | 'digits' | 'points'
+     type   'int' | 'num' | 'bool' | 'text' | 'tz' | 'digits' | 'points' | 'currency'
      who    'church' (Directorate) | 'technical' (Directorate and IT) | absent = fixed
      why    for fixed settings: why it can't be changed here                    */
   var SETTINGS = [
@@ -50,7 +50,7 @@
       { key: 'notification_emails', label: 'Email copies of notifications', type: 'bool',
         why: 'Off until the church mailbox is set up. Switching it on is a separate step, so no real emails go out by accident.' }
     ] },
-    { title: 'Birthdays, announcements and duties', items: [
+    { title: 'Birthdays, announcements, duties and volunteers', items: [
       { key: 'birthday_greetings', label: 'Birthday greeting in the app', type: 'bool', who: 'church',
         hint: 'Only for workers who agreed to birthday publicity. Used from Step 3.3 (Birthdays).' },
       { key: 'birthday_department_notice', label: 'Tell the department about a birthday', type: 'bool', who: 'church',
@@ -58,7 +58,17 @@
       { key: 'announcement_days', label: 'Announcements stay up for', type: 'int', unit: 'days', min: 1, max: 365, who: 'church',
         hint: 'Unless the writer chooses another end date. Used from Step 3.2 (Announcements).' },
       { key: 'duty_swaps', label: 'Workers can ask to swap a duty', type: 'bool', who: 'church',
-        hint: 'A leader still approves each swap and chooses who takes the duty. Used from Step 3.5 (Duty rosters).' }
+        hint: 'A leader still approves each swap and chooses who takes the duty. Used from Step 3.5 (Duty rosters).' },
+      { key: 'volunteer_withdraw', label: 'Accepted volunteers can withdraw themselves', type: 'bool', who: 'church',
+        hint: 'Until the slot starts. When off, they ask the organiser instead. Used from Step 4.1 (Volunteer).' },
+      { key: 'external_volunteer_days', label: 'Delete outside helpers’ details after', type: 'int', unit: 'days', min: 1, max: 90, who: 'church',
+        hint: 'Counted from the event’s last day. Their name and contact are then deleted for good. Used from Step 4.2 (External volunteers).' },
+      { key: 'volunteers_home', label: 'Show “Volunteers needed” on Home', type: 'bool', who: 'church',
+        hint: 'Open volunteer slots a worker can apply for. Used from Step 4.1 (Volunteer).' }
+    ] },
+    { title: 'Payments', items: [
+      { key: 'currency', label: 'Church currency', type: 'currency', who: 'church',
+        hint: 'A three-letter code, such as NGN for naira. Shown with every amount. Used from Step 4.6 (Payments).' }
     ] },
     { title: 'Technical', items: [
       { key: 'time_zone', label: 'Church time zone', type: 'tz', who: 'technical',
@@ -90,6 +100,10 @@
     birthday_department_notice: (APP.birthdays || {}).departmentNotice !== false,
     announcement_days: (APP.announcements || {}).days || 30,
     duty_swaps: (APP.duties || {}).swaps !== false,
+    volunteer_withdraw: (APP.volunteers || {}).withdraw !== false,
+    volunteers_home: (APP.volunteers || {}).homeCard !== false,
+    external_volunteer_days: (APP.volunteers || {}).externalDays || 30,
+    currency: (APP.payments || {}).currency || 'NGN',
     time_zone: APP.timeZone || 'Africa/Lagos',
     country_code: dup.countryCode || '234',
     password_min_length: 12,
@@ -194,10 +208,11 @@
           }
         }
         if (d.type === 'digits' && !/^[0-9]{1,4}$/.test(s)) return { value: 'Enter 1 to 4 digits, without + or spaces.' };
+        if (d.type === 'currency' && !/^[A-Za-z]{3}$/.test(s)) return { value: 'Enter a three-letter currency code, such as NGN.' };
         return {};
       },
       onSave: function (f) {
-        var value = d.type === 'bool' ? f.value === 'on' : (d.type === 'int' || d.type === 'num') ? Number(f.value) : f.value;
+        var value = d.type === 'bool' ? f.value === 'on' : (d.type === 'int' || d.type === 'num') ? Number(f.value) : d.type === 'currency' ? f.value.toUpperCase() : f.value;
         return saveSetting(d.key, value, d.label);
       }
     });

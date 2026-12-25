@@ -41,6 +41,12 @@
             <select class="select" id="ci-session" aria-describedby="ci-session-info"></select>
           </div>
           <div id="ci-session-info" class="ci-info" aria-live="polite"></div>
+          <!-- Step 4.4: sessions with breakout groups -->
+          <div class="field ci-group-field" id="ci-group-field" hidden>
+            <label class="label" for="ci-group">Breakout group</label>
+            <select class="select" id="ci-group" aria-describedby="ci-group-hint"></select>
+            <p class="hint" id="ci-group-hint">Check-in counts for the whole session. Choosing a group lists only its people, and warns you when someone is in another group.</p>
+          </div>
           <fieldset class="ci-mode" id="ci-mode" hidden>
             <legend class="label">Record</legend>
             <div class="ci-mode-options">
@@ -116,6 +122,8 @@
                      assets/js/app.js
                      assets/js/admin-ui.js
                      assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/breakouts.js
                      assets/js/scanner.js
                      assets/js/pages/checkin.js"></script>
 </body>

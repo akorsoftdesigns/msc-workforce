@@ -7,12 +7,14 @@
    * Past duties: the latest APP.duties.pastShown, with "Present" when they
      checked in (the Phase 2 check-in).
    * My action items: from meetings (Step 3.4, MN.mine()).
+   * Volunteering: accepted volunteer places still to come (Step 4.1,
+     VO.upcomingAccepted()); changes are made on the Volunteer page.
    Connected: DU.call('respond_duty') — the database checks it is their own
    duty, writes the audit log and keeps the reason.
    ========================================================================== */
 (function () {
   'use strict';
-  var M = window.MSCW, DU = window.DU, MN = window.MN, UI = window.MSCAdmin, Save = window.MSCSave;
+  var M = window.MSCW, DU = window.DU, MN = window.MN, VO = window.VO, UI = window.MSCAdmin, Save = window.MSCSave;
   if (!M || !DU || M.denied) return;
   var APP = window.APP, esc = M.esc, icon = window.icon, T = APP.duties || {};
   var $ = function (id) { return document.getElementById(id); };
@@ -71,6 +73,17 @@
       $('sc-problem').textContent = 'Your account has no worker record, so there are no duties or action items to show.';
       [].forEach.call(document.querySelectorAll('main section.card'), function (el) { el.hidden = true; });
       return Promise.resolve();
+    }
+    if (VO) {
+      VO.upcomingAccepted().then(function (list) {
+        $("sc-vol").innerHTML = (list || []).length ? list.map(function (v) {
+          return "<li class=\"unit-row sc-duty\" id=\"v-" + esc(v.id) + "\" tabindex=\"-1\"><div class=\"unit-row-main\">" +
+            "<a class=\"unit-row-name\" href=\"volunteer.html#v-" + esc(v.id) + "\">" + esc(v.title) + "</a> " + VO.statusHTML(v.status) +
+            "<span class=\"unit-row-meta\">" + icon("calendar") + " " + esc(VO.timeText(v)) + "</span>" +
+            "<span class=\"unit-row-meta\">" + icon("ticket") + " " + esc(VO.eventText(v)) + (v.location ? " · " + esc(v.location) : "") + "</span>" +
+            "</div></li>";
+        }).join("") : "<li class=\"empty-state\">" + icon("heart") + "<p>No volunteering coming up. When an organiser accepts your offer, it shows here.</p></li>";
+      }, function (err) { $("sc-vol").innerHTML = "<li class=\"empty-state\"><p>" + esc(err.message) + "</p></li>"; });
     }
     return DU.mine().then(function (list) { duties = list || []; render(); }, function (err) {
       $('sc-problem').hidden = false;

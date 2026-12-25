@@ -410,7 +410,7 @@
       (st === 'cancelled' ? '' : '<a class="btn-link meeting-notes-link" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' +
         icon('clipboard') + ' Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>');
     var date = first ? fromISO(first.toISOString()) : null;
-    return '<li class="meeting' + (st === 'cancelled' ? ' is-inactive' : '') + '">' +
+    return '<li class="meeting' + (st === 'cancelled' ? ' is-inactive' : '') + '" data-event="' + esc(e.id) + '">' +
       (date ? '<span class="meeting-date" aria-hidden="true"><span class="meeting-day">' + (+date.date.slice(8)) + '</span>' +
         '<span class="meeting-month">' + esc(monthFmt.format(first)) + '</span></span>' : '') +
       '<div class="meeting-body"><h3 class="meeting-title">' + esc(e.title) + '</h3>' + (pills ? ' ' + pills : '') + (full ? '' : ' ' + replyPill(e)) +

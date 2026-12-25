@@ -207,6 +207,44 @@
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   function union(a, b) { return (a || []).concat((b || []).filter(function (x) { return (a || []).indexOf(x) === -1; })); }
 
+  /* Phase 4 records (Step 4.8), as the database does: volunteer applications,
+     group and meal choices, fee concessions, payments and merchandise orders
+     move to the kept record. Where both records chose for the same thing, the
+     kept record's choice wins and the other stays on the hidden record. The
+     log lists what moved, so undo moves exactly that back. */
+  function movePhase4(fromId, toId) {
+    var moved = { apps: [], groups: [], meals: [], fees: [], payments: [], orders: [] };
+    (DEMO.volunteerSlots || []).forEach(function (sl) {
+      (sl.applications || []).forEach(function (a) {
+        var clash = sl.applications.some(function (b) { return b.workerId === toId && b.status !== 'withdrawn'; });
+        if (a.workerId === fromId && (a.status === 'withdrawn' || !clash)) { a.workerId = toId; moved.apps.push(a.id); }
+      });
+    });
+    [['breakoutChoices', 'groups'], ['mealChoices', 'meals']].forEach(function (p) {
+      var list = DEMO[p[0]] || [];
+      list.forEach(function (c) {
+        if (c.workerId === fromId && !list.some(function (o) { return o.workerId === toId && o.sessionId === c.sessionId; })) { c.workerId = toId; moved[p[1]].push(c.id); }
+      });
+    });
+    var fc = DEMO.feeConcessions || {};
+    Object.keys(fc).forEach(function (k) {
+      var ev = k.split('|')[0];
+      if (k.split('|')[1] === fromId && !fc[ev + '|' + toId]) { fc[ev + '|' + toId] = fc[k]; delete fc[k]; moved.fees.push(ev); }
+    });
+    (DEMO.payments || []).forEach(function (p) { if (p.workerId === fromId) { p.workerId = toId; moved.payments.push(p.id); } });
+    (DEMO.merchOrders || []).forEach(function (o) { if (o.workerId === fromId) { o.workerId = toId; moved.orders.push(o.id); } });
+    return moved;
+  }
+  function unmovePhase4(m, keptId, mergedId) {
+    if (!m) return;
+    var back = function (list, ids) { (list || []).forEach(function (x) { if (x.workerId === keptId && ids.indexOf(x.id) !== -1) x.workerId = mergedId; }); };
+    (DEMO.volunteerSlots || []).forEach(function (sl) { back(sl.applications, m.apps); });
+    back(DEMO.breakoutChoices, m.groups); back(DEMO.mealChoices, m.meals);
+    back(DEMO.payments, m.payments); back(DEMO.merchOrders, m.orders);
+    var fc = DEMO.feeConcessions || {};
+    m.fees.forEach(function (ev) { if (fc[ev + '|' + keptId]) { fc[ev + '|' + mergedId] = fc[ev + '|' + keptId]; delete fc[ev + '|' + keptId]; } });
+  }
+
   /** Keeps one record, marks the other as merged into it, and moves its
       departments, ministries and leadership positions across. */
   function merge(alert, keepId, byId, reason) {
@@ -229,6 +267,7 @@
       });
     });
     gone.mergedInto = kept.id;
+    log.phase4 = movePhase4(gone.id, kept.id);
     merges.unshift(log);
     decide(alert, 'same', byId, reason);
     alert.mergeId = log.id;
@@ -249,6 +288,7 @@
       if (p.pos) d.leaders[p.pos] = log.mergedId;
       else d.teams.forEach(function (t) { if (t.id === p.team) t.leaderId = log.mergedId; });
     });
+    unmovePhase4(log.phase4, log.keptId, log.mergedId);
     log.undoneOn = DC.today();
     log.undoneById = byId;
     var alert = alerts.filter(function (x) { return x.id === log.alertId; })[0];

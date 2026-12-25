@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Volunteer · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Volunteer (Step 4.1).
+     volunteer.html          every worker: the help events need, their own
+                             volunteering, and (for organisers) the events
+                             whose volunteers they manage
+     volunteer.html?e=ID     one event's volunteer slots and applications, for
+                             the people who manage it
+     Who manages: APP.permissions.manageVolunteers in config.js, plus the
+     event's organiser. Script: assets/js/pages/volunteer.js. -->
+<body data-page="volunteer">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- Every worker -->
+        <div id="vo-list-view" hidden>
+          <div class="page-head">
+            <p class="eyebrow">My workspace</p>
+            <h1 class="page-title">Volunteer</h1>
+            <p class="lead">Help needed at events you’re invited to. Offer to help, and the organiser lets you know. Volunteering doesn’t change your department.</p>
+          </div>
+
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: what you offer, withdraw or decide lasts until you reload the page. Nobody is notified.</span></p>
+
+          <section class="card page-section" aria-labelledby="vo-board-title">
+            <div class="card-head">
+              <h2 class="card-title" id="vo-board-title">Help needed</h2>
+            </div>
+            <ul class="unit-rows sc-duties" id="vo-board" role="list"></ul>
+          </section>
+
+          <section class="card page-section" aria-labelledby="vo-mine-title">
+            <div class="card-head">
+              <h2 class="card-title" id="vo-mine-title">My volunteering</h2>
+            </div>
+            <p class="hint" id="vo-mine-hint" hidden></p>
+            <ul class="unit-rows sc-duties" id="vo-mine" role="list"></ul>
+          </section>
+
+          <section class="card page-section" aria-labelledby="vo-manage-title" id="vo-manage-section" hidden>
+            <div class="card-head">
+              <h2 class="card-title" id="vo-manage-title">Events you organise</h2>
+            </div>
+            <p class="hint">List the help each event needs, then accept or decline the people who offer.</p>
+            <ul class="unit-rows du-list" id="vo-manage" role="list"></ul>
+            <form class="vo-other" id="vo-other-form" hidden>
+              <div class="field">
+                <label class="label" for="vo-other">Ask for volunteers on another event</label>
+                <select class="select" id="vo-other"></select>
+              </div>
+              <button class="btn btn-outline btn-sm" type="submit">Open</button>
+            </form>
+          </section>
+        </div>
+
+        <!-- One event, for the people who manage it -->
+        <div id="vo-event-view" hidden>
+          <a class="back-link" href="volunteer.html"><span data-icon="arrow-left"></span> Volunteer</a>
+          <div class="page-head">
+            <p class="eyebrow">Volunteers</p>
+            <h1 class="page-title" id="vo-title" tabindex="-1">Volunteers</h1>
+            <p class="lead" id="vo-when"></p>
+          </div>
+          <div class="note" id="vo-draft" hidden></div>
+          <section class="card page-section" aria-labelledby="vo-about-title">
+            <div class="card-head">
+              <h2 class="card-title" id="vo-about-title">Volunteer slots</h2>
+            </div>
+            <p class="hint" id="vo-summary" aria-live="polite"></p>
+            <div class="row-actions du-roster-actions">
+              <button class="btn btn-primary btn-sm" type="button" id="vo-add"><span data-icon="plus"></span> Add a slot</button>
+              <a class="btn btn-outline btn-sm" id="vo-report-link" href="volunteer.html"><span data-icon="bar-chart"></span> Volunteers report</a>
+            </div>
+          </section>
+          <div id="vo-slots"></div>
+        </div>
+
+        <!-- One event's Volunteers report (Step 4.3): organisers, attendance
+             recorders, and leaders who may view attendance reports -->
+        <div id="vr-view" hidden>
+          <a class="back-link" href="volunteer.html"><span data-icon="arrow-left"></span> Volunteer</a>
+          <div class="page-head">
+            <p class="eyebrow">Volunteers report</p>
+            <h1 class="page-title" id="vr-title" tabindex="-1">Volunteers report</h1>
+            <p class="lead" id="vr-when"></p>
+          </div>
+          <p class="note" data-demo-only><span data-icon="help"></span>
+            <span>Demo: marking someone present lasts until you reload the page. The CSV file holds fictional people only.</span></p>
+          <section class="card page-section" aria-labelledby="vr-sum-title">
+            <div class="card-head">
+              <h2 class="card-title" id="vr-sum-title">Whole event</h2>
+              <div class="row-actions">
+                <button class="btn btn-primary btn-sm" type="button" id="vr-csv"><span data-icon="upload"></span> Download CSV</button>
+              </div>
+            </div>
+            <div class="stat-grid" id="vr-totals"></div>
+            <p class="hint" id="vr-explain">Workers count as present when they checked in (on time, late or leaving early). Helpers from outside the church are marked present by hand. Hours served are each slot’s planned length for each person present. Select a figure to see who it counts.</p>
+          </section>
+          <div id="vr-slots"></div>
+        </div>
+
+        <div class="note" id="vo-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/attendance.js
+                     assets/js/volunteers.js
+                     assets/js/pages/volunteer.js"></script>
+</body>
+</html>

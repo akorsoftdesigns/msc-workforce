@@ -25,6 +25,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var events = [], current = null, rows = [], session = '', filter = '';
+  var bkData = null, bgroup = '';   // Step 4.4: the event's breakout groups, and the group chosen ('' all, 'none', or a group id)
 
   function problem(err) {
     var m = (err && err.message) || '';
@@ -117,7 +118,35 @@
   }
 
   /* ---- Step 2: the report ------------------------------------------------------------ */
-  function shown() { return rows.filter(function (r) { return !session || r.sessionId === session; }); }
+  function shown() {
+    return rows.filter(function (r) {
+      if (session && r.sessionId !== session) return false;
+      if (!bgroup) return true;
+      var g = groupOfRow(r);
+      return bgroup === 'none' ? !g : !!g && g.id === bgroup;
+    });
+  }
+  /* ---- Breakout groups (Step 4.4) ------------------------------------------------ */
+  function bkSession(sid) { return bkData ? (bkData.sessions || []).filter(function (s) { return s.id === sid && s.groups.length; })[0] || null : null; }
+  function groupOfRow(r) { var s = bkSession(r.sessionId); return s && window.BK ? window.BK.groupMap(s)[r.workerId] || null : null; }
+  /** Does any session in view have groups? Then the list gets a group column. */
+  function hasGroups() { return !!bkData && sessionsOf().some(function (r) { return (!session || r.sessionId === session) && bkSession(r.sessionId); }); }
+  function groupCell(r) { var s = bkSession(r.sessionId); if (!s) return ''; var g = groupOfRow(r); return g ? window.BK.groupText(g) : 'Not in a group'; }
+  function updateGroupField() {
+    var s = session && bkSession(session);
+    $('rp-group-field').hidden = !s;
+    if (!s) { bgroup = ''; return; }
+    $('rp-group').innerHTML = '<option value="">All groups</option>' + s.groups.map(function (g) {
+      return '<option value="' + esc(g.id) + '"' + (bgroup === g.id ? ' selected' : '') + '>' + esc(window.BK.groupText(g)) + '</option>';
+    }).join('') + '<option value="none"' + (bgroup === 'none' ? ' selected' : '') + '>Not in a group</option>';
+  }
+  function loadGroups(id) {
+    if (!window.BK) return;
+    window.BK.call('event_breakouts', { p_event: id }).then(function (d) {
+      if (!current || current.id !== id) return;
+      bkData = d; updateGroupField(); render();
+    }, function () { bkData = null; });
+  }
   function sessionsOf() {
     var seen = {}, list = [];
     rows.forEach(function (r) { if (!seen[r.sessionId]) { seen[r.sessionId] = 1; list.push(r); } });
@@ -185,10 +214,11 @@
     $('rp-print').disabled = !list.length;
     $('rp-people').innerHTML = list.length
       ? '<div class="table-wrap"><table class="rp-table"><caption class="sr-only">' + esc(filterName()) + '</caption><thead><tr><th scope="col">Name</th><th scope="col">Department</th>' +
-        (many ? '<th scope="col">Session</th>' : '') + '<th scope="col">Status</th><th scope="col">Checked in</th></tr></thead><tbody>' +
+        (many ? '<th scope="col">Session</th>' : '') + (hasGroups() ? '<th scope="col">Breakout group</th>' : '') + '<th scope="col">Status</th><th scope="col">Checked in</th></tr></thead><tbody>' +
         list.map(function (r) {
           return '<tr><th scope="row">' + esc(r.name) + (r.regNo ? '<span class="rp-reg">' + esc(r.regNo) + '</span>' : '') + '</th>' +
             '<td>' + esc(r.department || '–') + '</td>' + (many ? '<td>' + esc(sessionLabel(r)) + '</td>' : '') +
+            (hasGroups() ? '<td>' + esc(groupCell(r) || '–') + '</td>' : '') +
             '<td>' + ATT.pill(r.status) + (r.expected ? '' : ' <span class="rp-walkin">Not invited</span>') + '</td>' +
             '<td>' + (r.checkInAt ? esc(EV.time(r.checkInAt)) + (r.checkOutAt ? '–' + esc(EV.time(r.checkOutAt)) : '') : '–') + '</td></tr>';
         }).join('') + '</tbody></table></div>'
@@ -199,9 +229,10 @@
   function openReport(id) {
     current = events.filter(function (e) { return e.id === id; })[0];
     if (!current) return;
-    session = ''; filter = '';
+    session = ''; filter = ''; bkData = null; bgroup = ''; $('rp-group-field').hidden = true;
     $('rp-pick').hidden = true; $('rp-report').hidden = false;
     $('rp-title').textContent = current.title;
+    $('rp-volunteers').href = 'volunteer.html?report=' + encodeURIComponent(current.id);   // Step 4.3
     $('rp-sub').textContent = whenText(current) + (current.group ? ' · ' + current.group : '');
     $('rp-summary').innerHTML = '<p class="hint">Loading…</p>'; $('rp-people').innerHTML = '';
     $('rp-title').focus();
@@ -213,6 +244,7 @@
       session = ss.length > 1 ? '' : (ss[0] ? ss[0].sessionId : '');
       $('rp-session').closest('.field').hidden = ss.length < 2;
       render();
+      loadGroups(id);
     }, function (e) { $('rp-summary').innerHTML = '<div class="empty-state"><p>' + esc(problem(e)) + '</p></div>'; });
   }
 
@@ -224,11 +256,12 @@
     return '"' + s.replace(/"/g, '""') + '"';
   }
   function csvText(list) {
-    var lines = [(CFG.csvColumns || []).map(cell).join(',')];
+    var withGroups = hasGroups();   // Step 4.4: a breakout group column when the sessions in view have groups
+    var lines = [(CFG.csvColumns || []).concat(withGroups ? [(window.APP.breakouts || {}).csvColumn || 'Breakout group'] : []).map(cell).join(',')];
     list.forEach(function (r) {
       lines.push([r.name, r.regNo, r.department, r.sessionTitle || EV.day(r.startsAt), EV.day(r.startsAt) + ' ' + EV.time(r.startsAt),
         ATT.info(r.status).label, r.checkInAt ? EV.time(r.checkInAt) : '', r.checkOutAt ? EV.time(r.checkOutAt) : '', r.expected ? 'Yes' : 'No']
-        .map(cell).join(','));
+        .concat(withGroups ? [groupCell(r)] : []).map(cell).join(','));
     });
     return '\ufeff' + lines.join('\r\n') + '\r\n';
   }
@@ -257,7 +290,8 @@
     window.RPRINT.print({
       report: 'attendance_event', title: 'Attendance: ' + current.title, rows: list.length,
       filters: [['When', whenText(current)], ['Session', one ? sessionLabel(one) : (ss.length > 1 ? 'All sessions (' + ss.length + ')' : 'The only session')],
-        ['List', filterName() + ' (' + plural(list.length, 'row', 'rows') + ')']].concat(current.group ? [['Group', current.group]] : []),
+        ['List', filterName() + ' (' + plural(list.length, 'row', 'rows') + ')']].concat(current.group ? [['Group', current.group]] : [])
+        .concat(bgroup ? [['Breakout group', $('rp-group').selectedOptions[0].textContent]] : []),
       log: { event: current.id, session: session || null, view: filter || 'everyone' }
     }).catch(function (e) { UI.toast('Couldn’t print: ' + problem(e)); });
   }
@@ -275,7 +309,8 @@
     $('rp-report').hidden = true; $('rp-pick').hidden = false;
     var b = $('rp-list').querySelector('[data-act="open|' + id + '"]'); if (b) b.focus();
   });
-  $('rp-session').addEventListener('change', function () { session = this.value; filter = ''; render(); });
+  $('rp-session').addEventListener('change', function () { session = this.value; filter = ''; bgroup = ''; updateGroupField(); render(); });
+  $('rp-group').addEventListener('change', function () { bgroup = this.value; filter = ''; render(); });
   $('rp-summary').addEventListener('click', function (e) {
     var t = e.target.closest('[data-filter]'); if (!t) return;
     var k = t.getAttribute('data-filter');

@@ -106,6 +106,12 @@ window.APP = {
     { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'workspace', roles: 'all', href: 'id.html' },
     { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'workspace', roles: 'all', href: 'meetings.html' },
     { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'workspace', roles: 'all', href: 'schedule.html' },
+    // Volunteer (Step 4.1): open volunteer slots on events, and the events whose volunteers this person manages
+    { key: 'volunteer',     label: 'Volunteer',        icon: 'heart',          group: 'workspace', roles: 'all', href: 'volunteer.html' },
+    // Payments (Step 4.6): a worker's own fees and receipts, and the events whose payments this person records
+    { key: 'payments',      label: 'Payments',         icon: 'wallet',         group: 'workspace', roles: 'all', href: 'payments.html' },
+    // Merchandise (Step 4.7): order church and event merchandise, and the shops this person runs
+    { key: 'merchandise',   label: 'Merchandise',      icon: 'shirt',          group: 'workspace', roles: 'all', href: 'merchandise.html' },
     { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
     { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', href: 'announcements.html' },
     { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', href: 'birthdays.html' },
@@ -210,6 +216,28 @@ window.APP = {
     // group, with the same reach words. The database applies the same rule
     // (permission duties.manage).
     manageDuties:            { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    // Volunteer slots on events (Step 4.1): the same reach as managing events.
+    // The worker named as an event's organiser also manages its volunteers.
+    // The database applies the same rule (permission volunteers.manage).
+    manageVolunteers:        { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    // Breakout groups on events (Step 4.4): the same reach as managing events,
+    // plus the event's organiser. The database applies the same rule
+    // (permission breakouts.manage).
+    manageBreakouts:         { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    // Meal options and the catering list (Step 4.5): the same reach as
+    // managing events, plus the event's organiser. The database applies the
+    // same rule (permission meals.manage).
+    manageMeals:             { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    // Payments (Step 4.6): who records payments for every event (the event's
+    // organiser also records for their own event), and who sees every
+    // event's payments. The database applies the same rules (permissions
+    // payments.record and payments.view_all).
+    recordPayments:          { directorate: 'all' },
+    viewAllPayments:         { directorate: 'all' },
+    // Merchandise (Step 4.7): who runs the church shop and every event's shop.
+    // An event's organiser also runs their own event's shop. The database
+    // applies the same rule (permission merchandise.manage).
+    manageMerchandise:       { directorate: 'all' },
     // Department resources and SOPs (Step 3.6): who writes and archives them,
     // and who also reads the items marked "leaders only" ('team' = a team in
     // that department). Members read the rest. The database applies the same
@@ -223,7 +251,13 @@ window.APP = {
     // Reports across events (Step 3.8): 'all' = every worker, 'dept' = members
     // of their department. The database applies the same rule (reports.view_all
     // and attendance.view_reports).
-    reportAcrossEvents:      { directorate: 'all', attendance_officer: 'all', dept_head: 'dept' }
+    reportAcrossEvents:      { directorate: 'all', attendance_officer: 'all', dept_head: 'dept' },
+    // Who may view any event's attendance figures (permission
+    // attendance.view_reports), read-only: an event's Volunteers report
+    // (Step 4.3) and its breakout group lists (Step 4.4). The event's managers
+    // and the people who record its attendance see them too; for outside
+    // volunteers, only they see names and mark people present.
+    viewAttendanceReports:   { directorate: 'all', dept_head: 'all' }
   },
 
   // A worker's status once approved. The keys are used in the data; change only the words.
@@ -355,7 +389,8 @@ window.APP = {
       birthday:        { label: 'Birthday',  icon: 'cake',           choice: 'Birthday greetings, and birthdays in my department' },
       birthday_notice: { label: 'Birthday',  icon: 'cake' },
       action_item:  { label: 'Action item',  icon: 'check-square',   choice: 'When I’m given an action item from a meeting' },
-      duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' }
+      duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' },
+      volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organise' }
     }
   },
 
@@ -381,6 +416,75 @@ window.APP = {
     swaps: true,
     maxPeople: 20,      // the most people one position can need (the database allows up to 50)
     pastShown: 10       // past duties listed on My Schedule
+  },
+
+  // Volunteer opportunities (Step 4.1). Only the words: the keys are stored in
+  // the database. Who lists slots and decides: APP.permissions.manageVolunteers
+  // and the event's organiser. "withdraw" and "homeCard" are the demo's values
+  // for the two Settings switches; in the live app they come from the
+  // volunteer_withdraw and volunteers_home settings.
+  volunteers: {
+    statuses: { applied: 'Waiting for a decision', accepted: 'Accepted', declined: 'Not accepted', withdrawn: 'Withdrawn' },
+    slots:    { open: 'Taking volunteers', closed: 'Closed' },
+    withdraw: true,
+    homeCard: true,
+    homeItems: 3,       // slots shown on the Home card
+    maxPeople: 50,      // the most people one slot can need here (the database allows up to 200)
+    pastShown: 10,      // past volunteering listed on the Volunteer page
+    // Step 4.2: helpers from outside the church. Their name and contact are
+    // deleted this many days after the event. The live app uses the
+    // external_volunteer_days setting (Settings page); this is the demo value.
+    externalDays: 30,
+    contactKinds: { phone: "Phone", email: "Email" },
+    // Step 4.3: the Volunteers report and its CSV file. Hours served are the
+    // slot's planned length for each person present.
+    presentEarlyHours: 2,   // outside helpers can be marked present from this long before the slot (the database uses 2)
+    csvColumns: ['Slot', 'Session', 'Slot start', 'Slot end', 'Name', 'Kind', 'Attendance', 'Present', 'Hours served']
+  },
+
+  // Breakout groups (Step 4.4): groups within a session that run at the same
+  // time. Only the words and limits; the database checks the same limits.
+  breakouts: {
+    how: { chosen: 'Chose this group', assigned: 'Put here by the organiser' },
+    modes: { choose: 'Workers choose their group', assign: 'The organiser assigns people' },
+    maxPlaces: 1000,
+    csvColumn: 'Breakout group'
+  },
+
+  // Meal selection (Step 4.5): a fixed list of options per session, chosen
+  // until a closing time. No free-text dietary note is collected. Only the
+  // words; suggestions are offered when a session has no options yet.
+  meals: {
+    suggestions: ['Jollof rice and chicken', 'Vegetarian option', 'No meal'],
+    noMealHint: 'Mark one option as the “no meal” choice, so the catering list can say how many meals to prepare.'
+  },
+
+  // Payments (Step 4.6): recorded, never taken. No card or bank account
+  // details are handled. currency is the demo value; the live app reads the
+  // church's currency setting (Settings page).
+  // Merchandise (Step 4.7): workers only, collected in person; no delivery
+  // address is collected. Paying uses the payment record (APP.payments).
+  merch: {
+    churchShop: 'Church merchandise',
+    orderPrefix: 'O-',
+    maxQuantity: 10,
+    // The reasons the people who run a shop give for cancelling an order
+    // (the database accepts exactly these)
+    cancelReasons: ['Asked by the worker', 'Not collected', 'Out of stock', 'Entered by mistake'],
+    stockHint: 'Each size and the number in stock, separated by commas, for example: S 10, M 15, L 15, XL 8. For an item with no sizes, just the number, for example 40.',
+    csvColumns: ['Order', 'Name', 'Department', 'Items', 'Total', 'Paid', 'Status', 'Receipt']
+  },
+
+  payments: {
+    currency: 'NGN',
+    methods: { cash: 'Cash', transfer: 'Bank transfer' },
+    kinds: { payment: 'Payment', refund: 'Refund', reversal: 'Reversal' },
+    // The reasons a recorder can give for reversing an entry (the database
+    // accepts exactly these)
+    reasons: ['Entered by mistake', 'Wrong person', 'Wrong amount', 'Wrong method or reference', 'Duplicate entry'],
+    maxConcessions: 10,
+    receiptPrefix: 'R-',
+    csvColumns: ['Name', 'Department', 'Concession', 'Due', 'Paid', 'Outstanding', 'Status']
   },
 
   // Department resources and SOPs (Step 3.6). Only the words: the keys are
