@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agenda and minutes · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Agenda and minutes (Step 3.4): one meeting's agenda, minutes and action
+     items, opened as meeting-notes.html?e=<event id> from Meetings, Events,
+     Home or a notification. Organisers and the minute-taker write; invited
+     people read. Script: assets/js/pages/meeting-notes.js. -->
+<body data-page="meetings">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <a class="back-link" href="meetings.html" id="mn-back"><span data-icon="arrow-left"></span> <span id="mn-back-text">Meetings</span></a>
+        <div class="page-head">
+          <p class="eyebrow">Agenda and minutes</p>
+          <h1 class="page-title" id="mn-title">Meeting notes</h1>
+          <p class="lead" id="mn-when"></p>
+        </div>
+
+        <div class="note" id="mn-problem" role="alert" hidden></div>
+
+        <div id="mn-content" hidden>
+          <section class="card page-section" aria-labelledby="mn-agenda-title">
+            <div class="card-head">
+              <h2 class="card-title" id="mn-agenda-title">Agenda</h2>
+              <button class="btn btn-outline btn-sm" type="button" id="mn-edit-agenda" hidden>Edit agenda</button>
+            </div>
+            <div class="mn-text" id="mn-agenda"></div>
+          </section>
+
+          <section class="card page-section" aria-labelledby="mn-minutes-title">
+            <div class="card-head">
+              <h2 class="card-title" id="mn-minutes-title">Minutes</h2>
+              <span id="mn-minutes-status"></span>
+            </div>
+            <p class="hint" id="mn-taker"></p>
+            <div class="mn-text" id="mn-minutes"></div>
+            <div class="row-actions" id="mn-minutes-actions" hidden>
+              <button class="btn btn-outline btn-sm" type="button" id="mn-edit-minutes">Write minutes</button>
+              <button class="btn btn-outline btn-sm" type="button" id="mn-choose-taker" hidden>Choose minute-taker</button>
+            </div>
+          </section>
+
+          <section class="card page-section" aria-labelledby="mn-actions-title" id="actions" tabindex="-1">
+            <div class="card-head">
+              <h2 class="card-title" id="mn-actions-title">Action items</h2>
+              <button class="btn btn-primary btn-sm" type="button" id="mn-add-action" hidden>Add action item</button>
+            </div>
+            <p class="hint" id="mn-actions-count" aria-live="polite"></p>
+            <ul class="mn-actions" id="mn-actions" role="list"></ul>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/meeting-notes.js
+                     assets/js/pages/meeting-notes.js"></script>
+</body>
+</html>

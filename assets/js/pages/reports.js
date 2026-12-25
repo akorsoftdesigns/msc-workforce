@@ -17,7 +17,7 @@
 (function () {
   'use strict';
   var APP = window.APP, DEMO = window.DEMO, EV = window.EV, WF = window.WF, ATT = window.ATT, M = window.MSCW;
-  if (!APP || !EV || !WF || !ATT || !M) return;
+  if (!APP || !EV || !WF || !ATT || !M || M.denied) return;   // no access: app.js shows the message
   var esc = window.MSC.esc, icon = window.icon, Save = window.MSCSave, UI = window.MSCAdmin;
   var CFG = APP.reports || {}, A = APP.attendance || {};
   var ATTENDED = A.attended || ['present', 'late', 'left_early'];
@@ -182,6 +182,7 @@
     $('rp-people-title').textContent = filterName() + ' · ' + plural(list.length, byPerson ? 'person' : 'entry', byPerson ? 'people' : 'entries');
     $('rp-show-all').hidden = !filter;
     $('rp-csv').disabled = !list.length;
+    $('rp-print').disabled = !list.length;
     $('rp-people').innerHTML = list.length
       ? '<div class="table-wrap"><table class="rp-table"><caption class="sr-only">' + esc(filterName()) + '</caption><thead><tr><th scope="col">Name</th><th scope="col">Department</th>' +
         (many ? '<th scope="col">Session</th>' : '') + '<th scope="col">Status</th><th scope="col">Checked in</th></tr></thead><tbody>' +
@@ -248,6 +249,19 @@
     }, function (e) { UI.toast('Couldn’t download: ' + problem(e)); });
   }
 
+  /* ---- Print (Step 3.8): logged first, then the branded print layout ------------------ */
+  function printReport() {
+    var list = filtered();
+    if (!list.length || !window.RPRINT) return;
+    var ss = sessionsOf(), one = session && ss.filter(function (r) { return r.sessionId === session; })[0];
+    window.RPRINT.print({
+      report: 'attendance_event', title: 'Attendance: ' + current.title, rows: list.length,
+      filters: [['When', whenText(current)], ['Session', one ? sessionLabel(one) : (ss.length > 1 ? 'All sessions (' + ss.length + ')' : 'The only session')],
+        ['List', filterName() + ' (' + plural(list.length, 'row', 'rows') + ')']].concat(current.group ? [['Group', current.group]] : []),
+      log: { event: current.id, session: session || null, view: filter || 'everyone' }
+    }).catch(function (e) { UI.toast('Couldn’t print: ' + problem(e)); });
+  }
+
   /* ---- Wiring ---------------------------------------------------------------------------- */
   var today = EV.fromISO(new Date().toISOString()).date;
   $('rp-to').value = today;
@@ -271,6 +285,7 @@
   });
   $('rp-show-all').addEventListener('click', function () { filter = ''; render(); $('rp-people-title').focus(); });
   $('rp-csv').addEventListener('click', download);
+  $('rp-print').addEventListener('click', printReport);
   $('rp-people-title').setAttribute('tabindex', '-1');
   showEvents();
 })();

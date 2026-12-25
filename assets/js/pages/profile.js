@@ -35,11 +35,38 @@
   });
 
   // Privacy choices: words and an icon, so the meaning never relies on colour
-  var consents = w.consents || {};
-  document.querySelectorAll('[data-consent]').forEach(function (el) {
-    var yes = !!consents[el.getAttribute('data-consent')];
-    el.innerHTML = '<span class="consent-value' + (yes ? ' is-yes' : '') + '">' +
-      window.icon(yes ? 'check' : 'x') + (yes ? 'Yes' : 'No') + '</span>';
+  var consents = w.consents || (w.consents = {});
+  function showConsents() {
+    document.querySelectorAll('[data-consent]').forEach(function (el) {
+      var key = el.getAttribute('data-consent'), yes = !!consents[key];
+      el.innerHTML = '<span class="consent-value' + (yes ? ' is-yes' : '') + '">' +
+        window.icon(yes ? 'check' : 'x') + (yes ? 'Yes' : 'No') + '</span>' +
+        // "Celebrate my birthday" (Step 3.3): the worker can change it any time
+        (key === 'birthday' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="birthday-change" data-birthday-change>' +
+          (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Celebrate my birthday</span></button>' : '');
+    });
+  }
+  showConsents();
+
+  // Saved by set_birthday_publicity, which only changes the signed-in worker's
+  // own choice and keeps a record of each change.
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-birthday-change]')) return;
+    var Save = window.MSCSave, UI = window.MSCAdmin, give = !consents.birthday;
+    UI.confirm({
+      title: give ? 'Celebrate my birthday' : 'Stop celebrating my birthday',
+      message: give
+        ? 'Your name, department and birthday (day and month only, never the year) will show to other workers on the Birthdays page, and your department will be told on the day.'
+        : 'You’ll be taken off the Birthdays page, and your department won’t be told on the day. You can turn this back on at any time.',
+      confirmLabel: give ? 'Turn on' : 'Turn off',
+      onConfirm: function () {
+        return Save.save(function (db) { return db.rpc('set_birthday_publicity', { p_given: give }); }, function () {
+          consents.birthday = give;
+          showConsents();
+          UI.toast((give ? 'Birthday celebrations turned on' : 'Birthday celebrations turned off') + Save.note + '.');
+        });
+      }
+    });
   });
 
   // Notification choices (Step 2.8): one tick box per kind, from
@@ -48,14 +75,14 @@
   var kinds = (window.APP.notifications || {}).kinds || {}, notify = w.notify || {};
   var listEl = document.getElementById('notify-list'), form = document.getElementById('notify-form');
   if (listEl && form) {
-    listEl.innerHTML = Object.keys(kinds).map(function (k) {
+    listEl.innerHTML = Object.keys(kinds).filter(function (k) { return kinds[k].choice; }).map(function (k) {
       return '<label class="check"><input type="checkbox" name="' + k + '"' + (notify[k] !== false ? ' checked' : '') + '>' +
         '<span><span class="check-title">' + window.MSC.esc(kinds[k].choice) + '</span></span></label>';
     }).join('');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var choices = {}, Save = window.MSCSave, UI = window.MSCAdmin, db = Save && Save.client();
-      Object.keys(kinds).forEach(function (k) { choices[k] = form.elements[k].checked; });
+      Object.keys(kinds).forEach(function (k) { if (form.elements[k]) choices[k] = form.elements[k].checked; });
       var done = function () { w.notify = choices; UI.toast('Notification choices saved' + Save.note + '.'); };
       if (!db) { done(); return; }
       db.rpc('set_notification_choices', { p: choices }).then(function (r) {
@@ -68,7 +95,7 @@
   }
 
   // Coming from "My Departments" or Notifications: move focus to that section
-  if (location.hash === '#service' || location.hash === '#notify') {
+  if (location.hash === '#service' || location.hash === '#notify' || location.hash === '#privacy') {
     var section = document.getElementById(location.hash.slice(1));
     if (section) section.focus();
   }

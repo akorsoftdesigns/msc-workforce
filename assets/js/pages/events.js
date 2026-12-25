@@ -4,8 +4,7 @@
    and cancel them, choose who is invited (2.2) and make an event repeat (2.3:
    one event per date; change or cancel one date, or it and those after it),
    and set registration and see who has replied (2.4), and the check-in settings (2.5). Each event has one or
-   more sessions. The Directorate also
-   keeps the list of event categories.
+   more sessions. Event categories are kept on the Settings page (Step 3.1).
    Who may manage which events: APP.permissions.manageEvents (the database
    applies the same rule in save_event / cancel_event).
    Demo: changes stay in memory until the page is reloaded.
@@ -66,6 +65,9 @@
         (st === 'draft' ? 'Edit or publish' : 'Edit') + '<span class="sr-only"> ' + esc(e.title) + '</span></button>' +
       (st === 'draft' ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="replies|' + esc(e.id) + '">' + icon('users') +
         'Replies<span class="sr-only"> to ' + esc(e.title) + '</span></button>') +
+      // Step 3.4: agenda, minutes and action items
+      '<a class="btn btn-outline btn-sm" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' + icon('clipboard') +
+        'Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
       (st === 'completed' ? '' : '<button class="btn-link" type="button" data-act="cancel|' + esc(e.id) + '">Cancel event' +
         '<span class="sr-only"> ' + esc(e.title) + '</span></button>') + '</div>';
     return '<li class="unit-row event-row' + (st === 'cancelled' ? ' is-inactive' : '') + '"><div class="unit-row-main">' +
@@ -251,95 +253,10 @@
      The choices follow the database's rule (private.set_event_audience):
      the Directorate may invite anyone; anyone else only within the event's
      own department or team. Parts already chosen by someone with wider reach
-     are listed under "Also invited" and can be kept or removed. */
-  function partKey(p) { return p.kind + '|' + (p.refId || ''); }
-  function parseGroup(g) {
-    if (g.indexOf('t:') === 0) { var t = EV.team(g.slice(2)); return { dept: t ? t.department.id : '', team: g.slice(2) }; }
-    if (g.indexOf('d:') === 0) return { dept: g.slice(2), team: '' };
-    return { dept: '', team: '' };
-  }
-  function byName(a, b) { return WF.displayName(a).localeCompare(WF.displayName(b)); }
-  function active(x) { return x.active !== false; }
-
-  /** [{ title, parts: [{ kind, refId, label }], people: bool }] for this group */
-  function audienceSections(g) {
-    var grp = parseGroup(g), out = [];
-    var part = function (kind, refId, label) { return { kind: kind, refId: refId || '', label: label || EV.partLabel({ kind: kind, refId: refId || '' }) }; };
-    if (EV.scope(role) === 'all') {
-      out.push({ title: 'Everyone', parts: [part('all', '', 'Every worker')] });
-      out.push({ title: 'Departments', parts: DEMO.departments.filter(active).map(function (d) { return part('department', d.id, d.name); }) });
-      var teams = [];
-      DEMO.departments.filter(active).forEach(function (d) {
-        (d.teams || []).filter(active).forEach(function (t) { teams.push(part('team', t.id)); });
-      });
-      out.push({ title: 'Teams', parts: teams });
-      out.push({ title: 'Ministries', parts: (DEMO.ministries || []).filter(active).map(function (m) { return part('ministry', m.id, m.name); }) });
-      out.push({ title: 'Department leaders', parts: [part('leaders', '')].concat(DEMO.departments.filter(active).map(function (d) { return part('leaders', d.id); })) });
-      out.push({ title: 'People', people: true, parts: WF.officialWorkers().slice().sort(byName).map(function (w) { return part('worker', w.id, WF.displayName(w)); }) });
-    } else if (grp.team) {
-      var t = EV.team(grp.team);
-      out.push({ title: 'Team', parts: [part('team', grp.team, t ? 'The whole ' + t.team.name : 'The whole team')] });
-      out.push({ title: 'People in the team', people: true, parts: WF.officialWorkers().filter(function (w) {
-        return t && w.team === t.team.name && [w.departmentId].concat(w.secondaryDepartments || []).indexOf(t.department.id) >= 0;
-      }).sort(byName).map(function (w) { return part('worker', w.id, WF.displayName(w)); }) });
-    } else if (grp.dept) {
-      var d = WF.department(grp.dept);
-      out.push({ title: 'Department', parts: [part('department', grp.dept, d ? 'The whole of ' + d.name : 'The whole department'),
-        part('leaders', grp.dept, d ? 'The leaders of ' + d.name : 'The department’s leaders')] });
-      out.push({ title: 'Teams', parts: (d && d.teams || []).filter(active).map(function (x) { return part('team', x.id, x.name); }) });
-      out.push({ title: 'People in the department', people: true, parts: WF.officialWorkers().filter(function (w) {
-        return [w.departmentId].concat(w.secondaryDepartments || []).indexOf(grp.dept) >= 0;
-      }).sort(byName).map(function (w) { return part('worker', w.id, WF.displayName(w)); }) });
-    }
-    return out.filter(function (s) { return s.parts.length; });
-  }
-
-  function checkHTML(p, checked, idx) {
-    return '<li><label class="check"><input type="checkbox" name="aud" id="aud-' + idx + '" value="' + esc(partKey(p)) + '"' + (checked ? ' checked' : '') + '>' +
-      '<span><span class="check-title">' + esc(p.label) + '</span></span></label></li>';
-  }
-  /** The whole "Who is invited" box; chosen = [{ kind, refId }] */
-  function audienceHTML(g, chosen) {
-    var keys = chosen.map(partKey), offered = {}, idx = 0;
-    var html = audienceSections(g).map(function (s) {
-      var picked = s.parts.filter(function (p) { offered[partKey(p)] = true; return keys.indexOf(partKey(p)) >= 0; }).length;
-      var items = s.parts.map(function (p) { return checkHTML(p, keys.indexOf(partKey(p)) >= 0, idx++); }).join('');
-      var body = (s.people
-        ? '<div class="field aud-find"><label class="label" for="aud-find-' + idx + '">Find a person</label>' +
-          '<input class="input" type="search" id="aud-find-' + idx + '" data-aud-find autocomplete="off"></div>' : '') +
-        '<ul class="check-list aud-list' + (s.parts.length > 6 ? ' is-long' : '') + '" role="list">' + items + '</ul>';
-      // Short sections stay open; long ones open when something in them is chosen
-      return s.parts.length <= 2
-        ? '<fieldset class="aud-section"><legend class="aud-title">' + esc(s.title) + '</legend>' + body + '</fieldset>'
-        : '<details class="aud-section"' + (picked ? ' open' : '') + '><summary class="aud-title">' + esc(s.title) +
-          ' <span class="aud-count" data-aud-count>' + (picked ? '(' + picked + ' chosen)' : '') + '</span></summary>' + body + '</details>';
-    }).join('');
-    var extra = chosen.filter(function (p) { return !offered[partKey(p)]; });
-    if (extra.length) {
-      html += '<fieldset class="aud-section"><legend class="aud-title">Also invited</legend>' +
-        '<p class="hint">Chosen by someone else. You can keep or remove these, but not add more like them.</p>' +
-        '<ul class="check-list" role="list">' + extra.map(function (p) {
-          return checkHTML({ kind: p.kind, refId: p.refId, label: EV.partLabel(p) }, true, idx++);
-        }).join('') + '</ul></fieldset>';
-    }
-    return html;
-  }
-  function readAudience(form) {
-    return Array.prototype.map.call(form.querySelectorAll('input[name="aud"]:checked'), function (x) {
-      var p = x.value.split('|'); return { kind: p[0], refId: p[1] || '' };
-    });
-  }
-  /** Keep the summary, the counts and "Every worker" in step with the ticks. */
-  function syncAudience(form) {
-    var box = form.querySelector('.aud-box'), chosen = readAudience(form);
-    var everyone = chosen.some(function (p) { return p.kind === 'all'; });
-    box.querySelectorAll('input[name="aud"]').forEach(function (x) { if (x.value !== 'all|') x.disabled = everyone; });
-    box.querySelectorAll('details.aud-section').forEach(function (d) {
-      var n = d.querySelectorAll('input[name="aud"]:checked').length;
-      d.querySelector('[data-aud-count]').textContent = n ? '(' + n + ' chosen)' : '';
-    });
-    form.querySelector('[data-aud-summary]').textContent = 'Invited: ' + (everyone ? 'every worker' : EV.audienceText(chosen));
-  }
+     are listed under "Also chosen" and can be kept or removed. */
+  // The picker itself is shared with Announcements: EV.audienceField / wireAudience (events.js)
+  var PICK = { role: role, perm: 'manageEvents', prefix: 'Invited: ' };
+  var parseGroup = EV.parseGroup, readAudience = EV.readAudience;
 
   /* ---- Repeats (Step 2.3) ------------------------------------------------------
      Only when creating an event. Each date becomes its own event (the database
@@ -543,7 +460,7 @@
         hint: 'Decides who can manage it.' },
       { name: 'audience', label: 'Who is invited', type: 'custom', required: true,
         hint: 'Only the people invited see the event, its place and its online link. Drafts stay hidden until published.',
-        html: '<p class="aud-summary" data-aud-summary aria-live="polite"></p><div class="aud-box">' + audienceHTML(startGroup, startAudience) + '</div>' },
+        html: EV.audienceField(startGroup, startAudience, PICK) },
       { name: 'format', label: 'Format', type: 'select', required: true, value: e ? e.format : 'in_person',
         options: ['in_person', 'virtual', 'hybrid'].map(function (k) { return { value: k, label: FORMATS[k] || k }; }) },
       { name: 'location', label: 'Where', required: true, maxlength: 200, value: e ? e.location : '', hint: 'For example: Main Auditorium' },
@@ -631,28 +548,7 @@
         regOn.addEventListener('change', function () { form.querySelector('[data-reg-fields]').hidden = !regOn.checked; });
 
         // Who is invited
-        var audBox = form.querySelector('.aud-box'), group = form.elements.group, touched = false;
-        audBox.addEventListener('change', function (ev) {
-          if (ev.target.name === 'aud') { touched = true; syncAudience(form); }
-        });
-        audBox.addEventListener('input', function (ev) {
-          if (!ev.target.hasAttribute('data-aud-find')) return;
-          var q = ev.target.value.trim().toLowerCase();
-          ev.target.closest('.aud-section').querySelectorAll('.aud-list li').forEach(function (li) {
-            li.hidden = !!q && li.textContent.toLowerCase().indexOf(q) < 0;
-          });
-        });
-        // A different group: offer its choices, keeping the ticks that still apply
-        group.addEventListener('change', function () {
-          var g = parseGroup(group.value), keep = readAudience(form);
-          audBox.innerHTML = audienceHTML(group.value, []);
-          var offered = Array.prototype.map.call(audBox.querySelectorAll('input[name="aud"]'), function (x) { return x.value; });
-          keep = touched ? keep.filter(function (p) { return offered.indexOf(partKey(p)) >= 0; }) : [];
-          if (!keep.length) keep = EV.defaultAudience(g.dept, g.team);
-          audBox.innerHTML = audienceHTML(group.value, keep);
-          syncAudience(form);
-        });
-        syncAudience(form);
+        EV.wireAudience(form, PICK);
       },
       collect: function (form) {
         return { sessions: readSessions(form), audience: readAudience(form), rule: isNew ? readRule(form) : null, applyTo: readScope(form), reg: readRegistration(form), chk: readCheckin(form) };
@@ -850,71 +746,8 @@
     });
   }
 
-  /* ---- Categories (Directorate) ---------------------------------------------- */
-  var catList = document.getElementById('category-list');
-  function renderCategories() {
-    var section = document.getElementById('category-section');
-    section.hidden = !canCategories;
-    if (!canCategories) return;
-    catList.innerHTML = DEMO.eventCategories.map(function (c) {
-      var used = DEMO.events.filter(function (e) { return e.categoryId === c.id; }).length;
-      return '<li class="unit-row' + (c.active ? '' : ' is-inactive') + '"><div class="unit-row-main">' +
-        '<span class="unit-row-name">' + esc(c.name) + '</span>' +
-        (c.active ? '' : ' <span class="pill status-pill status-suspended">Not in use</span>') +
-        '<span class="unit-row-meta">' + used + ' event' + (used === 1 ? '' : 's') + '</span></div>' +
-        '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-edit="' + esc(c.id) + '">' + icon('pencil') +
-          'Rename<span class="sr-only"> ' + esc(c.name) + '</span></button>' +
-        '<button class="btn-link" type="button" data-toggle="' + esc(c.id) + '">' + (c.active ? 'Deactivate' : 'Reactivate') +
-          '<span class="sr-only"> ' + esc(c.name) + '</span></button></div></li>';
-    }).join('');
-  }
-  function catById(id) { return DEMO.eventCategories.filter(function (c) { return c.id === id; })[0]; }
-
-  function editCategory(c) {
-    var isNew = !c;
-    UI.openForm({
-      title: isNew ? 'Add a category' : 'Rename ' + c.name,
-      submitLabel: isNew ? 'Add category' : 'Save changes',
-      fields: [{ name: 'name', label: 'Category name', required: true, maxlength: 60, value: c ? c.name : '' }],
-      validate: function (v) {
-        if (v.name.length < 2) return { name: 'Enter the category name.' };
-        if (DEMO.eventCategories.some(function (x) { return x !== c && x.name.toLowerCase() === v.name.toLowerCase(); })) {
-          return { name: 'There is already a category with this name.' };
-        }
-        return {};
-      },
-      onSave: function (v) {
-        return Save.save(function (db) {
-          return isNew
-            ? db.from('event_categories').insert({ name: v.name }).select('id').single()
-            : db.from('event_categories').update({ name: v.name }).eq('id', c.id).select('id');
-        }, function (data) {
-          if (isNew) DEMO.eventCategories.push({ id: data ? data.id : 'cat-' + Date.now(), name: v.name, active: true });
-          else c.name = v.name;
-          render();
-          UI.toast((isNew ? v.name + ' added' : 'Renamed to ' + v.name) + Save.note + '.');
-        });
-      }
-    });
-  }
-  function toggleCategory(c) {
-    UI.confirm({
-      title: (c.active ? 'Deactivate ' : 'Reactivate ') + c.name + '?',
-      message: c.active
-        ? 'Organisers won’t be able to choose it for new events. Events already using it keep it. You can reactivate it at any time.'
-        : 'Organisers will be able to choose it again.',
-      confirmLabel: c.active ? 'Deactivate' : 'Reactivate',
-      onConfirm: function () {
-        return Save.save(function (db) {
-          return db.from('event_categories').update({ active: !c.active }).eq('id', c.id).select('id');
-        }, function () {
-          c.active = !c.active;
-          render();
-          UI.toast(c.name + (c.active ? ' reactivated' : ' deactivated') + Save.note + '.');
-        });
-      }
-    });
-  }
+  /* ---- Categories: kept on the Settings page since Step 3.1 ----------------- */
+  function renderCategories() { document.getElementById('category-section').hidden = !canCategories; }
 
   /* ---- Wiring ------------------------------------------------------------------ */
   list.addEventListener('click', function (ev) {
@@ -932,14 +765,7 @@
     if (!e) return;
     if (parts[0] === 'edit') openEditor(e); else if (parts[0] === 'replies') openReplies(e); else cancelEvent(e);
   });
-  catList.addEventListener('click', function (ev) {
-    var b = ev.target.closest('[data-edit], [data-toggle]');
-    if (!b) return;
-    if (b.hasAttribute('data-edit')) editCategory(catById(b.getAttribute('data-edit')));
-    else toggleCategory(catById(b.getAttribute('data-toggle')));
-  });
   document.getElementById('add-event').addEventListener('click', function () { openEditor(null); });
-  document.getElementById('add-category').addEventListener('click', function () { editCategory(null); });
   showSel.addEventListener('change', render);
   catSel.addEventListener('change', render);
 

@@ -26,6 +26,9 @@
           <p class="lead">Here’s your MSC Workforce at a glance.</p>
         </div>
 
+        <!-- On the worker's own birthday (Step 3.3, home.js) -->
+        <div class="bd-greeting page-section" id="home-greeting" hidden></div>
+
         <!-- Worker summary -->
         <section class="id-banner" aria-labelledby="id-banner-name">
           <div class="id-banner-person">
@@ -70,10 +73,23 @@
 
           <section class="card" aria-labelledby="announcements-title">
             <h2 class="card-title" id="announcements-title">Recent announcements</h2>
-            <div class="empty-state">
-              <span data-icon="megaphone"></span>
-              <p>No announcements yet. Announcements arrive in Phase 3.</p>
-            </div>
+            <!-- The latest announcements for this worker, pinned first (home.js, Step 3.2) -->
+            <ul class="anns anns-compact" id="home-announcements" role="list"></ul>
+            <a class="card-link" href="announcements.html" data-module="announcements">See all announcements <span data-icon="arrow-right"></span></a>
+          </section>
+
+          <section class="card home-wide" aria-labelledby="home-actions-title">
+            <h2 class="card-title" id="home-actions-title">My action items</h2>
+            <!-- This worker's open action items from meetings, overdue first (home.js, Step 3.4) -->
+            <ul class="mn-actions mn-actions-compact" id="home-actions" role="list"></ul>
+            <a class="card-link" href="meetings.html" data-module="meetings">See my meetings <span data-icon="arrow-right"></span></a>
+          </section>
+
+          <section class="card home-wide" aria-labelledby="home-birthdays-title">
+            <h2 class="card-title" id="home-birthdays-title">Birthdays this week</h2>
+            <!-- Today and the next 7 days, workers who chose to share only (home.js, Step 3.3) -->
+            <ul class="bd-list bd-list-compact" id="home-birthdays" role="list"></ul>
+            <a class="card-link" href="birthdays.html" data-module="birthdays">See all birthdays <span data-icon="arrow-right"></span></a>
           </section>
         </div>
 
@@ -91,6 +107,8 @@
           data-then="assets/js/workforce.js
                      assets/js/app.js
                      assets/js/events.js
+                     assets/js/birthdays.js
+                     assets/js/meeting-notes.js
                      assets/js/pages/home.js"></script>
 </body>
 </html>

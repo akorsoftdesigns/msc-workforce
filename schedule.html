@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Schedule · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- My Schedule (Step 3.5): the signed-in worker's duties from published
+     rosters (confirm, ask to swap, cancel the request), past duties with
+     whether they checked in, and their action items from meetings.
+     schedule.html#d-<id> opens at one duty (from a notification).
+     Script: assets/js/pages/schedule.js. -->
+<body data-page="schedule">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">My Schedule</h1>
+          <p class="lead">Your duties at services and events, and the action items meetings have given you.</p>
+        </div>
+
+        <div class="note" id="sc-problem" role="alert" hidden></div>
+
+        <section class="card page-section" aria-labelledby="sc-next-title">
+          <div class="card-head">
+            <h2 class="card-title" id="sc-next-title">Coming up</h2>
+          </div>
+          <p class="hint" id="sc-swap-hint" hidden></p>
+          <ul class="unit-rows sc-duties" id="sc-next" role="list"></ul>
+        </section>
+
+        <section class="card page-section" aria-labelledby="sc-past-title">
+          <div class="card-head">
+            <h2 class="card-title" id="sc-past-title">Past duties</h2>
+          </div>
+          <ul class="unit-rows sc-duties" id="sc-past" role="list"></ul>
+        </section>
+
+        <section class="card page-section" aria-labelledby="sc-actions-title">
+          <div class="card-head">
+            <h2 class="card-title" id="sc-actions-title">My action items</h2>
+          </div>
+          <ul class="mn-actions mn-actions-compact" id="sc-actions" role="list"></ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/meeting-notes.js
+                     assets/js/duties.js
+                     assets/js/pages/schedule.js"></script>
+</body>
+</html>

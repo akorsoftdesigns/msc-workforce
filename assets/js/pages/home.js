@@ -1,7 +1,9 @@
 /* ==========================================================================
    MSC Workforce — Home page
    Fills in the greeting, status, quick-action tiles, "My service", the
-   profile checklist and the next meetings (Step 2.2, from events.js).
+   profile checklist, the next meetings (Step 2.2, from events.js) and the
+   latest announcements (Step 3.2), this week's birthdays (Step 3.3) and my
+   open action items (Step 3.4).
    Tiles and their order are set in APP.quickActions (config.js).
    ========================================================================== */
 (function () {
@@ -69,6 +71,46 @@
     meetings.innerHTML = next.length
       ? next.map(function (e) { return window.EV.meetingHTML(e, false); }).join('')
       : '<li class="empty-state">' + window.icon('calendar-check') + '<p>No upcoming meetings for you yet.</p></li>';
+  }
+
+  // "Recent announcements": the latest two showing for this worker, pinned
+  // first (Step 3.2). Connected: the database marked them (forMe).
+  var anns = document.getElementById('home-announcements');
+  if (anns && window.EV) {
+    var nowMs = Date.now(), connected = !!(window.MSCSave && window.MSCSave.client());
+    var latest = (window.DEMO.announcements || []).filter(function (a) {
+      if (a.withdrawnAt || new Date(a.startsAt).getTime() > nowMs || new Date(a.endsAt).getTime() <= nowMs) return false;
+      return connected ? !!a.forMe : window.EV.isInvited(a, w);
+    }).sort(function (a, b) { return (b.pinned - a.pinned) || (new Date(b.startsAt) - new Date(a.startsAt)); }).slice(0, 2);
+    anns.innerHTML = latest.length ? latest.map(function (a) {
+      return '<li class="ann"><div class="ann-head"><h3 class="ann-title"><a href="announcements.html#a-' + M.esc(a.id) + '">' + M.esc(a.title) + '</a></h3>' +
+        (a.pinned ? ' <span class="pill ann-pin">' + window.icon('pin') + ' Pinned</span>' : '') + '</div>' +
+        '<p class="ann-meta"><time datetime="' + M.esc(a.startsAt) + '">' + M.esc(window.EV.day(a.startsAt)) + '</time></p>' +
+        '<div class="ann-body"><p>' + M.esc(a.body) + '</p></div></li>';
+    }).join('') : '<li class="empty-state">' + window.icon('megaphone') + '<p>No announcements for you right now.</p></li>';
+  }
+
+  // Birthdays (Step 3.3): a greeting on my own day, and today and the next 7 days
+  if (window.BD) {
+    var greet = window.BD.greetingHTML(w.preferredName || w.firstName);
+    var greetEl2 = document.getElementById('home-greeting');
+    if (greetEl2 && greet) { greetEl2.innerHTML = greet; greetEl2.hidden = false; }
+    var bds = document.getElementById('home-birthdays');
+    if (bds) bds.innerHTML = window.BD.listHTML(window.BD.within(0, 7).slice(0, 6), 'No birthdays this week.');
+  }
+
+  // "My action items" (Step 3.4): open ones, overdue and soonest first
+  var acts = document.getElementById('home-actions');
+  if (acts && window.MN) {
+    var MN = window.MN, open = MN.mine().filter(function (a) { return a.status === 'open'; })
+      .sort(function (a, b) { return (b.overdue - a.overdue) || MN.order(a, b); })
+      .slice(0, (window.APP.meetingNotes || {}).homeItems || 5);
+    acts.innerHTML = open.length ? open.map(function (a) {
+      return '<li class="unit-row mn-action"><div class="unit-row-main">' +
+        '<a class="unit-row-name" href="meeting-notes.html?e=' + encodeURIComponent(a.eventId) + '#actions">' + M.esc(a.description) + '</a> ' +
+        MN.statusHTML(a) + '<span class="unit-row-meta">' + M.esc(a.eventTitle) + (a.dueOn ? ' · ' + M.esc(MN.dueText(a.dueOn)) : '') + '</span>' +
+        '</div></li>';
+    }).join('') : '<li class="empty-state">' + window.icon('check-square') + '<p>No open action items. Anything a meeting gives you appears here.</p></li>';
   }
 
   // Quick-action tiles

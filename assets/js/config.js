@@ -105,11 +105,12 @@ window.APP = {
     { key: 'home',          label: 'Home',             icon: 'home',           group: 'workspace', roles: 'all', href: 'index.html' },
     { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'workspace', roles: 'all', href: 'id.html' },
     { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'workspace', roles: 'all', href: 'meetings.html' },
-    { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'workspace', roles: 'all', phase: 3 },
+    { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'workspace', roles: 'all', href: 'schedule.html' },
     { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
-    { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', phase: 3 },
-    { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', phase: 3 },
+    { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', href: 'announcements.html' },
+    { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', href: 'birthdays.html' },
     { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'workspace', roles: 'all', href: 'notifications.html' },
+    { key: 'resources',     label: 'Resources and SOPs', icon: 'book',         group: 'workspace', roles: 'all', href: 'resources.html' },
     { key: 'my-attendance', label: 'My Attendance',    icon: 'check-circle',   group: 'workspace', roles: 'all', href: 'my-attendance.html' },
     { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'workspace', roles: 'all', href: 'profile.html' },
 
@@ -118,17 +119,19 @@ window.APP = {
     { key: 'departments', label: 'Departments',        icon: 'building',     group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'departments.html' },
     { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'ministries.html' },
     { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'teams.html' },
+    { key: 'duties',      label: 'Duty rosters',       icon: 'list-checks',  group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'duties.html' },
     { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'leadership', roles: ['team_leader', 'dept_head', 'directorate'], href: 'events.html' },
     // Attendance (Step 2.6): statuses per session; excuse, confirm or mark not applicable. The database decides which sessions and people each sees.
     { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'leadership', roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'attendance.html' },
     { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['attendance_officer', 'dept_head', 'directorate'], href: 'reports.html' },
+    { key: 'statistics',  label: 'Statistics',         icon: 'trending-up',  group: 'leadership', roles: ['dept_head', 'directorate'], href: 'statistics.html' },
 
     // Administration — Workers' Directorate and IT
     { key: 'datacall',       label: 'Data Call',      icon: 'send',     group: 'admin', roles: ['directorate'], href: 'datacall.html' },
     { key: 'registrations',  label: 'Registrations to review', icon: 'clipboard', group: 'admin', roles: ['directorate'], href: 'registrations.html' },
     { key: 'duplicates',     label: 'Duplicate Records', icon: 'copy',     group: 'admin', roles: ['directorate'], href: 'duplicates.html' },
     { key: 'administration', label: 'Admin dashboard', icon: 'bar-chart', group: 'admin', roles: ['directorate'], href: 'admin.html' },
-    { key: 'settings',       label: 'Settings',       icon: 'settings', group: 'admin', roles: ['directorate', 'it_admin'], phase: 1, step: '1.7' }
+    { key: 'settings',       label: 'Settings',       icon: 'settings', group: 'admin', roles: ['directorate', 'it_admin'], href: 'settings.html' }
   ],
 
   // Phone/tablet bottom bar: these four, then "More" for everything else.
@@ -192,7 +195,35 @@ window.APP = {
     // 'team' = their own team's events. The database applies the same rule.
     manageEvents:          { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
     // The list of event categories
-    manageEventCategories: ['directorate']
+    manageEventCategories: ['directorate'],
+    // Settings page (Step 3.1): church settings and profession categories, and
+    // the technical settings (time zone, country code). The database applies
+    // the same rule in update_setting.
+    manageSettings:          ['directorate'],
+    manageTechnicalSettings: ['directorate', 'it_admin'],
+    // Announcements (Step 3.2): 'all' = church-wide or any group; 'dept' = their
+    // own department and its teams; 'team' = their own team. Posters can also
+    // edit and withdraw their group's announcements. The database applies the
+    // same rule in save_announcement / withdraw_announcement.
+    postAnnouncements:       { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    // Duty rosters (Step 3.5): build rosters and approve swaps for their own
+    // group, with the same reach words. The database applies the same rule
+    // (permission duties.manage).
+    manageDuties:            { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    // Department resources and SOPs (Step 3.6): who writes and archives them,
+    // and who also reads the items marked "leaders only" ('team' = a team in
+    // that department). Members read the rest. The database applies the same
+    // rules (permissions resources.manage and resources.read_leaders).
+    manageResources:         { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept' },
+    readLeaderResources:     { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    // Department statistics (Step 3.7): 'all' = any department and the whole
+    // church, 'dept' = their own department. Keep the Statistics menu item's
+    // roles the same. The database applies the same rule (analytics.view).
+    viewStatistics:          { directorate: 'all', dept_head: 'dept' },
+    // Reports across events (Step 3.8): 'all' = every worker, 'dept' = members
+    // of their department. The database applies the same rule (reports.view_all
+    // and attendance.view_reports).
+    reportAcrossEvents:      { directorate: 'all', attendance_officer: 'all', dept_head: 'dept' }
   },
 
   // A worker's status once approved. The keys are used in the data; change only the words.
@@ -318,8 +349,71 @@ window.APP = {
       invitation:   { label: 'Invitation',   icon: 'calendar',       choice: 'When I’m invited to a meeting or event' },
       reschedule:   { label: 'New time',     icon: 'clock',          choice: 'When the time of an event I’m invited to changes' },
       cancellation: { label: 'Cancelled',    icon: 'x',              choice: 'When an event I’m invited to is cancelled' },
-      reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder the day before (24 hours ahead)' }
+      reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder before it starts' },
+      announcement: { label: 'Announcement', icon: 'megaphone',      choice: 'When there’s a new announcement for me' },
+      // One choice covers both birthday kinds (the notice has no choice of its own)
+      birthday:        { label: 'Birthday',  icon: 'cake',           choice: 'Birthday greetings, and birthdays in my department' },
+      birthday_notice: { label: 'Birthday',  icon: 'cake' },
+      action_item:  { label: 'Action item',  icon: 'check-square',   choice: 'When I’m given an action item from a meeting' },
+      duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' }
     }
+  },
+
+  // Agenda, minutes and action items (Step 3.4). Only the words: the keys are
+  // stored in the database. Who may write: whoever can manage the event
+  // (permissions.manageEvents) and the minute-taker they name.
+  meetingNotes: {
+    minutes: { draft: 'Draft', published: 'Published' },
+    actions: { open: 'Open', done: 'Done', dropped: 'Dropped', overdue: 'Overdue' },
+    homeItems: 5,         // open action items shown on Home
+    // Demo only: roles shown without a worker record, who get no meeting notes
+    // (the database refuses them because they have no worker record)
+    noWorkerRoles: ['it_admin']
+  },
+
+  // Duty schedules (Step 3.5). Only the words: the keys are stored in the
+  // database. Who builds rosters: APP.permissions.manageDuties. "swaps" is the
+  // demo's value for the Settings switch; in the live app it comes from the
+  // duty_swaps setting.
+  duties: {
+    rosters:  { draft: 'Draft', published: 'Published' },
+    statuses: { assigned: 'Not confirmed', confirmed: 'Confirmed', swap_requested: 'Swap requested', swapped: 'Swapped' },
+    swaps: true,
+    maxPeople: 20,      // the most people one position can need (the database allows up to 50)
+    pastShown: 10       // past duties listed on My Schedule
+  },
+
+  // Department resources and SOPs (Step 3.6). Only the words: the keys are
+  // stored in the database.
+  resources: {
+    kinds:     { guide: 'Written guide', link: 'Link' },
+    audiences: { all: 'Everyone in the department', leaders: 'Leaders only' },
+    changes:   { created: 'Created', edited: 'Edited', archived: 'Archived', restored: 'Brought back' }
+  },
+
+  // Department statistics (Step 3.7). How far back attendance is counted,
+  // how far ahead duty coverage looks, and the words for each status.
+  statistics: {
+    months: 6,                // attendance over time: this month and the 5 before (1 to 12)
+    monthChoices: [3, 6, 12], // the choices on the page
+    dutyDaysAhead: 28,        // duty coverage: rosters in the next 28 days (7 to 90)
+    noCategory: 'Not given'   // workers who left the profession category blank
+  },
+
+  // Birthdays (Step 3.3). The demo's values for the two Settings switches; in
+  // the live app they come from the settings birthday_greetings and
+  // birthday_department_notice.
+  birthdays: {
+    greetings: true,          // a greeting in the app on the worker's birthday
+    departmentNotice: true    // a notice to their department on the day
+  },
+
+  // Announcements (Step 3.2). How long a new announcement shows unless the
+  // poster picks another last day. In the live app this comes from the
+  // announcement_days setting (Settings page); this is the demo's value.
+  announcements: {
+    days: 30,
+    maxDays: 365            // the latest last day: a year ahead (the database checks it too)
   },
 
   // Attendance statuses (Step 2.6). The database works out each status; these
@@ -348,7 +442,15 @@ window.APP = {
   // same rules as My Attendance.
   reports: {
     daysBack: 90,         // the event list starts this many days ago (people can change it, up to a year)
-    csvColumns: ['Name', 'Registration no.', 'Department', 'Session', 'Session start', 'Status', 'Checked in', 'Checked out', 'Expected']
+    csvColumns: ['Name', 'Registration no.', 'Department', 'Session', 'Session start', 'Status', 'Checked in', 'Checked out', 'Expected'],
+    // "Across events" tab (Step 3.8)
+    summary: {
+      daysBack: 180,            // the dates start this many days ago (people can change them, up to a year)
+      defaultGroup: 'department',
+      groups: { worker: 'Worker', department: 'Department', team: 'Team', ministry: 'Ministry', category: 'Event category' },
+      none: { department: 'No department', team: 'No team', ministry: 'No ministry' },
+      noCategory: 'No category'
+    }
   },
 
   registration: {

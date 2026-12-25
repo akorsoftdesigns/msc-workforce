@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Birthdays · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Birthdays (Step 3.3): today, the next 7 days, and any month. Only workers
+     who said yes to "Celebrate my birthday" appear, with their name,
+     department and day and month: never the year or age. Each worker changes
+     their own choice on My Profile.
+     Scripts: assets/js/birthdays.js (shared with Home) and
+     assets/js/pages/birthdays.js. -->
+<body data-page="birthdays">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page page-narrow">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">Birthdays</h1>
+          <p class="lead">Celebrate the workers who chose to share their birthday. Only the day and month are shown, never the year.</p>
+        </div>
+
+        <!-- On the worker's own birthday (if greetings are on in Settings) -->
+        <div class="bd-greeting" id="bd-greeting" hidden></div>
+
+        <!-- Whether the signed-in worker is shown, and where to change it -->
+        <p class="note" id="bd-me"></p>
+
+        <section class="card page-section" aria-labelledby="bd-today-title">
+          <h2 class="card-title" id="bd-today-title">Today</h2>
+          <ul class="bd-list" id="bd-today" role="list"></ul>
+        </section>
+
+        <section class="card page-section" aria-labelledby="bd-week-title">
+          <h2 class="card-title" id="bd-week-title">Next 7 days</h2>
+          <ul class="bd-list" id="bd-week" role="list"></ul>
+        </section>
+
+        <section class="card page-section" aria-labelledby="bd-month-title">
+          <h2 class="card-title" id="bd-month-title">By month</h2>
+          <div class="filter-row">
+            <div class="field">
+              <label class="label" for="bd-month-pick">Month</label>
+              <select class="select" id="bd-month-pick"></select>
+            </div>
+          </div>
+          <p class="hint" id="bd-month-count" aria-live="polite"></p>
+          <ul class="bd-list" id="bd-month" role="list"></ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/birthdays.js
+                     assets/js/pages/birthdays.js"></script>
+</body>
+</html>

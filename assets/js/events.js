@@ -108,10 +108,12 @@
     var dept = WF.department(me.departmentId);
     return dept ? (dept.teams || []).filter(function (t) { return t.name === me.team; })[0] || null : null;
   }
-  function scope(role) { return WF.scopeOf(role, 'manageEvents'); }
-  /** May this role manage an event for this department / team? */
-  function canManage(role, deptId, teamId) {
-    var sc = scope(role), me = DEMO.currentWorker || {};
+  /* perm: the permission in APP.permissions; events by default. Announcements
+     (Step 3.2) use the same reach rules with 'postAnnouncements'. */
+  function scope(role, perm) { return WF.scopeOf(role, perm || 'manageEvents'); }
+  /** May this role manage an event (or announcement) for this department / team? */
+  function canManage(role, deptId, teamId, perm) {
+    var sc = scope(role, perm), me = DEMO.currentWorker || {};
     if (sc === 'all') return true;
     if (sc === 'dept') {
       if (teamId) { var t = team(teamId); return !!t && t.department.id === me.departmentId; }
@@ -121,15 +123,15 @@
     return false;
   }
   /** The groups this role may create events for: [{ value: 'church' | 'd:<id>' | 't:<id>', label }] */
-  function groupChoices(role) {
-    var sc = scope(role), me = DEMO.currentWorker || {}, out = [];
+  function groupChoices(role, perm) {
+    var sc = scope(role, perm), me = DEMO.currentWorker || {}, out = [];
     var active = function (x) { return x.active !== false; };
     if (sc === 'all') out.push({ value: 'church', label: 'Church-wide (all workers)' });
     (DEMO.departments || []).filter(active).forEach(function (d) {
       var deptOk = sc === 'all' || (sc === 'dept' && d.id === me.departmentId);
       if (deptOk) out.push({ value: 'd:' + d.id, label: d.name });
       (d.teams || []).filter(active).forEach(function (t) {
-        if (canManage(role, d.id, t.id)) out.push({ value: 't:' + t.id, label: 'Team: ' + t.name + ' (' + d.name + ')' });
+        if (canManage(role, d.id, t.id, perm)) out.push({ value: 't:' + t.id, label: 'Team: ' + t.name + ' (' + d.name + ')' });
       });
     });
     return out;
@@ -403,7 +405,10 @@
       (canReply(e) ? replyHTML(e) : '') +
       (live && e.format !== 'in_person' && /^https:\/\//.test(e.virtualLink || '')
         ? '<a class="btn btn-outline btn-sm meeting-join" href="' + esc(e.virtualLink) + '" target="_blank" rel="noopener noreferrer">' +
-          icon('video') + ' Join online<span class="sr-only">: ' + esc(e.title) + ' (opens in a new tab)</span></a>' : '');
+          icon('video') + ' Join online<span class="sr-only">: ' + esc(e.title) + ' (opens in a new tab)</span></a>' : '') +
+      // Step 3.4: the meeting's agenda, minutes and action items
+      (st === 'cancelled' ? '' : '<a class="btn-link meeting-notes-link" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' +
+        icon('clipboard') + ' Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>');
     var date = first ? fromISO(first.toISOString()) : null;
     return '<li class="meeting' + (st === 'cancelled' ? ' is-inactive' : '') + '">' +
       (date ? '<span class="meeting-date" aria-hidden="true"><span class="meeting-day">' + (+date.date.slice(8)) + '</span>' +
@@ -412,6 +417,134 @@
       '<p class="meeting-meta">' + icon('calendar') + ' ' + esc(when(e)) + '</p>' +
       '<p class="meeting-meta">' + icon(e.format === 'virtual' ? 'video' : 'map-pin') + ' ' + esc(place) + '</p>' +
       more + '</div></li>';
+  }
+
+  /* ---- The "who is it for" picker (Steps 2.2 and 3.2) ------------------------
+     Used by the Events and Announcements forms. opts = { role, perm, prefix }:
+     perm decides the reach (anyone, own department or own team), prefix starts
+     the summary line ("Invited: ", "For: "). The choices follow the database's
+     rule: with reach 'all' anyone may be chosen; otherwise only within the
+     item's own department or team. Parts already chosen by someone with wider
+     reach are listed under "Also chosen" and can be kept or removed. */
+  function partKey(p) { return p.kind + '|' + (p.refId || ''); }
+  /** 'church' | 'd:<id>' | 't:<id>' -> { dept, team } */
+  function parseGroup(g) {
+    if (g.indexOf('t:') === 0) { var t = team(g.slice(2)); return { dept: t ? t.department.id : '', team: g.slice(2) }; }
+    if (g.indexOf('d:') === 0) return { dept: g.slice(2), team: '' };
+    return { dept: '', team: '' };
+  }
+  function pickName(a, b) { return WF.displayName(a).localeCompare(WF.displayName(b)); }
+  function isActive(x) { return x.active !== false; }
+  /** [{ title, parts: [{ kind, refId, label }], people: bool }] for this group */
+  function audienceSections(g, opts) {
+    var grp = parseGroup(g), out = [], DEMO = window.DEMO;
+    var part = function (kind, refId, label) { return { kind: kind, refId: refId || '', label: label || partLabel({ kind: kind, refId: refId || '' }) }; };
+    var people = function (keep) {
+      return WF.officialWorkers().filter(keep).sort(pickName).map(function (w) { return part('worker', w.id, WF.displayName(w)); });
+    };
+    if (scope(opts.role, opts.perm) === 'all') {
+      out.push({ title: 'Everyone', parts: [part('all', '', 'Every worker')] });
+      out.push({ title: 'Departments', parts: DEMO.departments.filter(isActive).map(function (d) { return part('department', d.id, d.name); }) });
+      var teams = [];
+      DEMO.departments.filter(isActive).forEach(function (d) {
+        (d.teams || []).filter(isActive).forEach(function (t) { teams.push(part('team', t.id)); });
+      });
+      out.push({ title: 'Teams', parts: teams });
+      out.push({ title: 'Ministries', parts: (DEMO.ministries || []).filter(isActive).map(function (m) { return part('ministry', m.id, m.name); }) });
+      out.push({ title: 'Department leaders', parts: [part('leaders', '')].concat(DEMO.departments.filter(isActive).map(function (d) { return part('leaders', d.id); })) });
+      out.push({ title: 'People', people: true, parts: people(function () { return true; }) });
+    } else if (grp.team) {
+      var t = team(grp.team);
+      out.push({ title: 'Team', parts: [part('team', grp.team, t ? 'The whole ' + t.team.name : 'The whole team')] });
+      out.push({ title: 'People in the team', people: true, parts: people(function (w) {
+        return t && w.team === t.team.name && [w.departmentId].concat(w.secondaryDepartments || []).indexOf(t.department.id) >= 0;
+      }) });
+    } else if (grp.dept) {
+      var d = WF.department(grp.dept);
+      out.push({ title: 'Department', parts: [part('department', grp.dept, d ? 'The whole of ' + d.name : 'The whole department'),
+        part('leaders', grp.dept, d ? 'The leaders of ' + d.name : 'The department’s leaders')] });
+      out.push({ title: 'Teams', parts: (d && d.teams || []).filter(isActive).map(function (x) { return part('team', x.id, x.name); }) });
+      out.push({ title: 'People in the department', people: true, parts: people(function (w) {
+        return [w.departmentId].concat(w.secondaryDepartments || []).indexOf(grp.dept) >= 0;
+      }) });
+    }
+    return out.filter(function (s) { return s.parts.length; });
+  }
+  function checkHTML(p, checked, idx) {
+    return '<li><label class="check"><input type="checkbox" name="aud" id="aud-' + idx + '" value="' + MSC.esc(partKey(p)) + '"' + (checked ? ' checked' : '') + '>' +
+      '<span><span class="check-title">' + window.MSC.esc(p.label) + '</span></span></label></li>';
+  }
+  /** The whole picker box for group g; chosen = [{ kind, refId }] */
+  function audienceHTML(g, chosen, opts) {
+    var esc = window.MSC.esc, keys = chosen.map(partKey), offered = {}, idx = 0;
+    var html = audienceSections(g, opts).map(function (s) {
+      var picked = s.parts.filter(function (p) { offered[partKey(p)] = true; return keys.indexOf(partKey(p)) >= 0; }).length;
+      var items = s.parts.map(function (p) { return checkHTML(p, keys.indexOf(partKey(p)) >= 0, idx++); }).join('');
+      var body = (s.people
+        ? '<div class="field aud-find"><label class="label" for="aud-find-' + idx + '">Find a person</label>' +
+          '<input class="input" type="search" id="aud-find-' + idx + '" data-aud-find autocomplete="off"></div>' : '') +
+        '<ul class="check-list aud-list' + (s.parts.length > 6 ? ' is-long' : '') + '" role="list">' + items + '</ul>';
+      // Short sections stay open; long ones open when something in them is chosen
+      return s.parts.length <= 2
+        ? '<fieldset class="aud-section"><legend class="aud-title">' + esc(s.title) + '</legend>' + body + '</fieldset>'
+        : '<details class="aud-section"' + (picked ? ' open' : '') + '><summary class="aud-title">' + esc(s.title) +
+          ' <span class="aud-count" data-aud-count>' + (picked ? '(' + picked + ' chosen)' : '') + '</span></summary>' + body + '</details>';
+    }).join('');
+    var extra = chosen.filter(function (p) { return !offered[partKey(p)]; });
+    if (extra.length) {
+      html += '<fieldset class="aud-section"><legend class="aud-title">Also chosen</legend>' +
+        '<p class="hint">Chosen by someone else. You can keep or remove these, but not add more like them.</p>' +
+        '<ul class="check-list" role="list">' + extra.map(function (p) {
+          return checkHTML({ kind: p.kind, refId: p.refId, label: partLabel(p) }, true, idx++);
+        }).join('') + '</ul></fieldset>';
+    }
+    return html;
+  }
+  function readAudience(form) {
+    return Array.prototype.map.call(form.querySelectorAll('input[name="aud"]:checked'), function (x) {
+      var p = x.value.split('|'); return { kind: p[0], refId: p[1] || '' };
+    });
+  }
+  /** Keep the summary, the counts and "Every worker" in step with the ticks. */
+  function syncAudience(form, opts) {
+    var box = form.querySelector('.aud-box'), chosen = readAudience(form);
+    var everyone = chosen.some(function (p) { return p.kind === 'all'; });
+    box.querySelectorAll('input[name="aud"]').forEach(function (x) { if (x.value !== 'all|') x.disabled = everyone; });
+    box.querySelectorAll('details.aud-section').forEach(function (d) {
+      var n = d.querySelectorAll('input[name="aud"]:checked').length;
+      d.querySelector('[data-aud-count]').textContent = n ? '(' + n + ' chosen)' : '';
+    });
+    form.querySelector('[data-aud-summary]').textContent = opts.prefix + (everyone ? 'every worker' : audienceText(chosen));
+  }
+  /** The picker's field HTML for MSCAdmin.openForm (type 'custom'). */
+  function audienceField(g, chosen, opts) {
+    return '<p class="aud-summary" data-aud-summary aria-live="polite"></p><div class="aud-box">' + audienceHTML(g, chosen, opts) + '</div>';
+  }
+  /** Wire up the picker in an open form: ticks, the person search, and a change
+      of group (form.elements.group) offering that group's choices. */
+  function wireAudience(form, opts) {
+    var audBox = form.querySelector('.aud-box'), group = form.elements.group, touched = false;
+    audBox.addEventListener('change', function (ev) {
+      if (ev.target.name === 'aud') { touched = true; syncAudience(form, opts); }
+    });
+    audBox.addEventListener('input', function (ev) {
+      if (!ev.target.hasAttribute('data-aud-find')) return;
+      var q = ev.target.value.trim().toLowerCase();
+      ev.target.closest('.aud-section').querySelectorAll('.aud-list li').forEach(function (li) {
+        li.hidden = !!q && li.textContent.toLowerCase().indexOf(q) < 0;
+      });
+    });
+    // A different group: offer its choices, keeping the ticks that still apply
+    if (group) group.addEventListener('change', function () {
+      var g = parseGroup(group.value), keep = readAudience(form);
+      audBox.innerHTML = audienceHTML(group.value, [], opts);
+      var offered = Array.prototype.map.call(audBox.querySelectorAll('input[name="aud"]'), function (x) { return x.value; });
+      keep = touched ? keep.filter(function (p) { return offered.indexOf(partKey(p)) >= 0; }) : [];
+      if (!keep.length) keep = defaultAudience(g.dept, g.team);
+      audBox.innerHTML = audienceHTML(group.value, keep, opts);
+      syncAudience(form, opts);
+    });
+    syncAudience(form, opts);
   }
 
   window.EV = {
@@ -426,6 +559,7 @@
     category: category, team: team, groupName: groupName,
     myTeam: myTeam, scope: scope, canManage: canManage, groupChoices: groupChoices,
     ministry: ministry, workerById: workerById, defaultAudience: defaultAudience, audience: audience,
-    partLabel: partLabel, audienceText: audienceText, isInvited: isInvited, invitedToMe: invitedToMe
+    partLabel: partLabel, audienceText: audienceText, isInvited: isInvited, invitedToMe: invitedToMe,
+    partKey: partKey, parseGroup: parseGroup, audienceField: audienceField, readAudience: readAudience, wireAudience: wireAudience
   };
 })();

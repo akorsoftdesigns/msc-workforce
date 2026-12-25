@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Announcements · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Announcements (Step 3.2): "For you" lists what is showing now for the
+     signed-in worker, pinned first. Leaders who may post
+     (APP.permissions.postAnnouncements) also see "Manage announcements".
+     How long one shows by default: the announcement_days setting (Settings
+     page; demo value APP.announcements.days).
+     Script: assets/js/pages/announcements.js (the "who is it for" picker is
+     shared with Events, in assets/js/events.js). -->
+<body data-page="announcements">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page page-narrow">
+
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">Announcements</h1>
+          <p class="lead">News for you from the Workers’ Directorate, your department and your team.</p>
+        </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: announcements you write, change or withdraw last until you reload the page. Nobody is notified.</span></p>
+
+        <section class="card page-section" aria-labelledby="for-you-title">
+          <h2 class="card-title" id="for-you-title">For you</h2>
+          <p class="hint" id="for-you-count" aria-live="polite"></p>
+          <ul class="anns" id="for-you" role="list"></ul>
+        </section>
+
+        <section class="card page-section" aria-labelledby="manage-title" id="manage-section" hidden>
+          <div class="card-head">
+            <h2 class="card-title" id="manage-title">Manage announcements</h2>
+            <button class="btn btn-primary btn-sm" type="button" id="write-announcement"><span data-icon="plus"></span> Write announcement</button>
+          </div>
+          <p class="hint">The announcements for groups you lead, including ones that have ended or were withdrawn.</p>
+          <div class="filter-row">
+            <div class="field">
+              <label class="label" for="a-show">Show</label>
+              <select class="select" id="a-show">
+                <option value="showing">Showing now</option>
+                <option value="ended">Ended</option>
+                <option value="withdrawn">Withdrawn</option>
+              </select>
+            </div>
+          </div>
+          <ul class="unit-rows" id="manage-list" role="list"></ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/pages/announcements.js"></script>
+</body>
+</html>

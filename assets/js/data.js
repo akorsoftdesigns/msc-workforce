@@ -154,14 +154,26 @@
       rows(db.rpc('event_places')),
       // Step 2.8: own notification choices, and the unread count (the database
       // also makes any reminders that are due when this is asked)
-      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder')),
-      db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; })
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, birthday_public')),
+      db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; }),
+      // Step 3.2: the announcements for me now, and those posters may manage
+      // (their group's, including ended and withdrawn; the access rules decide)
+      rows(db.rpc('my_announcements')),
+      rows(db.from('announcements').select('id, title, body, department_id, team_id, pinned, starts_at, ends_at, posted_by_name, ' +
+        'withdrawn_at, withdrawn_reason, announcement_audience(kind, ref_id)').order('starts_at', { ascending: false })),
+      // Step 3.3: listed birthdays (workers only), and the church's birthday switches
+      // (refused for role holders who aren't workers, such as the IT Administrator: no list then).
+      // Step 3.5 adds the duty_swaps switch: may workers ask to swap a duty.
+      db.rpc('birthdays').then(function (x) { return x.error ? [] : x.data || []; }),
+      rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps'])),
+      // Step 3.4: the signed-in worker's own action items (none for role holders who aren't workers)
+      db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; })
     ]).then(function (r) {
       return { roles: r[0], roleList: r[1], departments: r[2], teams: r[3], ministries: r[4], workers: r[5],
         contacts: r[6], private: r[7], consents: r[8], tokens: r[9], batches: r[10], trainees: r[11],
         invitations: r[12], registrations: r[13], alerts: r[14], merges: r[15], statusEvents: r[16],
         eventCategories: r[17], events: r[18], invitedTo: r[19], eventSeries: r[20], responses: r[21], places: r[22],
-        preferences: r[23], unread: r[24] };
+        preferences: r[23], unread: r[24], myAnnouncements: r[25], announcements: r[26], birthdays: r[27], settings: r[28], myActionItems: r[29] };
     });
   }
 
@@ -260,7 +272,11 @@
       currentWorker.consents = consents;
       var pref = d.preferences.filter(function (p) { return p.worker_id === mine.id; })[0] || {};
       currentWorker.notify = { invitation: pref.notify_invitation !== false, cancellation: pref.notify_cancellation !== false,
-        reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false };
+        reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false,
+        announcement: pref.notify_announcement !== false, birthday: pref.notify_birthday !== false,
+        action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false };
+      // The current birthday choice (My Profile can change it): kept with the preferences
+      if ('birthday_public' in pref) currentWorker.consents.birthday = !!pref.birthday_public;
       var token = d.tokens.filter(function (t) { return t.worker_id === mine.id && t.active; })[0];
       currentWorker.idToken = token ? token.token : '';
       currentWorker.photo = '';
@@ -336,6 +352,15 @@
             return { id: x.id, title: x.title, startsAt: x.starts_at, endsAt: x.ends_at };
           }).sort(function (a, b) { return a.startsAt < b.startsAt ? -1 : 1; }) };
       }),
+      announcements: announcementsOf(d),
+      birthdays: (d.birthdays || []).map(function (b) {
+        return { workerId: b.worker_id, name: b.name, departmentId: b.department_id || '', department: b.department || '', month: b.birth_month, day: b.birth_day };
+      }),
+      myActionItems: (d.myActionItems || []).map(function (a) {
+        return { id: a.id, eventId: a.event_id, eventTitle: a.event_title, description: a.description, dueOn: a.due_on || null,
+          status: a.status, overdue: !!a.overdue };
+      }),
+      settings: (d.settings || []).reduce(function (o, x) { o[x.key] = x.value; return o; }, {}),
       eventResponses: (d.responses || []).map(function (x) { return { eventId: x.event_id, workerId: x.worker_id, response: x.response }; }),
       eventSeries: (d.eventSeries || []).map(function (x) { return { id: x.id, startsOn: x.starts_on, rule: x.rule || {} }; }),
       recordMerges: (d.merges || []).map(function (m) {
@@ -357,6 +382,23 @@
     f = Array.isArray(f) ? f[0] : f;
     return f ? { checkout: !!f.checkout, opensMinutes: f.checkin_opens_minutes == null ? 60 : f.checkin_opens_minutes,
       lateMinutes: f.late_minutes == null ? 15 : f.late_minutes } : null;
+  }
+  /* Step 3.2: one list. forMe = in my_announcements (showing now and for me);
+     the rest come from the table: posters' own group's, with who it's for. */
+  function announcementsOf(d) {
+    var out = {}, add = function (x, forMe) {
+      var a = out[x.id] || (out[x.id] = { id: x.id, audience: [], forMe: false });
+      Object.assign(a, { title: x.title, body: x.body, departmentId: x.department_id || '', teamId: x.team_id || '', pinned: !!x.pinned,
+        startsAt: x.starts_at, endsAt: x.ends_at, postedBy: x.posted_by_name || '' });
+      if ('withdrawn_at' in x) { a.withdrawnAt = x.withdrawn_at || ''; a.withdrawnReason = x.withdrawn_reason || ''; }
+      if (x.announcement_audience && x.announcement_audience.length) {
+        a.audience = x.announcement_audience.map(function (p) { return { kind: p.kind, refId: p.ref_id || '' }; });
+      }
+      if (forMe) a.forMe = true;
+    };
+    (d.announcements || []).forEach(function (x) { add(x, false); });
+    (d.myAnnouncements || []).forEach(function (x) { add(x, true); });
+    return Object.keys(out).map(function (k) { var a = out[k]; a.withdrawnAt = a.withdrawnAt || ''; a.withdrawnReason = a.withdrawnReason || ''; return a; });
   }
   function takenOf(places, id) {
     var p = (places || []).filter(function (x) { return x.event_id === id; })[0];

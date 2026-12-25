@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Resources and SOPs · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Department resources and SOPs (Step 3.6): written guides (standard
+     operating procedures) and links to documents kept elsewhere, for each
+     department. Each item is for everyone in the department or for its
+     leaders only, and every change is kept in its history. No files are
+     uploaded. Who may write them: APP.permissions.manageResources in
+     config.js. Script: assets/js/pages/resources.js. -->
+<body data-page="resources">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+        <div class="page-head">
+          <p class="eyebrow">My workspace</p>
+          <h1 class="page-title">Resources and SOPs</h1>
+          <p class="lead">How each department does things: written guides, and links to documents kept elsewhere.</p>
+        </div>
+
+        <div class="rs-toolbar" id="rs-toolbar" hidden>
+          <div class="field rs-field" id="rs-dept-field">
+            <label class="label" for="rs-dept">Department</label>
+            <select class="select" id="rs-dept"></select>
+          </div>
+          <div class="field rs-field">
+            <label class="label" for="rs-search">Search</label>
+            <input class="input" type="search" id="rs-search" autocomplete="off" placeholder="Title or words in a guide">
+          </div>
+          <label class="check rs-archived" id="rs-archived-field" hidden>
+            <input type="checkbox" id="rs-archived">
+            <span><span class="check-title">Show archived</span></span>
+          </label>
+        </div>
+        <p class="hint" id="rs-count" aria-live="polite"></p>
+
+        <div id="rs-departments"></div>
+        <div class="note" id="rs-problem" role="alert" hidden></div>
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/resources.js
+                     assets/js/pages/resources.js"></script>
+</body>
+</html>

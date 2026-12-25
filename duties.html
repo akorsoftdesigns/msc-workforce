@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Duty rosters · MSC Workforce</title>
+  <meta name="theme-color" content="#1B3068">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- Duty rosters (Step 3.5): leaders build a roster for one session of a
+     service or event, for their own department or team: the duty positions,
+     how many people each needs, and who is on duty. duties.html lists the
+     rosters; duties.html?r=<roster id> opens one. Who may build them:
+     APP.permissions.manageDuties in config.js. Script: assets/js/pages/duties.js. -->
+<body data-page="duties">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+
+        <!-- The list of rosters -->
+        <div id="du-list-view" hidden>
+          <div class="page-head">
+            <p class="eyebrow">Leadership</p>
+            <h1 class="page-title">Duty rosters</h1>
+            <p class="lead">Who is on duty at each service or event. Publish a roster to tell the people on it; they can confirm or ask to swap.</p>
+          </div>
+          <section class="card page-section" aria-labelledby="du-list-title">
+            <div class="card-head">
+              <h2 class="card-title" id="du-list-title" tabindex="-1">Rosters</h2>
+              <button class="btn btn-primary btn-sm" type="button" id="du-new"><span data-icon="plus"></span> New roster</button>
+            </div>
+            <p class="hint" id="du-count" aria-live="polite"></p>
+            <ul class="unit-rows du-list" id="du-list" role="list"></ul>
+          </section>
+        </div>
+
+        <!-- One roster -->
+        <div id="du-detail-view" hidden>
+          <a class="back-link" href="duties.html"><span data-icon="arrow-left"></span> All rosters</a>
+          <div class="page-head">
+            <p class="eyebrow" id="du-group">Duty roster</p>
+            <h1 class="page-title" id="du-title" tabindex="-1">Duty roster</h1>
+            <p class="lead" id="du-when"></p>
+          </div>
+          <div class="note" id="du-closed" hidden></div>
+          <section class="card page-section" aria-labelledby="du-about-title">
+            <div class="card-head">
+              <h2 class="card-title" id="du-about-title">About this roster</h2>
+              <span id="du-status"></span>
+            </div>
+            <p class="hint" id="du-summary" aria-live="polite"></p>
+            <div class="mn-text" id="du-notes"></div>
+            <div class="row-actions du-roster-actions" id="du-roster-actions">
+              <button class="btn btn-primary btn-sm" type="button" id="du-publish" hidden><span data-icon="send"></span> Publish</button>
+              <button class="btn btn-outline btn-sm" type="button" id="du-add-position" hidden><span data-icon="plus"></span> Add position</button>
+              <button class="btn btn-outline btn-sm" type="button" id="du-edit-notes"><span data-icon="pencil"></span> Notes</button>
+              <button class="btn btn-outline btn-sm" type="button" id="du-delete" hidden><span data-icon="x"></span> Delete draft</button>
+            </div>
+          </section>
+          <div id="du-positions"></div>
+        </div>
+
+        <div class="note" id="du-problem" role="alert" hidden></div>
+
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/events.js
+                     assets/js/duties.js
+                     assets/js/pages/duties.js"></script>
+</body>
+</html>

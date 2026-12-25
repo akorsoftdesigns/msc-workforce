@@ -111,8 +111,17 @@
     return Promise.all([
       q(db.from('departments').select('id, name, abbr, active').order('name')),
       q(db.from('teams').select('id, department_id, name, active').order('name')),
-      q(db.from('ministries').select('id, name, active').order('name'))
+      q(db.from('ministries').select('id, name, active').order('name')),
+      // Step 3.1: the profession categories kept on the Settings page
+      q(db.from('settings').select('value').eq('key', 'profession_categories'))
     ]).then(function (r) {
+      var prof = r[3][0] && Array.isArray(r[3][0].value) ? r[3][0].value : null;
+      if (prof && prof.length) {
+        var keep = F.professionCategory.value;
+        while (F.professionCategory.options.length > 1) F.professionCategory.remove(1);
+        fillOptions(F.professionCategory, prof.map(function (c) { return { value: c, label: c }; }));
+        F.professionCategory.value = keep;
+      }
       var depts = r[0].map(function (d) {
         return { id: d.id, name: d.name, abbr: d.abbr, active: d.active,
           teams: r[1].filter(function (t) { return t.department_id === d.id; }) };

@@ -700,7 +700,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .profile-note + .page-section { margin-top: 20px; }
 .page-narrow .page-section { margin-top: 20px; }
 #service:focus { outline: none; }
-#service:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+#service:focus-visible, #privacy:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
 .consent-value { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .consent-value.is-yes { color: var(--navy); }
 .consent-value .icon { width: 18px; height: 18px; }
@@ -792,6 +792,10 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .unit-row-meta { flex-basis: 100%; color: var(--muted); font-size: 15px; }
 .unit-row .status-pill { padding: 3px 10px; font-size: 12px; }
 .row-actions { display: flex; align-items: center; gap: 8px 16px; }
+/* Settings page (Step 3.1): a setting's current value, and the "Fixed" marker */
+.setting-value { color: var(--text); font-weight: 500; }
+.setting-fixed { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+.setting-fixed .icon { width: 16px; height: 16px; }
 
 /* Pop-up form / confirm (admin-ui.js) */
 .modal {
@@ -1024,6 +1028,51 @@ details.aud-section[open] > summary { margin-bottom: 10px; }
 .meetings .event-sessions { margin-top: 8px; }
 .meetings .empty-state { border: 0; }
 .meetings-compact .meeting-title { font-size: 16px; }
+
+/* Announcements (Step 3.2): the "For you" list, and the Home card (compact) */
+.anns { display: grid; margin: 0; padding: 0; list-style: none; }
+.ann { padding: 16px 0; border-top: 1px solid var(--border); scroll-margin-top: calc(var(--header-h) + 16px); }
+.ann:first-child { border-top: 0; padding-top: 4px; }
+.ann.is-target { margin: 0 -12px; padding-right: 12px; padding-left: 12px; border-radius: var(--radius-field); background: var(--soft-blue); }
+.ann-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ann-title { margin: 0; color: var(--navy); font-size: 17px; line-height: 1.4; }
+.ann-title a { color: inherit; }
+.ann-pin { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 3px 10px; font-size: 12px; }
+.ann-pin .icon { width: 14px; height: 14px; }
+.ann-meta { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.ann-body { overflow-wrap: anywhere; }
+.ann-body p { margin: 8px 0 0; }
+.ann .row-actions { flex-wrap: wrap; margin-top: 12px; }
+.anns .empty-state { border: 0; }
+.anns-compact .ann-body p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.anns-compact .ann-body p + p { display: none; }
+
+/* Birthdays (Step 3.3): the lists, the greeting and the Profile switch */
+.bd-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.bd-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.bd-row:first-child { border-top: 0; }
+.bd-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--soft-blue); color: var(--blue); }
+.bd-icon .icon { width: 18px; height: 18px; }
+.bd-row.is-today .bd-icon { background: var(--coral-fill); color: var(--white); }
+.bd-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.bd-name { color: var(--navy); font-weight: 600; overflow-wrap: anywhere; }
+.bd-you { color: var(--muted); font-weight: 400; }
+.bd-dept { color: var(--muted); font-size: 15px; }
+.bd-date { flex: none; color: var(--navy); font-weight: 600; font-size: 15px; text-align: right; }
+.bd-list .empty-state { border: 0; }
+@media (min-width: 768px) {
+  .home-wide { grid-column: 1 / -1; }
+  .bd-list-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .bd-list-compact .bd-row:nth-child(2) { border-top: 0; }
+  .bd-list-compact .empty-state { grid-column: 1 / -1; }
+}
+.bd-greeting { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--radius-card); background: var(--blue); color: var(--white); }
+.bd-greeting p { margin: 0; }
+.bd-greeting-title { font-family: var(--font-head); font-weight: 800; font-size: var(--fs-h5); }
+.bd-greeting-icon { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: var(--coral-light); }
+.bd-greeting-icon .icon { width: 26px; height: 26px; }
+.consent-change { margin-left: 8px; }
+.bd-greeting + .note { margin-top: 16px; }
 
 /* ==========================================================================
    21. Repeating events (Step 2.3)
@@ -1272,4 +1321,128 @@ details.aud-section[open] > summary { margin-bottom: 10px; }
   .rp-table, .rp-table tbody, .rp-table tr, .rp-table th, .rp-table td { display: block; }
   .rp-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
   .rp-table th, .rp-table td { border: 0; padding: 2px 0; }
+}
+
+/* Agenda, minutes and action items (Step 3.4) ------------------------------- */
+.mn-text p { margin: 0 0 12px; max-width: 72ch; }
+.mn-text p:last-child { margin-bottom: 0; }
+.mn-draft-note { display: flex; align-items: center; gap: 8px; }
+.mn-draft-note .icon { width: 18px; height: 18px; flex: none; }
+.mn-actions { list-style: none; margin: 0; padding: 0; }
+.mn-action .unit-row-meta { display: flex; align-items: center; gap: 6px; }
+.mn-action .unit-row-meta .icon { width: 16px; height: 16px; flex: none; color: var(--blue); }
+#mn-taker { margin-bottom: 12px; }
+.mn-actions-compact .unit-row-name { text-decoration: none; color: var(--blue); }
+.mn-actions-compact a.unit-row-name:hover { text-decoration: underline; }
+.meeting-notes-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
+.meeting-notes-link .icon { width: 18px; height: 18px; }
+#actions:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+
+/* Duty rosters and My Schedule (Step 3.5) ------------------------------------- */
+.du-list, .du-people, .sc-duties { list-style: none; margin: 0; padding: 0; }
+.du-row .unit-row-meta, .du-person .unit-row-meta, .sc-duty .unit-row-meta { display: flex; align-items: center; gap: 6px; }
+.du-row .unit-row-meta .icon, .sc-duty .unit-row-meta .icon { width: 16px; height: 16px; flex: none; color: var(--blue); }
+.du-row .row-actions, .du-person .row-actions, .du-position .card-head .row-actions, .sc-duty .row-actions { flex-wrap: wrap; }
+.du-row .status-pill, .du-person .status-pill, .sc-duty .status-pill { display: inline-flex; align-items: center; gap: 4px; }
+.du-row .status-pill .icon, .du-person .status-pill .icon, .sc-duty .status-pill .icon { width: 14px; height: 14px; }
+.du-warning { color: var(--coral-on-pink); font-weight: 500; }
+.du-warning .icon { width: 16px; height: 16px; flex: none; }
+.du-roster-actions { flex-wrap: wrap; margin-top: 12px; }
+#du-notes p { margin: 8px 0 0; max-width: 72ch; }
+#du-closed, #sc-swap-hint { margin-bottom: 16px; }
+.sc-duty:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+.du-position .card-title:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+
+/* ==========================================================================
+   Resources and SOPs (Step 3.6): the filters, each guide or link, and the
+   history list. Guides open in place (details/summary).
+   ========================================================================== */
+.rs-toolbar { display: grid; gap: 16px; align-items: end; margin-bottom: 8px; }
+@media (min-width: 700px) { .rs-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; } }
+.rs-toolbar .field { margin: 0; }
+.rs-archived { min-height: 48px; }
+.rs-list, .rs-history { list-style: none; margin: 0; padding: 0; }
+.rs-item { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.rs-item:last-child { border-bottom: 0; }
+.rs-item:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+.rs-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rs-item-head > .icon { width: 20px; height: 20px; flex: none; color: var(--blue); }
+.rs-title { color: var(--navy); font-weight: 600; }
+a.rs-title { text-decoration: underline; text-underline-offset: 3px; }
+.rs-item .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; font-size: 12px; }
+.rs-item .status-pill .icon { width: 14px; height: 14px; }
+.rs-item.is-archived .rs-title { color: var(--muted); }
+.rs-guide summary { cursor: pointer; padding: 4px 0; list-style-position: outside; }
+.rs-guide summary:focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; border-radius: 4px; }
+.rs-guide summary .rs-item-head { display: inline-flex; }
+.rs-body { margin: 10px 0 6px; padding: 14px 16px; background: var(--soft-blue); border-radius: var(--radius-card); }
+.rs-desc { margin: 0; max-width: 72ch; }
+.rs-host { word-break: break-all; }
+.rs-actions { flex-wrap: wrap; margin-top: 6px; }
+.rs-version { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.rs-version:last-child { border-bottom: 0; }
+.rs-version-head { margin: 0; color: var(--navy); }
+.rs-old summary { cursor: pointer; margin-top: 6px; color: var(--blue); font-weight: 500; }
+.rs-old-title { margin: 8px 0 4px; font-weight: 600; }
+
+/* Statistics (Step 3.7) ------------------------------------------------------- */
+.stx-toolbar { display: grid; gap: 16px; align-items: end; margin: 20px 0 8px; }
+@media (min-width: 700px) { .stx-toolbar { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); max-width: 640px; } }
+.stx-toolbar .field { margin: 0; }
+/* Figure tiles and bar labels are buttons that open the list they count */
+.stx-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.stx-bar-link {
+  min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: inherit; font-weight: 700; color: var(--blue); text-decoration: underline; text-underline-offset: 3px;
+}
+.stx-bar-link:hover { color: var(--coral-text); }
+.funnel-head:has(.stx-bar-link) { align-items: center; margin-bottom: 2px; }
+.stx-list { list-style: none; margin: 0; padding: 0; }
+.stx-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.stx-list li:last-child { border-bottom: 0; }
+.stx-list a { color: var(--blue); font-weight: 700; }
+.stx-meta { color: var(--muted); font-size: 14px; }
+
+/* Reports centre (Step 3.8) ---------------------------------------------------- */
+/* Tabs: "One event" and "Across events" */
+.tabs { display: flex; gap: 4px; margin: 0 0 20px; border-bottom: 2px solid var(--border); }
+.tab {
+  min-height: 48px; padding: 0 18px; margin-bottom: -2px; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer;
+  font-family: var(--font-head); font-weight: 700; font-size: 15px; color: var(--muted);
+}
+.tab:hover { color: var(--blue); }
+.tab[aria-selected="true"] { color: var(--blue); border-bottom-color: var(--coral); }
+.rx-form, .rx-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+.rx-form .field, .rx-filters .field { margin: 0; min-width: 160px; }
+.rx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.rx-head .card-title { margin: 0; }
+.rx-sub { margin: 22px 0 10px; font-size: 17px; }
+.rx-month { font-weight: 700; color: var(--navy); }
+.rx-table th .stx-bar-link { min-height: 0; }
+
+/* Print layout: what "Print or save as PDF" gives (both Reports tabs) */
+.print-head { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt sans-serif; color: #555; } }
+  body { background: #fff; }
+  .sidebar, .app-header, .demo-banner, .bottom-nav, .sheet, .skip-link, .toast, .page-head, .note, .no-print,
+  .btn, button:not(.stx-bar-link):not(.rp-tile), [role="tabpanel"][hidden], dialog, #rp-pick, .rp-session-field { display: none !important; }
+  .app, .app-content, .app-main, .page { display: block; margin: 0; padding: 0; max-width: none; }
+  .card { border: 0; box-shadow: none; padding: 0; }
+  .print-head { display: block; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 2px solid #1B3068; }
+  .print-church { margin: 0; font-family: var(--font-head); font-weight: 800; font-size: 16pt; color: #1B3068; }
+  .print-logo { max-height: 18mm; }
+  .print-app { margin: 0; font-size: 9pt; color: #555; }
+  .print-title { margin: 6px 0 8px; font-size: 18pt; color: #1B3068; }
+  .print-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; margin: 0; font-size: 10pt; }
+  .print-filters div { display: flex; gap: 6px; }
+  .print-filters dt { font-weight: 700; }
+  .print-filters dd { margin: 0; }
+  .print-note { margin: 8px 0 0; font-size: 9pt; color: #555; }
+  .stx-bar-link { text-decoration: none; color: inherit; }
+  table { font-size: 9.5pt; }
+  tr, li { break-inside: avoid; }
+  thead { display: table-header-group; }
+  .rp-tiles { grid-template-columns: repeat(4, 1fr); }
+  .funnel-bar span { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

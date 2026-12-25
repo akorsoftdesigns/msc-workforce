@@ -250,6 +250,7 @@ window.DEMO = {
   // ---- Events (Step 2.1) ------------------------------------------------------
   // Kinds of event. The Directorate edits this list on the Events page.
   eventCategories: [
+    { id: 'cat-service',      name: 'Church service',            active: true },   // Step 3.5 (fictional services for duty rosters)
     { id: 'cat-general',      name: 'General workers’ meeting',  active: true },
     { id: 'cat-department',   name: 'Departmental meeting',      active: true },
     { id: 'cat-team',         name: 'Team meeting',              active: true },
@@ -411,8 +412,9 @@ window.DEMO = {
    their own. Times are counted back from now so the demo always looks fresh. */
 (function () {
   var D = window.DEMO, ago = function (mins) { return new Date(Date.now() - mins * 60000).toISOString(); };
-  D.currentWorker.notify = { invitation: true, cancellation: true, reschedule: true, reminder: true };
+  D.currentWorker.notify = { invitation: true, cancellation: true, reschedule: true, reminder: true, announcement: true };
   D.notifications = [
+    { id: 'n0', kind: 'announcement', announcementId: 'a3', title: 'Announcement: Media team: camera rota for January', body: 'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.', link: 'announcements.html#a-a3', createdAt: ago(60 * 3), readAt: '' },
     { id: 'n1', kind: 'reminder', eventId: 'e08', title: 'Coming up: Workers’ briefing before service', body: 'Today · Main Auditorium', link: 'meetings.html', createdAt: ago(25), readAt: '' },
     { id: 'n2', kind: 'invitation', eventId: 'e02', title: 'You’re invited: First-quarter workers’ workshop', body: 'Sat, 23 Jan 2027, 09:00', link: 'meetings.html', createdAt: ago(60 * 5), readAt: '' },
     { id: 'n3', kind: 'cancellation', eventId: 'e06', title: 'Cancelled: Workers’ appreciation dinner', body: 'Sun, 14 Feb 2027, 18:00. The hall is being repaired; a new date will follow.', link: 'meetings.html', createdAt: ago(60 * 26), readAt: '' },
@@ -420,4 +422,217 @@ window.DEMO = {
     { id: 'n5', kind: 'invitation', eventId: 'e01', title: 'You’re invited: January general workers’ meeting', body: 'Sun, 10 Jan 2027, 15:00', link: 'meetings.html', createdAt: ago(60 * 24 * 8), readAt: ago(60 * 24 * 7) }
   ];
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+})();
+
+/* Step 3.2 · demo announcements (fictional). departmentId / teamId: whose
+   announcement it is (both empty = church-wide); audience: who it is for,
+   the same shape as an event's. Dates are counted from now, so some are
+   showing, one has ended and one was withdrawn. In the live app the database
+   sends each person only the announcements for them (my_announcements). */
+(function () {
+  var D = window.DEMO, day = 86400000;
+  var at = function (days) { return new Date(Date.now() + days * day).toISOString(); };
+  function a(id, title, body, group, opts) {
+    return Object.assign({ id: id, title: title, body: body, departmentId: group.dept || '', teamId: group.team || '',
+      pinned: false, startsAt: at(-1), endsAt: at(30), postedBy: 'Sis. Grace Okafor', withdrawnAt: '', withdrawnReason: '',
+      audience: group.team ? [{ kind: 'team', refId: group.team }] : group.dept ? [{ kind: 'department', refId: group.dept }] : [{ kind: 'all', refId: '' }] }, opts || {});
+  }
+  D.announcements = [
+    a('a1', 'Workers’ retreat registration is open',
+      'The annual workers’ retreat is on 20 February. Please register on the Meetings page by 31 January so we can plan meals and transport.\n\nBring your Bible, a notebook and comfortable shoes.',
+      {}, { pinned: true, startsAt: at(-2), endsAt: at(40) }),
+    a('a2', 'New uniform for ushers and choir',
+      'From the first Sunday in January, ushers and choir members wear the navy and white uniform. Your head of department has the details.',
+      {}, { startsAt: at(-5), endsAt: at(25) }),
+    a('a3', 'Media team: camera rota for January',
+      'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.',
+      { dept: 'mnc' }, { startsAt: at(-0.125), endsAt: at(14), postedBy: 'Bro. Daniel Adeyemi' }),
+    a('a4', 'Audiovisual: sound check moves to 7:15am',
+      'From this Sunday, sound check starts at 7:15am so we finish before the workers’ briefing.',
+      { team: 'mnc-av' }, { startsAt: at(-3), endsAt: at(10), postedBy: 'Bro. Daniel Adeyemi' }),
+    a('a5', 'Choir: extra rehearsal on Thursday',
+      'An extra rehearsal for the carol service, Thursday at 6pm in the Choir Room.',
+      { dept: 'cho' }, { startsAt: at(-4), endsAt: at(6), postedBy: 'Sis. Esther Ojo' }),
+    a('a6', 'Christmas carol service volunteers',
+      'Thank you to everyone who served at the carol service.',
+      {}, { startsAt: at(-20), endsAt: at(-2) }),
+    a('a7', 'Media meeting moved to Saturday',
+      'The Media meeting is now on Saturday at 4pm.',
+      { dept: 'mnc' }, { startsAt: at(-6), endsAt: at(8), postedBy: 'Bro. Daniel Adeyemi',
+        withdrawnAt: at(-5), withdrawnReason: 'The meeting went back to its usual day.' })
+  ];
+})();
+
+/* Step 3.3 · demo birthdays (fictional), counted from today so the
+   Birthdays page always has some: Daniel today, Ruth in 2 days, w19 in 5,
+   Tobi in 12. Chika (in 3 days) said no, so she must never appear.
+   consents.birthday is the "Celebrate my birthday" choice. */
+(function () {
+  var D = window.DEMO;
+  var p = {};
+  new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: 'numeric', day: 'numeric' })
+    .formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
+  var on = function (n) { var d = new Date(Date.UTC(p.year, p.month - 1, p.day + n)); return { m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+  var set = function (id, n, yes) {
+    var w = D.workers.filter(function (x) { return x.id === id; })[0], b = on(n);
+    if (!w) return;
+    w.birthMonth = b.m; w.birthDay = b.d; w.consents = Object.assign({}, w.consents, { birthday: yes });
+  };
+  set('w02', 0, true); set('w04', 2, true); set('w19', 5, true); set('w05', 12, true); set('w06', 3, false);
+  D.workers.forEach(function (w) { if (w.id === 'w10' || w.id === 'w23') w.consents = Object.assign({}, w.consents, { birthday: true }); });
+  D.currentWorker.notify.birthday = true;
+  D.notifications.unshift({ id: 'n-bd', kind: 'birthday_notice', title: 'Birthday today: Bro. Daniel Adeyemi',
+    body: 'Media and Communication. Wish them a happy birthday.', link: 'birthdays.html', createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
+  D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+})();
+
+/* Step 3.4 · demo agenda, minutes and action items (fictional).
+   e05 prayer meeting (past): published minutes, minute-taker Samuel (w03),
+   three action items; one is Grace's and overdue. e03 Media meeting: agenda
+   and draft minutes, minute-taker Ruth (w04), one item for Grace.
+   e01 general meeting: agenda only. Due dates are counted from today. */
+(function () {
+  var D = window.DEMO;
+  var day = function (n) {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date(Date.now() + n * 86400000)).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day;
+  };
+  D.meetingNotes = {
+    e05: {
+      agenda: '1. Opening prayer\n2. Prayer points for the new year\n3. Prayer rota for January\n4. Closing prayer',
+      minuteTakerId: 'w03',
+      minutes: { status: 'published', publishedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+        body: 'Present: prayer ministry members and department leaders.\n\n1. Opening prayer led by the Prayer Ministry.\n2. Prayer points agreed: unity among workers, the new building, and the retreat.\n3. Prayer rota: each department leads one Friday in January.\n4. Closed in prayer at 7:25pm.' }
+    },
+    e03: {
+      agenda: '1. Review of December services\n2. January camera and sound rota\n3. Equipment needs: new microphone stands\n4. Any other business',
+      minuteTakerId: 'w04',
+      minutes: { status: 'draft', publishedAt: '', body: 'Draft: rota discussed, to be confirmed at the meeting.' }
+    },
+    e01: {
+      agenda: '1. Welcome and opening prayer\n2. Reports from each department\n3. Plans for the first quarter\n4. Workers’ retreat: dates and registration\n5. Closing prayer',
+      minuteTakerId: '', minutes: null
+    }
+  };
+  D.actionItems = [
+    { id: 'act1', eventId: 'e05', description: 'Send the agreed prayer points to every head of department.', assigneeId: 'w01', dueOn: day(-2), status: 'open' },
+    { id: 'act2', eventId: 'e05', description: 'Book the prayer hall for the January Fridays.', assigneeId: 'w03', dueOn: day(-4), status: 'done' },
+    { id: 'act3', eventId: 'e05', description: 'Draw up the January prayer rota and share it.', assigneeId: 'w02', dueOn: day(7), status: 'open' },
+    { id: 'act4', eventId: 'e03', description: 'Check which Sundays you can cover on camera in January.', assigneeId: 'w01', dueOn: day(5), status: 'open' }
+  ];
+  D.currentWorker.notify.action_item = true;
+  D.notifications.unshift({ id: 'n-act', kind: 'action_item', title: 'Action item: Media department planning meeting',
+    body: 'Check which Sundays you can cover on camera in January.', link: 'meeting-notes.html?e=e03#actions',
+    createdAt: new Date(Date.now() - 90 * 60000).toISOString(), readAt: '' });
+  D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+})();
+
+/* Step 3.5 · fictional Sunday services and duty rosters. The next two
+   Sundays (08:00 to 10:30, church time) are made each time the page opens.
+   dr0: last week's Sunday briefing (Media, published): Grace on Sound desk,
+        checked in, so My Schedule shows her as present.
+   dr1: next Sunday (Media, published): Camera 1 Tobi (confirmed), Camera 2
+        Chika (asked to swap), Sound desk Grace and Ruth, Projection empty.
+   dr2: next Sunday (Ushering, published): Tobi is also on door 1, so both
+        rosters warn about the clash.
+   dr3: the Sunday after (Media, draft): Camera 1 Daniel. */
+(function () {
+  var D = window.DEMO;
+  var sunday = function (weeks) {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+    var d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + (7 - dow) + 7 * weeks));
+    return d.toISOString().slice(0, 10);
+  };
+  var svc = function (id, date) {
+    D.events.push({ id: id, title: 'Sunday service', description: 'Sunday worship service. (Fictional.)', categoryId: 'cat-service',
+      format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01', departmentId: '', teamId: '',
+      status: 'scheduled', cancelReason: '', rescheduled: false,
+      sessions: [{ id: id + '-s1', title: '', startsAt: date + 'T08:00:00+01:00', endsAt: date + 'T10:30:00+01:00' }] });
+  };
+  svc('svc1', sunday(0));
+  svc('svc2', sunday(1));
+  var person = function (id, w, status, reason) { return { id: id, workerId: w, status: status || 'assigned', swapReason: reason || '', decisionNote: '' }; };
+  var pos = function (id, name, needed, sort, people) { return { id: id, name: name, needed: needed, sort: sort, people: people || [] }; };
+  D.dutyRosters = [
+    { id: 'dr0', sessionId: 'e11-s1', departmentId: 'mnc', teamId: '', notes: '', status: 'published',
+      positions: [pos('dr0-p1', 'Sound desk', 1, 0, [person('d0', 'w01', 'confirmed')])] },
+    { id: 'dr1', sessionId: 'svc1-s1', departmentId: 'mnc', teamId: '', notes: 'Arrive by 7:15am for the sound check.', status: 'published',
+      positions: [pos('dr1-p1', 'Camera 1', 1, 0, [person('d1', 'w05', 'confirmed')]),
+                  pos('dr1-p2', 'Camera 2', 1, 1, [person('d2', 'w06', 'swap_requested', 'Travelling that weekend.')]),
+                  pos('dr1-p3', 'Sound desk', 2, 2, [person('d3', 'w01'), person('d4', 'w04')]),
+                  pos('dr1-p4', 'Projection', 1, 3)] },
+    { id: 'dr2', sessionId: 'svc1-s1', departmentId: 'ush', teamId: '', notes: '', status: 'published',
+      positions: [pos('dr2-p1', 'Main Hall, door 1', 2, 0, [person('d5', 'w05'), person('d6', 'w14', 'confirmed')]),
+                  pos('dr2-p2', 'Car park', 1, 1, [person('d7', 'w15')])] },
+    { id: 'dr3', sessionId: 'svc2-s1', departmentId: 'mnc', teamId: '', notes: '', status: 'draft',
+      positions: [pos('dr3-p1', 'Camera 1', 1, 0, [person('d8', 'w02')])] }
+  ];
+  D.currentWorker.notify.duty = true;
+  D.notifications.unshift({ id: 'n-duty', kind: 'duty', title: 'You’re on duty',
+    body: 'Sound desk · Sunday service, ' + new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(sunday(0) + 'T12:00:00Z')) + ', 08:00.', link: 'schedule.html#d-d3',
+    createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
+  D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+})();
+
+/* Step 3.6 · fictional department resources and SOPs (made up for testing).
+   Media: a guide edited once, a link, a leaders-only guide and an archived
+   guide. Ushering: one guide. versions = every saved copy, oldest first. */
+(function () {
+  var D = window.DEMO, ago = function (days) { return new Date(Date.now() - days * 86400000).toISOString(); };
+  var v = function (version, change, by, days, extra) { return Object.assign({ version: version, change: change, by: by, at: ago(days) }, extra); };
+  var item = function (r) {
+    r.versions = r.versions.map(function (x) {
+      return Object.assign({ title: r.title, kind: r.kind, body: r.body, url: r.url, audience: r.audience }, x);
+    });
+    r.version = r.versions.length;
+    r.updatedAt = r.versions[r.versions.length - 1].at;
+    return r;
+  };
+  D.resources = [
+    item({ id: 'res1', departmentId: 'mnc', title: 'Sunday service sound check', kind: 'guide', url: '', audience: 'all', archived: false,
+      body: '1. Arrive by 7:15am and switch on the mixer, then the amplifiers.\n2. Check every microphone with the person who will use it.\n3. Play the walk-in music at a low level from 7:45am.\n4. Tell the service coordinator when everything is ready.\n\nIf a microphone fails, swap it for a spare from the blue case and note it in the equipment book.',
+      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 30, { body: '1. Arrive by 7:30am and switch on the mixer.\n2. Check every microphone.\n3. Tell the service coordinator when ready.' }),
+                 v(2, 'edited', 'Rev. Samuel Bello', 6)] }),
+    item({ id: 'res2', departmentId: 'mnc', title: 'Camera rota spreadsheet', kind: 'link', url: 'https://example.invalid/media/camera-rota', audience: 'all', archived: false,
+      body: 'The shared rota for camera and projection volunteers.', versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 20)] }),
+    item({ id: 'res3', departmentId: 'mnc', title: 'If the live stream fails', kind: 'guide', url: '', audience: 'leaders', archived: false,
+      body: 'For leaders on duty.\n\n1. Keep the room recording running.\n2. Restart the streaming computer once.\n3. If it still fails after five minutes, post the agreed message on the church page and tell the Directorate.',
+      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 15)] }),
+    item({ id: 'res4', departmentId: 'ush', title: 'How we usher the first service', kind: 'guide', url: '', audience: 'all', archived: false,
+      body: '1. Meet in the foyer at 7:30am for prayer.\n2. Doors open at 7:45am; two ushers per door.\n3. Fill the front rows first and keep the aisle seats free for late arrivals.\n4. The offering starts from the front left.',
+      versions: [v(1, 'created', 'Bro. Michael Obi', 10)] }),
+    item({ id: 'res5', departmentId: 'mnc', title: 'Old projector start-up steps', kind: 'guide', url: '', audience: 'all', archived: true,
+      body: 'Switch on at the wall, wait two minutes, then press the power button twice. (Replaced by the new projector.)',
+      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 60), v(2, 'archived', 'Rev. Samuel Bello', 3)] })
+  ];
+})();
+
+/* Step 3.7 · fictional profession categories and approval dates (made up for
+   testing), so the Statistics page has something to count. The categories
+   match the database seed; a few are left blank on purpose ("Not given").
+   Approval dates are spread over the last few months, counted back from today. */
+(function () {
+  var D = window.DEMO;
+  var ago = function (days) { return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10); };
+  var facts = {
+    w01: ['Administration and office work', 150], w02: ['IT and technology', 140], w03: ['Education and training', 140],
+    w04: ['Student', 120], w05: ['Arts, design and media', 95], w06: ['Arts, design and media', 70],
+    w07: ['Business and sales', 60], w08: ['Health care', 130], w09: ['Education and training', 125],
+    w10: ['Student', 40], w11: ['Building, engineering and trades', 88], w12: ['Self-employed or trader', 33],
+    w13: ['', 110], w14: ['Public service', 100], w15: ['Health care', 52], w16: ['Student', 20],
+    w17: ['', 90], w18: ['Retired', 145], w19: ['Law', 65], w20: ['Education and training', 135],
+    w21: ['Health care', 12], w22: ['Student', 6], w23: ['', 80], w24: ['', 160], w25: ['', 75]
+  };
+  [D.currentWorker].concat(D.workers || []).forEach(function (w) {
+    var f = w && facts[w.id];
+    if (!f) return;
+    if (w.professionCategory == null) w.professionCategory = f[0];
+    if (!w.approvedOn) w.approvedOn = ago(f[1]);
+  });
 })();

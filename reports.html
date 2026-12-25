@@ -12,11 +12,19 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
-<!-- Attendance reports (Step 2.9): per event and per session, expected,
-     present, late, left early, excused, absent and to be confirmed, with the
-     number counted always shown. Each number opens its list. CSV export is
-     recorded in the export log first. The database decides who each person
-     may see. Script: assets/js/pages/reports.js; settings: APP.reports. -->
+<!-- Reports (Steps 2.9 and 3.8). Two tabs:
+     One event      per event and per session: expected, present, late, left
+                    early, excused, absent and to be confirmed (Step 2.9).
+     Across events  every event in a date range, added up by worker,
+                    department, team, ministry or event category, with the
+                    trend per month (Step 3.8).
+     Every CSV download and every print is recorded in the export log first.
+     The print layout (logo, title, filters, date printed, page numbers) gives
+     a PDF through the browser's Print → Save as PDF.
+     The database decides who each person may see.
+     Scripts: assets/js/pages/reports.js (one event), assets/js/report-print.js
+     (printing), assets/js/pages/report-summary.js (across events).
+     Settings: APP.reports in assets/js/config.js. -->
 <body data-page="reports">
   <a class="skip-link" href="#main">Skip to main content</a>
 
@@ -26,9 +34,22 @@
 
         <div class="page-head">
           <p class="eyebrow">Leadership</p>
-          <h1 class="page-title">Attendance reports</h1>
-          <p class="lead">Who was expected and who came, for each meeting or event. You see the people you’re responsible for.</p>
+          <h1 class="page-title">Reports</h1>
+          <p class="lead">Who was expected and who came: for one meeting or event, or across every event in a date range. You see the people you’re responsible for.</p>
         </div>
+
+        <p class="note" data-demo-only><span data-icon="help"></span>
+          <span>Demo: reports are counted from the fictional demo records. Downloads and prints aren’t logged in the demo.</span></p>
+
+        <div class="tabs no-print" role="tablist" aria-label="Kind of report">
+          <button class="tab" type="button" role="tab" id="tab-event" aria-controls="panel-event" aria-selected="true">One event</button>
+          <button class="tab" type="button" role="tab" id="tab-range" aria-controls="panel-range" aria-selected="false" tabindex="-1">Across events</button>
+        </div>
+
+        <!-- Shown only when printing: filled in by report-print.js -->
+        <div class="print-head" id="print-head"></div>
+
+        <div id="panel-event" role="tabpanel" aria-labelledby="tab-event">
 
         <section class="card page-section" id="rp-pick" aria-labelledby="rp-pick-title">
           <h2 class="card-title" id="rp-pick-title">Choose an event</h2>
@@ -61,12 +82,63 @@
             <h3 class="rp-list-title" id="rp-people-title" aria-live="polite"></h3>
             <div class="rp-list-actions">
               <button class="btn btn-outline btn-sm" type="button" id="rp-show-all" hidden>Show everyone</button>
+              <button class="btn btn-outline btn-sm" type="button" id="rp-print"><span data-icon="printer"></span> Print or save as PDF</button>
               <button class="btn btn-primary btn-sm" type="button" id="rp-csv"><span data-icon="upload"></span> Download CSV</button>
             </div>
           </div>
           <div id="rp-people"></div>
-          <p class="hint rp-note">The CSV holds names, registration numbers, departments and attendance for the list above (not reasons or contact details). Each download is recorded in the export log. Keep the file safe and delete it when you’re done.</p>
+          <p class="hint rp-note no-print">The CSV and the print hold names, registration numbers, departments and attendance for the list above (not reasons or contact details). Each download and print is recorded in the export log. Keep the file or paper safe and delete or shred it when you’re done.</p>
         </section>
+        </div>
+
+        <!-- ===== Across events (Step 3.8) ===== -->
+        <div id="panel-range" role="tabpanel" aria-labelledby="tab-range" hidden>
+          <section class="card page-section no-print" aria-labelledby="rx-pick-title">
+            <h2 class="card-title" id="rx-pick-title">Choose dates and how to group</h2>
+            <form class="rx-form" id="rx-form" novalidate>
+              <div class="field">
+                <label class="label" for="rx-from">From</label>
+                <input class="input" type="date" id="rx-from" required>
+              </div>
+              <div class="field">
+                <label class="label" for="rx-to">To</label>
+                <input class="input" type="date" id="rx-to" required>
+              </div>
+              <div class="field">
+                <label class="label" for="rx-group">Group by</label>
+                <select class="select" id="rx-group"></select>
+              </div>
+              <button class="btn btn-primary btn-sm" type="submit">Show report</button>
+            </form>
+            <p class="field-error" id="rx-error" role="alert" hidden></p>
+          </section>
+
+          <section class="card page-section" id="rx-report" aria-labelledby="rx-title" hidden>
+            <div class="rx-head">
+              <h2 class="card-title" id="rx-title" tabindex="-1"></h2>
+              <div class="rp-list-actions no-print">
+                <button class="btn btn-outline btn-sm" type="button" id="rx-print"><span data-icon="printer"></span> Print or save as PDF</button>
+                <button class="btn btn-primary btn-sm" type="button" id="rx-csv"><span data-icon="upload"></span> Download CSV</button>
+              </div>
+            </div>
+            <div class="rx-filters no-print">
+              <div class="field">
+                <label class="label" for="rx-dept">Department</label>
+                <select class="select" id="rx-dept"></select>
+              </div>
+              <div class="field">
+                <label class="label" for="rx-cat">Event category</label>
+                <select class="select" id="rx-cat"></select>
+              </div>
+            </div>
+            <p class="rp-rate" id="rx-rate" aria-live="polite"></p>
+            <h3 class="rx-sub">Trend by month</h3>
+            <ol class="funnel rx-trend" id="rx-trend"></ol>
+            <h3 class="rx-sub" id="rx-table-title"></h3>
+            <div class="table-wrap" id="rx-table"></div>
+            <p class="hint rp-note no-print">Present, late and left early count as attended; absent counts against; excused and “to be confirmed” are shown but left out of the rate. Someone in two departments, teams or ministries is counted in each. Only sessions that have ended are counted. The CSV and the print hold the table above (no contact details); each one is recorded in the export log.</p>
+          </section>
+        </div>
 
       </div>
     </main>
@@ -84,6 +156,8 @@
                      assets/js/admin-ui.js
                      assets/js/events.js
                      assets/js/attendance.js
-                     assets/js/pages/reports.js"></script>
+                     assets/js/report-print.js
+                     assets/js/pages/reports.js
+                     assets/js/pages/report-summary.js"></script>
 </body>
 </html>
