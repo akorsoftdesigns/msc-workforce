@@ -246,13 +246,18 @@
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var startAt = (!reduceMotion && lastTab >= 0 && lastTab < tabCount) ? lastTab : markIndex;
     indicator.style.setProperty('--tab', startAt);
+    var settle = function () { bottom.classList.add('is-settled'); };   // icon rises into the circle
     if (startAt !== markIndex) {
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           bottom.classList.add('is-sliding');
           indicator.style.setProperty('--tab', markIndex);
+          indicator.addEventListener('transitionend', settle, { once: true });
+          setTimeout(settle, 450);                                       // in case no transitionend
         });
       });
+    } else {
+      settle();
     }
     try { if (tabIndex !== -1) sessionStorage.setItem(STORE_TAB, String(tabIndex)); } catch (err) { /* blocked */ }
   }

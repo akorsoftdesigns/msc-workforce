@@ -297,7 +297,8 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   font-family: var(--font-head); font-weight: 600; font-size: 0.8125rem; line-height: 1.1;
 }
 .bottom-link:hover { color: var(--white); }
-/* Current tab: red label, white icon on a red pill (the pill is the sliding marker below) */
+/* Current tab: a raised blue circle sits in a notch cut into the bar, with the
+   white icon inside it and a red label underneath. The circle is the sliding marker. */
 .bottom-link[aria-current="page"], .bottom-link.is-active { color: var(--coral-on-blue); font-weight: 700; }
 .bottom-link[aria-current="page"] .bottom-icon, .bottom-link.is-active .bottom-icon { color: var(--white); }
 .bottom-indicator {
@@ -305,17 +306,23 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
   width: calc(100% / var(--tab-count, 5));
   transform: translateX(calc(var(--tab, 0) * 100%));
 }
-.bottom-indicator::before {     /* red bar along the top edge */
-  content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; border-radius: 0 0 3px 3px; background: var(--coral);
-}
-.bottom-indicator::after {      /* red pill behind the icon */
-  content: ""; position: absolute; top: 9px; left: 50%; width: 52px; height: 30px; margin-left: -26px;
-  border-radius: 999px; background: var(--coral-fill);
+.bottom-indicator::after {      /* the circle; its page-coloured ring makes the notch in the bar */
+  content: ""; position: absolute; top: -10px; left: 50%; width: 42px; height: 42px; margin-left: -21px;
+  border-radius: 50%; background: var(--blue);
+  box-shadow: 0 0 0 4px var(--bg), 0 4px 10px rgba(16, 28, 51, 0.2);
 }
 .bottom-nav.is-sliding .bottom-indicator { transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
-@media (prefers-reduced-motion: reduce) { .bottom-nav.is-sliding .bottom-indicator { transition: none; } }
-.bottom-icon { z-index: 1; }
-.bottom-icon { position: relative; display: flex; align-items: center; justify-content: center; height: 30px; }
+.bottom-icon {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 30px;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The current icon rises into the circle once the circle has arrived (app.js adds is-settled) */
+.bottom-nav.is-settled .bottom-link[aria-current="page"] .bottom-icon,
+.bottom-nav.is-settled .bottom-link.is-active .bottom-icon { transform: translateY(-11px); }
+.bottom-link[aria-current="page"] .bottom-icon .icon, .bottom-link.is-active .bottom-icon .icon { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav.is-sliding .bottom-indicator, .bottom-icon { transition: none; }
+}
 .bottom-icon .count-badge { position: absolute; top: -6px; left: 14px; box-shadow: 0 0 0 2px var(--blue); }
 @media (min-width: 1024px) { .bottom-nav { display: none; } }
 
