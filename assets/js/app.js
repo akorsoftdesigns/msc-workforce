@@ -184,7 +184,7 @@
   var bottom = document.createElement('nav');
   bottom.className = 'bottom-nav';
   bottom.setAttribute('aria-label', 'Main menu');
-  bottom.innerHTML = '<ul role="list">' +
+  bottom.innerHTML = '<div class="bottom-track"><span class="bottom-indicator" aria-hidden="true"></span><ul role="list">' +
     bottomItems.map(function (item) {
       var current = item.key === activeKey ? ' aria-current="page"' : '';
       var badge = item.key === 'notifications' ? countBadge() : '';
@@ -193,7 +193,69 @@
         '<span>' + esc(item.label.replace(/^My /, '')) + '</span></a></li>';
     }).join('') +
     '<li><button class="bottom-link' + (moreActive ? ' is-active' : '') + '" type="button" aria-haspopup="dialog" aria-controls="more-sheet">' +
-      '<span class="bottom-icon">' + icon('menu') + '</span><span>More</span></button></li></ul>';
+      '<span class="bottom-icon">' + icon('menu') + '</span><span>More</span></button></li></ul></div>';
+
+  /* Main screens vs inner screens (phone and tablet).
+     Main screens are the ones in the bottom bar (APP.mobileNav), opened at their
+     own file. Every other screen is an inner screen: no bottom bar, and a back
+     arrow in the header instead. Desktop keeps the sidebar on every screen. */
+  var thisFile = location.pathname.split('/').pop() || 'index.html';
+  function fileOf(href) { return String(href || '').split(/[?#]/)[0]; }
+  var tabIndex = -1;
+  bottomItems.forEach(function (item, i) {
+    if (item.key === currentKey && fileOf(item.href) === thisFile) tabIndex = i;
+  });
+  var isInner = tabIndex === -1;
+  if (isInner) document.body.classList.add('is-inner-page');
+
+  // Back arrow: goes back to the screen you came from. If you opened this screen
+  // directly (no earlier screen of this app to go back to), it goes to its parent
+  // screen instead, so it never leads nowhere.
+  if (isInner) {
+    var parent = (currentModule && fileOf(currentModule.href) && fileOf(currentModule.href) !== thisFile)
+      ? currentModule : home;                         // e.g. Meals → Meetings; others → Home
+    var pageTitle = pageKey === 'coming-soon' && currentModule
+      ? currentModule.label
+      : document.title.split(' · ')[0];
+    header.insertAdjacentHTML('afterbegin',
+      '<a class="icon-btn header-back" href="' + esc(hrefFor(parent)) + '">' + icon('arrow-left') +
+        '<span class="sr-only">Back</span></a>' +
+      '<span class="header-title">' + esc(pageTitle) + '</span>');
+    header.querySelector('.header-back').addEventListener('click', function (e) {
+      var ref = '';
+      try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (err) { ref = ''; }
+      var fromApp = ref && ref.origin === location.origin &&
+        !/(signin|register)\.html$/.test(ref.pathname) &&   // never back into sign-in
+        ref.href.split('#')[0] !== location.href.split('#')[0];
+      if (fromApp && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  }
+
+  // Sliding red marker: on a main screen it slides from the tab you were on
+  // to this one. Remembered for this visit only (sessionStorage), no personal data.
+  var STORE_TAB = 'mscw.lastTab';
+  var indicator = bottom.querySelector('.bottom-indicator');
+  var tabCount = bottomItems.length + 1;               // + "More"
+  bottom.style.setProperty('--tab-count', tabCount);
+  var markIndex = tabIndex !== -1 ? tabIndex : (moreActive ? tabCount - 1 : -1);
+  if (markIndex === -1) {
+    indicator.hidden = true;
+  } else {
+    var lastTab = -1;
+    try { lastTab = parseInt(sessionStorage.getItem(STORE_TAB), 10); } catch (err) { /* blocked */ }
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var startAt = (!reduceMotion && lastTab >= 0 && lastTab < tabCount) ? lastTab : markIndex;
+    indicator.style.setProperty('--tab', startAt);
+    if (startAt !== markIndex) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          bottom.classList.add('is-sliding');
+          indicator.style.setProperty('--tab', markIndex);
+        });
+      });
+    }
+    try { if (tabIndex !== -1) sessionStorage.setItem(STORE_TAB, String(tabIndex)); } catch (err) { /* blocked */ }
+  }
 
   // "More" sheet (native <dialog>: handles focus and the Esc key)
   var sheet = document.createElement('dialog');
