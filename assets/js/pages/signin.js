@@ -8,6 +8,10 @@
   'use strict';
 
   var APP = window.APP;
+  // Real sign-in is the app's normal mode (APP.connection.mode): no test notes
+  if ((APP.connection || {}).mode === 'connected') {
+    document.querySelectorAll('[data-demo-only]').forEach(function (el) { el.hidden = true; });
+  }
   var S = window.MSC;
   var A = window.MSCAuth;
   var icon = window.icon;

@@ -166,17 +166,15 @@
       APP.roles.map(function (r) {
         return '<option value="' + esc(r.key) + '"' + (r.key === role ? ' selected' : '') + '>' + esc(r.label) + '</option>';
       }).join('') + '</select></label>';
-  } else if (APP.dataMode === 'connected') {
-    // Connected to the test database (Step 1.9e): say so, and offer Sign out
-    demo = document.createElement('div');
-    demo.className = 'demo-banner';
-    demo.setAttribute('role', 'note');
-    var saves = ((APP.connection && APP.connection.savesOn) || []).indexOf(currentKey) !== -1;
-    demo.innerHTML =
-      '<p><strong>Test database</strong> · Fictional data, as the access rules allow you to see it. ' +
-        (saves ? 'Changes on this screen are saved.' : 'Changes on this screen aren’t saved yet.') + '</p>' +
-      '<a href="' + esc((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1">Sign out</a>';
   }
+
+  // Connected: "Sign out" at the end of the menu (sidebar and the phone's More sheet)
+  var signOutHTML = APP.dataMode === 'connected'
+    ? '<div class="nav-group"><ul role="list"><li><a class="nav-link" href="' +
+        esc(((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1') +
+        '" data-label="Sign out">' + icon('log-out') + '<span class="nav-label">Sign out</span></a></li></ul></div>'
+    : '';
+  if (signOutHTML) sidebar.querySelector('#sidebar-nav').insertAdjacentHTML('beforeend', signOutHTML);
 
   // Bottom navigation (phone and tablet)
   var mobileKeys = APP.mobileNav || [];
@@ -205,7 +203,7 @@
   sheet.innerHTML =
     '<div class="sheet-head"><h2 id="more-title">More</h2>' +
       '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
-    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + '</nav>';
+    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
 
   // Assemble: [sidebar] [content: demo, header, main] + bottom nav + sheet
   var content = document.createElement('div');

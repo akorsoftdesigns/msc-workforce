@@ -60,11 +60,10 @@ window.APP = {
   //   allowModeSwitch       true = a page address ending ?mode=connected (or
   //                         ?mode=demo) switches for that browser tab, for testing
   connection: {
-    mode: 'demo',
+    // 26 Dec 2026: 'connected' on the live site, for practice with real sign-in
+    // (still the test database). Opened as a file, the app always uses the demo.
+    mode: 'connected',
     allowModeSwitch: true,
-    // Screens whose changes save to the database in connected mode (page keys).
-    // The others still change the screen only, and their banner says so.
-    savesOn: ['departments', 'teams', 'ministries', 'registrations', 'datacall', 'duplicates', 'directory'],
     url: 'https://urzulvifpdinwzbikmts.supabase.co',
     publishableKey: 'sb_publishable_y-yEioOdH4vsc0lLKEGVQQ_jdAucsXG',
     rememberSignIn: true,
