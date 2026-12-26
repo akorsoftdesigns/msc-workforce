@@ -144,7 +144,7 @@
   var header = document.createElement('header');
   header.className = 'app-header';
   header.innerHTML =
-    '<a class="brand brand-mobile" href="' + esc(hrefFor(home)) + '">' + brandHTML('white') + '<span class="sr-only"> home</span></a>' +
+    '<a class="brand brand-mobile" href="' + esc(hrefFor(home)) + '">' + brandHTML('blue') + '<span class="sr-only"> home</span></a>' +
     '<div class="header-spacer"></div>' +
     '<a class="icon-btn header-bell" href="' + esc(hrefFor(notifications)) + '">' + icon('bell') +
       '<span class="sr-only">Notifications</span>' + countBadge() + '</a>' +
@@ -308,8 +308,23 @@
   moreBtn.addEventListener('click', function () {
     if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
   });
-  sheet.querySelector('[data-close]').addEventListener('click', function () { sheet.close(); });
-  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); }); // tap outside
+  // Close with a slide-down (the slide-up on opening is CSS: .sheet[open])
+  function closeSheet() {
+    if (!sheet.open || sheet.classList.contains('is-closing')) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { sheet.close(); return; }
+    sheet.classList.add('is-closing');
+    var done = function () {
+      if (!sheet.classList.contains('is-closing')) return;
+      sheet.classList.remove('is-closing');
+      sheet.close();
+    };
+    sheet.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 300);                                   // in case no animationend
+  }
+  sheet.querySelector('[data-close]').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); }); // tap outside
+  sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });      // Esc / phone back
   sheet.addEventListener('close', function () { moreBtn.focus(); });
 
   // Demo role switcher: remember the choice and redraw
