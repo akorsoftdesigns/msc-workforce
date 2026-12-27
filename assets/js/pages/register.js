@@ -1,6 +1,8 @@
 /* ==========================================================================
    MSC Workforce — the friendly registration (register.html), 27 Dec 2026
 
+   Welcome (hello) the first thing anyone signed out sees, on this page or on
+                  Home: "I'm new" starts Part 1, "I've been here before" signs in.
    Part 1 (join)  anyone may start; the invitation code is needed partway.
                   Ends when the email code is typed: the answers are sent
                   (submit_registration) and the Directorate decides.
@@ -31,7 +33,7 @@
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   let d = { also: [] };        // the answers
-  let stage = 'join', at = 'congrats', edit = false;
+  let stage = 'join', at = 'hello', edit = false;
   let user = null;             // the signed-in account
   let worker = null;           // their record, once approved
   let reg = null;              // their registration
@@ -60,7 +62,7 @@
   /* ---- Answers kept on this device ---------------------------------------- */
   const STORE = LIVE ? 'mscw.register' : 'mscw.register.demo';
   function keep() {
-    if (stage !== 'join' && stage !== 'more') return;
+    if ((stage !== 'join' && stage !== 'more') || at === 'hello') return;
     try { localStorage.setItem(STORE, JSON.stringify({ on: Date.now(), who: stage === 'more' && user ? user.id : '', stage, at, d })); } catch (e) { /* blocked: carry on without */ }
   }
   function forget() { try { localStorage.removeItem(STORE); } catch (e) { /* nothing kept */ } }
@@ -75,7 +77,8 @@
 
   /* ---- Building blocks ----------------------------------------------------- */
   const opt = o => o ? ' <small>(optional)</small>' : '';
-  const txt = (id, label, o = {}) => `<div class="f"><label class="l" for="${id}">${label}${opt(o.opt)}</label><input class="t ${o.cls || ''}" id="${id}" type="${o.type || 'text'}" value="${esc(d[id] || '')}" autocomplete="${o.auto || 'off'}" ${o.mode ? `inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}"></div>`;
+  const txt = (id, label, o = {}) => `<div class="f fl"><label class="l" for="${id}">${label}${opt(o.opt)}</label><input placeholder=" " class="t ${o.cls || ''}" id="${id}" type="${o.type || 'text'}" value="${esc(d[id] || '')}" autocomplete="${o.auto || 'off'}" ${o.mode ? `inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}"></div>`;
+  const secretBox = auto => `<div class="f fl"><label class="l" for="pass">Password</label><div class="pw"><input placeholder=" " class="t" id="pass" type="password" autocomplete="${auto}" maxlength="72"><button type="button" data-show aria-label="Show password">${icon('eye')}</button></div></div>`;
   const sel = (id, label, list, o = {}) => `<div class="f"><label class="l" for="${id}">${label}${opt(o.opt)}</label><select id="${id}"><option value="">Choose…</option>${list.map(x => `<option${d[id] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
   const picks = (id, list, side) => `<div class="picks${side ? ' side' : ''}">${list.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="pick${d[id] === v ? ' on' : ''}" data-pick="${id}" data-v="${esc(v)}">${esc(t)}${side ? '' : icon('arrow-right')}</button>`; }).join('')}</div>`;
   const ck = (id, t, s, on) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></label>`;
@@ -83,7 +86,7 @@
   const need = (id, msg) => val(id) ? '' : [id, msg];
   const rows = l => '<dl>' + l.map(([k, x, p]) => `<div><span><dt>${k}</dt><dd>${esc(x)}</dd></span>${p ? `<button type="button" data-edit="${p}" aria-label="Change ${k}">Change</button>` : ''}</div>`).join('') + '</dl>';
   const safe = (ic, t) => `<p class="safe">${icon(ic)}<span>${t}</span></p>`;
-  const AGREE = () => ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church work, updates and birthday greetings by email and in the app. We never sell them.', d.agree);
+  const AGREE = () => ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church purposes and updates, by email and in the app.', d.agree);
   const NOTAGREED = ['agree', 'Please tick the box, so we can register you.'];
   const confetti = () => '<div class="conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 5) % 98}%;top:${i % 2 ? 3 + (i * 7) % 16 : 80 + (i * 5) % 17}%;background:${['#FF485E', '#fff', '#FF9EAC', '#6E8BD6'][i % 4]};transform:rotate(${i * 47}deg);animation-delay:${i * 25}ms;opacity:.9"></i>`).join('') + '</div>';
 
@@ -92,6 +95,11 @@
     const one = (x, y, z, c) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M14 100c2-24 18-30 36-30s34 6 36 30z" fill="${c}"/><path d="M41 58h18v16c-5 7-13 7-18 0z" fill="#6B4226"/><ellipse cx="50" cy="43" rx="18" ry="22" fill="#7C4E2E"/><path d="M31 40c-2-22 10-26 19-26s21 4 19 26c-3-10-8-13-19-13s-16 3-19 13z" fill="#1C1412"/>${k === 'shades' ? '<path d="M30 38h40v4c0 8-16 8-18 0h-4c-2 8-18 8-18 0z" fill="#101C33"/>' : '<circle cx="43" cy="43" r="2" fill="#1C1412"/><circle cx="57" cy="43" r="2" fill="#1C1412"/>'}<path d="M42 53q8 7 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${k === 'far' ? '#8FA3C7' : '#C9D6EE'}"/>${k === 'group' ? one(-22, 8, .8, '#1B3068') + one(42, 8, .8, '#5B6B82') + one(6, 14, .88, '#CF2444') : k === 'far' ? one(34, 58, .32, '#CF2444') + '<rect width="100" height="100" fill="#101C33" opacity=".35"/>' : one(0, 0, 1, '#CF2444')}</svg>`;
   }
+  const hello = () => S.greeting() + ', welcome to MSC Workforce forum.';
+  const PRIVATE_NOTE = '<b>Your details are private.</b> We use them only for church purposes and to send you updates.';
+  // The greeting follows the clock, even if the page is left open
+  S.keepGreeting(() => { const h = at === 'hello' && root.querySelector('h1'); if (h && h.textContent !== hello()) h.textContent = hello(); });
+  const door = (key, t) => `<button type="button" class="door ${key}" data-door="${key}">${t}${icon('arrow-right')}</button>`;
   const SAMPLES = () => `<div class="eg">${[['', 'Like this'], ['shades', 'No sunglasses'], ['group', 'Just you'], ['far', 'Not dark or far']].map(([k, t]) => `<figure${k ? '' : ' class="yes"'}><div>${face(k)}</div><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
   function photoArea() {
     return `<div class="face">${photo.url ? confetti() + `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>` : SAMPLES()}
@@ -122,18 +130,25 @@
 
   /* ---- THE PAGES ------------------------------------------------------------ */
   const PAGES = {
+    /* The first thing anyone sees */
+    hello: { big: 1, scene: 1, when: () => !user, h: hello, p: () => 'Let’s get you started.',
+      a: () => `<p class="lead">Let’s get you started.</p><div class="doors">${door('new', 'I’m new, and ready to join')}${door('old', 'I’ve been here before')}</div><p class="private">${icon('lock')}<span>${PRIVATE_NOTE}</span></p>`, own: 1 },
+    signin: { scene: 1, h: () => 'Welcome back! We’ve missed you.', p: () => 'Sign in, and let’s carry on serving God together.', back: () => go('join', 'hello'),
+      a: () => txt('email', 'Email address', { type: 'email', auto: 'username', mode: 'email', max: 120 }) + secretBox('current-password') + `<p class="hint forgot"><a href="signin.html#forgot">Forgot my password</a></p>${LIVE ? '' : '<p class="hint">This is a demo: please don’t use a real password.</p>'}`,
+      ok: () => need('email', 'Type the email address you registered with.') || need('pass', 'Type your password too.'), act: enter, next: 'Sign in', skip: () => 'Don’t have an account? <b>Register</b>', onskip: () => join() },
+
     /* Part 1 */
-    congrats: { big: 1, icon: 'heart', conf: 1, h: () => 'Congratulations! You did it!', p: () => 'You’ve finished your Workers in Training programme, and we’re so proud of you. Welcome to the MSC Workers platform.', next: 'Thank you!', skip: () => user ? '' : 'I’ve registered before: sign in', onskip: signIn },
+    congrats: { big: 1, icon: 'heart', conf: 1, h: () => 'Congratulations! You did it!', p: () => 'You’ve finished your Workers in Training programme, and we’re so proud of you. Welcome to the MSC Workers platform.', next: 'Thank you!', skip: () => user ? '' : 'Go back', onskip: () => go('join', 'hello') },
     believe: { big: 1, icon: 'heart', h: () => 'We believe you were blessed.', p: () => 'And we believe you’re ready to come in and work for God. How are you feeling?', a: () => picks('feel', [['ready', 'Blessed and ready to serve!'], ['nervous', 'Excited, and a little nervous'], ['learn', 'Ready to keep learning']]) },
     first: { h: () => ({ ready: 'That’s what we love to hear!', nervous: 'That’s okay. God is with you, and so are we.', learn: 'We love that heart!' })[d.feel] || 'Let’s start with your name.', p: () => 'First things first: what can we call you?', a: () => txt('first', 'Your first name', { auto: 'given-name', max: 40 }), ok: () => need('first', 'Tell us your first name, so we know what to call you.') },
     gender: { h: () => `Nice to meet you, ${d.first}!`, p: () => 'Are you male or female?', a: () => picks('gender', ['Male', 'Female'], 1) },
     last: { h: () => `That’s good to know, ${me()}.`, p: () => 'Now let’s complete your name.', a: () => txt('middle', 'Middle name', { opt: 1, auto: 'additional-name' }) + txt('last', 'Surname', { auto: 'family-name' }), ok: () => need('last', 'We need your surname too.') },
     marital: { h: () => `${d.first} ${d.last}. What a lovely name!`, p: () => `What’s your marital status, ${bro()}?`, a: () => picks('marital', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']) },
     code: { h: () => `You’re doing great, ${bro()}.`, p: () => 'Do you have your invitation code? The Workers’ Directorate gave it to you.', a: () => txt('code', 'Invitation code', { cls: 'code', max: 20 }) + `<p class="hint">No code yet? Ask the Workers’ Directorate, then come back. We’ll keep your answers on this device.${LIVE ? '' : ' For this demo, use <b>MSC-DEMO-2345</b>.'}</p>`, ok: () => need('code', 'Enter your invitation code to carry on.'), act: checkCode, next: 'Check my code' },
-    dob: { h: () => stage === 'fix' ? `Nearly there, ${bro()}.` : `You’re in, ${me()}! Welcome to the family.`, p: () => 'What’s your date of birth?', a: () => `<div class="three">${sel('day', 'Day', Array.from({ length: 31 }, (_, i) => String(i + 1)))}${sel('month', 'Month', MONTHS)}${sel('year', 'Year', Array.from({ length: 90 }, (_, i) => String(new Date().getFullYear() - 10 - i)))}</div>` + safe('lock', '<b>This is only for the Workers’ Directorate.</b> No one else will see your year of birth or your age. On your special day, we’ll simply celebrate you!'),
+    dob: { h: () => stage === 'fix' ? `Nearly there, ${bro()}.` : `You’re in, ${me()}! Welcome to the family.`, p: () => 'What’s your date of birth?', a: () => `<div class="three">${sel('day', 'Day', Array.from({ length: 31 }, (_, i) => String(i + 1)))}${sel('month', 'Month', MONTHS)}${sel('year', 'Year', Array.from({ length: 90 }, (_, i) => String(new Date().getFullYear() - 10 - i)))}</div>` + safe('lock', '<b>This is for the Workers’ Directorate.</b> No one else will see your year of birth or your age.'),
       ok: () => need('day', 'Choose the day you were born.') || need('month', 'Choose the month too.') || need('year', 'Choose the year too.') || (new Date(+val('year'), MONTHS.indexOf(val('month')), +val('day')).getDate() !== +val('day') ? ['day', `${val('month')} ${val('year')} doesn’t have that many days.`] : '') },
-    email: { when: () => !user, h: () => `Thank you, ${bro()}. That’s safe with us.`, p: () => 'What’s your email address? You’ll use it to sign in, so it’s your username.', a: () => txt('email', 'Email address', { type: 'email', auto: 'email', mode: 'email', max: 120 }), ok: () => /^\S+@\S+\.\S{2,}$/.test(val('email')) ? '' : ['email', 'That doesn’t look like an email address. Try something like name@example.com.'] },
-    pass: { when: () => !user, h: () => 'Now let’s keep your account safe.', p: () => 'Choose a password only you know.', a: () => `<div class="f"><label class="l" for="pass">Password</label><div class="pw"><input class="t" id="pass" type="password" autocomplete="new-password" maxlength="72"><button type="button" data-show>Show</button></div></div><p class="hint">At least ${CFG.passwordMinLength} characters. A short sentence you’ll remember works well.${LIVE ? '' : ' This is a demo: please don’t use a real password.'}</p>` + AGREE(), ok: () => val('pass').length < CFG.passwordMinLength ? ['pass', `Make it a little longer: at least ${CFG.passwordMinLength} characters.`] : val('agree') ? '' : NOTAGREED, act: makeAccount },
+    email: { when: () => !user, h: () => `Thank you, ${bro()}. That’s safe with us.`, p: () => 'What’s your email address? You’ll use it to sign in, so it’s your username.', a: () => txt('email', 'Email address', { type: 'email', auto: 'email', mode: 'email', max: 120 }), ok: () => /^\S+@\S+\.\S{2,}$/.test(val('email')) ? '' : ['email', 'That doesn’t look like an email address. Try something like name@example.com.'], skip: () => 'Already have an account? <b>Sign in</b>', onskip: () => go('single', 'signin') },
+    pass: { when: () => !user, h: () => 'Now let’s keep your account safe.', p: () => 'Choose a password only you know.', a: () => secretBox('new-password') + `<p class="hint">At least ${CFG.passwordMinLength} characters. A short sentence you’ll remember works well.${LIVE ? '' : ' This is a demo: please don’t use a real password.'}</p>` + AGREE(), ok: () => val('pass').length < CFG.passwordMinLength ? ['pass', `Make it a little longer: at least ${CFG.passwordMinLength} characters.`] : val('agree') ? '' : NOTAGREED, act: makeAccount },
     otp: { when: () => !user, h: () => `Check your email, ${me()}.`, p: () => `We’ve sent a code to ${d.email}. Type it here, so we know it’s really you.`, a: () => txt('otp', 'Code from your email', { cls: 'code', mode: 'numeric', max: 10, auto: 'one-time-code' }) + `<p class="hint">Nothing there? Look in your spam folder. If you already have an account with this email, <a href="signin.html?next=register.html">sign in</a> instead.${LIVE ? '' : ' For this demo, use <b>123456</b>.'}</p>`, ok: () => /^\d{6,10}$/.test(val('otp').replace(/\s/g, '')) ? '' : ['otp', 'Type the numbers from the newest email we sent you.'], act: confirmEmail, next: 'Confirm my email', skip: () => 'Send me a new code', onskip: resend },
     agree: { when: () => !!user, h: () => `Nearly there, ${bro()}.`, p: () => `You’re signed in as ${user.email}, so there’s just one thing left.`, a: AGREE, ok: () => val('agree') ? '' : NOTAGREED, act: send, next: 'Send my registration' },
 
@@ -162,7 +177,7 @@
     trouble: { big: 1, icon: 'alert', h: () => 'We can’t reach the church just now.', p: () => 'Check your internet connection and try again. Your answers are safe on this device.', next: 'Try again', act: start }
   };
   const LISTS = {
-    join: ['congrats', 'believe', 'first', 'gender', 'last', 'marital', 'code', 'dob', 'email', 'pass', 'otp', 'agree'],
+    join: ['hello', 'congrats', 'believe', 'first', 'gender', 'last', 'marital', 'code', 'dob', 'email', 'pass', 'otp', 'agree'],
     fix: ['info', 'first', 'gender', 'last', 'marital', 'dob', 'resend'],
     more: ['approved', 'photo', 'phone', 'street', 'dept', 'team', 'also', 'work', 'check', 'done'],
     single: []
@@ -173,14 +188,17 @@
   const list = () => LISTS[stage].filter(k => !PAGES[k].when || PAGES[k].when());
 
   /* ---- Drawing and moving --------------------------------------------------- */
+  let drawn = '';
   function draw(focus, message) {
     const p = PAGES[at], l = list(), i = l.indexOf(at), a = p.a ? p.a() : '', skip = p.skip ? p.skip() : '';
     const pc = Math.round(Math.max(i, 0) / Math.max(l.length - 1, 1) * 100);
     const top = p.big
-      ? (p.conf ? confetti() : '') + `<div><div class="badge">${p.face && photo.url ? `<img src="${esc(photo.url)}" alt="Your photo">` : icon(p.icon)}</div></div>`
-      : `<div class="reg-top">${i > 0 || edit ? `<button class="reg-back" type="button" aria-label="Go back">${icon('arrow-left')}</button>` : ''}${i >= 0 ? `<div class="reg-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>` : ''}</div>`;
-    root.className = 'reg-page' + (p.big ? ' big' : '');
-    root.innerHTML = `<header class="say">${top}<h1 tabindex="-1">${esc(p.h())}</h1><p>${esc(p.p())}</p></header><section class="ans"><form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${/data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip">${skip}</button>` : ''}</form></section>`;
+      ? (p.conf ? confetti() : '') + (p.scene ? '' : `<div><div class="badge">${p.face && photo.url ? `<img src="${esc(photo.url)}" alt="Your photo">` : icon(p.icon)}</div></div>`)
+      : `<div class="reg-top">${i > (stage === 'join' ? 1 : 0) || edit || p.back ? `<button class="reg-back" type="button" aria-label="Go back">${icon('arrow-left')}</button>` : ''}${i >= 0 ? `<div class="reg-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>` : ''}</div>`;
+    root.className = 'reg-page' + (p.big ? ' big' : '') + ' at-' + at + (drawn !== stage + at ? ' slide' : '');    // the sheet slides in on a new page only
+    drawn = stage + at;
+    document.body.classList.toggle('with-scene', !!p.scene);    // phones show the photo on these pages only
+    root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}<h1 tabindex="-1">${esc(p.h())}</h1>${p.p() ? `<p>${esc(p.p())}</p>` : ''}</header><section class="ans"><form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form></section>`;
     window.scrollTo(0, 0);
     if (focus) root.querySelector('h1').focus({ preventScroll: true });
     keep();
@@ -249,14 +267,19 @@
     const b = e.target.closest('button');
     if (!b) return;
     const x = b.dataset;
-    if (x.pick) {
+    if (x.door) {
+      // A little cheer, then on
+      if (root.classList.contains('picked')) return;
+      b.classList.add('on'); root.classList.add('picked'); document.body.classList.add('picked-door');
+      setTimeout(() => { document.body.classList.remove('picked-door'); if (x.door === 'new') join(); else go('single', 'signin'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
+    } else if (x.pick) {
       if (x.pick === 'dept' && d.dept !== x.v) { d.team = ''; d.also = d.also.filter(k => k !== x.v); }
       if (x.pick === 'gender' && d.gender !== x.v) deck = [];
       d[x.pick] = x.v; onward();
     } else if (x.edit) { at = x.edit; edit = true; draw(true); }
     else if (b.classList.contains('skip')) PAGES[at].onskip();
-    else if (b.classList.contains('reg-back')) { if (edit) { edit = false; at = CHECKPAGE[stage]; draw(true); } else step(-1); }
-    else if ('show' in x) { const i = $('pass'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.textContent = s ? 'Hide' : 'Show'; }
+    else if (b.classList.contains('reg-back')) { if (PAGES[at].back) PAGES[at].back(); else if (edit) { edit = false; at = CHECKPAGE[stage]; draw(true); } else step(-1); }
+    else if ('show' in x) { const i = $('pass'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.innerHTML = icon(s ? 'eye-off' : 'eye'); b.setAttribute('aria-label', s ? 'Hide password' : 'Show password'); }
   });
   document.addEventListener('mscw:install', () => {
     if (at !== 'install') return;
@@ -305,9 +328,15 @@
   function sendFixed() {
     return rpc('update_my_registration', { p_answers: answers() }).then(() => { go('single', 'waiting'); return 'gone'; });
   }
-  function startAgain() { forget(); const signedIn = stage === 'more' || worker; d = { also: [] }; if (signedIn) { start(); return; } go('join', 'congrats'); }
-  function signIn() { location.href = 'signin.html?next=register.html'; }
-  function signOut() { A.signOut().then(() => { location.href = 'signin.html?next=register.html'; }); }
+  function startAgain() { forget(); const signedIn = stage === 'more' || worker; d = { also: [] }; if (signedIn) { start(); return; } go('join', user ? 'congrats' : 'hello'); }
+  /** "I'm new": from the start, or from where they stopped on this device. */
+  function join() { const k = kept('join'); if (k && LISTS.join.indexOf(k.at) > 2) resume(k); else go('join', 'congrats'); }
+  /** Signs in here; signin.html then asks for the two-step code if the role needs one, and opens Home. */
+  function enter(secret) {
+    if (!LIVE) return home();
+    return A.signIn(d.email, secret.pass).then(told).then(() => { location.href = 'signin.html?next=index.html'; return 'gone'; });
+  }
+  function signOut() { A.signOut().then(() => { location.href = 'register.html'; }); }
   function home() { location.href = 'index.html'; return 'gone'; }
 
   /* ---- The photo --------------------------------------------------------------- */
@@ -361,8 +390,8 @@
   /* ---- Where this person is ------------------------------------------------------ */
   function resume(s) {
     d = Object.assign({ also: [] }, s.d);
-    if (LISTS[s.stage].indexOf(s.at) > 1) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
-    else go(s.stage, s.at);
+    if (LISTS[s.stage].indexOf(s.at) > (s.stage === 'join' ? 2 : 1)) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
+    else go(s.stage, s.stage === 'join' ? (user ? 'congrats' : 'hello') : s.at);
   }
   const first = q => q.then(r => { if (r.error) throw r.error; return (r.data || [])[0] || null; });
   const all = q => q.then(r => { if (r.error) throw r.error; return r.data || []; });
@@ -372,12 +401,12 @@
       depts = (window.DEMO.departments || []).filter(x => x.active !== false).map(x => ({ id: x.id, name: x.name, abbr: x.abbr,
         teams: (x.teams || []).filter(t => t.active !== false).map(t => t.name) }));
       const s = kept('more') || kept('join');
-      if (s) resume(s); else go('join', 'congrats');
+      if (s) resume(s); else go('join', 'hello');
       return 'gone';
     }
     return A.session().then(told).then(s => {
       user = s.session ? s.session.user : null;
-      if (!user) { const k = kept('join'); if (k) resume(k); else go('join', 'congrats'); return; }
+      if (!user) { const k = kept('join'); if (k) resume(k); else go('join', 'hello'); return; }
       return Promise.all([
         first(db.from('workers').select('id, title, first_name, setup_pending').eq('profile_id', user.id).is('merged_into', null).limit(1)),
         first(db.from('registrations').select('status, answers, reason, info_request').eq('profile_id', user.id).order('submitted_at', { ascending: false }).limit(1)),

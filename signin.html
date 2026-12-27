@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sign in · MSC Workforce</title>
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#1B3068">
   <!-- Demo: keep out of search engines until the church approves going public -->
   <meta name="robots" content="noindex, nofollow">
   <!-- App icons (Step 5.1). The manifest is added by install.js on https only. -->
@@ -14,6 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/register.css">
 </head>
 <!--
   Sign in (public page). Step 1.9c.
@@ -24,7 +25,9 @@
   - Must be opened from a web address (GitHub Pages or a local test server):
     email links can't point at a file on someone's computer.
 -->
-<body data-page="signin">
+<body class="side with-scene" data-page="signin">
+  <!-- Same look as register.html: assets/css/register.css -->
+  <div class="scene" aria-hidden="true"><img src="assets/images/welcome-worship.webp" srcset="assets/images/welcome-worship-small.webp 960w, assets/images/welcome-worship.webp 1440w, assets/images/welcome-worship-large.webp 1920w" sizes="(max-width: 999px) max(100vw, 84vh), max(75vw, 134vh)" alt=""></div>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="public-header">

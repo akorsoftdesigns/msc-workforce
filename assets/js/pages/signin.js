@@ -35,10 +35,14 @@
   document.querySelectorAll('[data-brand]').forEach(function (el) { el.innerHTML = S.brandHTML('white'); });
 
   /* ---- Showing screens -------------------------------------------------- */
+  var shown = '';
   function show(name, message) {
     screens.forEach(function (s) { s.hidden = s.getAttribute('data-screen') !== name; });
     var screen = document.querySelector('[data-screen="' + name + '"]');
     clearErrors(screen);
+    // The white sheet slides in again when the screen changes (register.css)
+    if (shown && shown !== 'loading' && shown !== name) { var sheet = document.getElementById('main'); sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''; }
+    shown = name;
     if (message) showSummary(screen, [], message);
     var heading = screen.querySelector('[tabindex="-1"]');
     if (heading && !message) heading.focus();
@@ -277,7 +281,7 @@
       show('signin', 'That email link has expired or was already used. Request a new one with “Forgot your password?”.');
       return;
     }
-    if (!r.ok || !r.session) { show('signin'); return; }
+    if (!r.ok || !r.session) { show(hash === '#forgot' ? 'forgot' : 'signin'); return; }
     afterSignIn();
   });
 })();

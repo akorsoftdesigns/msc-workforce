@@ -681,7 +681,10 @@
     var A = window.MSCAuth;
     if (!A.configured()) throw new Error('This copy of the app isn’t connected to the workforce database.');
     return A.session().then(function (s) {
-      if (!s.ok || !s.session) { window.MSC.clearOffline(); toSignIn(); return null; }
+      if (!s.ok || !s.session) { window.MSC.clearOffline();
+        // Opening the app signed out: the welcome screen, with its two choices
+        if (document.body.getAttribute('data-page') === 'home') location.replace(C.welcomePage || 'register.html'); else toSignIn();
+        return null; }
       var user = s.session.user;
       db = offlineGuard(A.db());
       return Promise.all([fetchAll(db, user.id), A.twoStepStatus()]).then(function (res) {

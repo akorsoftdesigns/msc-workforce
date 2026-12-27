@@ -18,11 +18,11 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-6';
+var VERSION = 'mscw-ui-12';
 var NETWORK_WAIT = 4000;   // milliseconds to wait for the website before using the copy
 
 var CORE_FILES = [
-  './', 'index.html', 'id.html', 'schedule.html', 'profile.html', 'signin.html',
+  './', 'index.html', 'id.html', 'schedule.html', 'profile.html', 'signin.html', 'register.html',
   'manifest.webmanifest',
   'assets/css/app.css',
   'assets/fonts/montserrat-latin.woff2', 'assets/fonts/dm-sans-latin.woff2',
@@ -33,7 +33,8 @@ var CORE_FILES = [
   'assets/js/events.js', 'assets/js/birthdays.js', 'assets/js/meeting-notes.js',
   'assets/js/duties.js', 'assets/js/volunteers.js', 'assets/js/qr.js', 'assets/js/location.js',
   'assets/js/pages/home.js', 'assets/js/pages/id.js', 'assets/js/pages/schedule.js',
-  'assets/js/pages/profile.js', 'assets/js/pages/signin.js'
+  'assets/js/pages/profile.js', 'assets/js/pages/signin.js',
+  'assets/images/welcome-worship.webp', 'assets/css/register.css', 'assets/js/register-words.js', 'assets/js/datacall.js', 'assets/js/pages/register.js'
 ];
 
 /** Shown offline for a page that was never opened on this device. */

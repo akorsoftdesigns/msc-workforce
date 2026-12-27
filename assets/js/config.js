@@ -68,6 +68,7 @@ window.APP = {
     publishableKey: 'sb_publishable_y-yEioOdH4vsc0lLKEGVQQ_jdAucsXG',
     rememberSignIn: true,
     signInPage: 'signin.html',
+    welcomePage: 'register.html',      // what someone signed out sees when they open the app
     // Emails in connected mode (Step 1.9f), sent through the church's mailbox.
     // Switch on only once the mailbox is set up in Supabase
     // (see supabase/email-setup.md).

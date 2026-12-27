@@ -81,6 +81,20 @@
     } catch (e) { /* storage blocked: nothing was saved */ }
   }
 
-  window.MSC = { clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
+  /** The greeting for the time on this phone or computer, used by every page:
+      12:00am-11:59am morning, 12:00pm-3:59pm afternoon, 4:00pm-11:59pm evening. */
+  function greeting() {
+    var hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 16 ? 'Good afternoon' : 'Good evening';
+  }
+  /** Runs show() now, then again as time passes, so a page left open never greets wrongly. */
+  function keepGreeting(show) {
+    show();
+    setInterval(show, 15000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) show(); });
+    window.addEventListener('pageshow', show);
+  }
+
+  window.MSC = { greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
     normEmail: normEmail, normPhone: normPhone, normName: normName };
 })();

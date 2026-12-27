@@ -13,11 +13,9 @@
   var w = M.worker;
   var info = M.info;
 
-  // Greeting by time of day
-  var hour = new Date().getHours();
-  var greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  // Greeting by time of day (the times are in greeting(), shared.js)
   var greetEl = document.querySelector('[data-greeting]');
-  if (greetEl) greetEl.textContent = greeting;
+  if (greetEl) window.MSC.keepGreeting(function () { greetEl.textContent = window.MSC.greeting(); });
 
   // (Name, registration number etc. marked data-worker are filled by app.js.)
 
