@@ -43,8 +43,12 @@ window.APP = {
   // same value in its settings table as time_zone.)
   timeZone: 'Africa/Lagos',
 
-  // true = show the "Demo" notice and the "Viewing as" role switcher.
-  demoMode: true,
+  // false = the app looks like the live one everywhere: no demo notices, hints or test tools.
+  // true = with the made-up data (?mode=demo), show the "Demo" bar, the "Viewing as"
+  // role switcher and the "(demo only)" notes again. The made-up data itself doesn't change.
+  // To see another role without the bar: add ?mode=demo&role=directorate to a page address
+  // (role keys are in APP.roles below).
+  demoMode: false,
 
   // Connection to the database (Supabase). Step 1.9.
   //   url / publishableKey  the project's address and its PUBLIC key. Both are

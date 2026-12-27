@@ -159,7 +159,7 @@
         ? '<p class="lc-done">' + icon('check-circle') + ' ' + esc((T.checkedIn || '').replace('{time}', EV.time(x.checkInAt))) + '</p>'
         : '<div class="lc-actions"><button class="btn btn-primary btn-sm" type="button" data-lc-go="' + esc(x.sessionId) + '">' +
             icon('map-pin') + ' ' + esc(T.button) + '<span class="sr-only">: ' + esc(title) + '</span></button>' +
-          (client() ? '' : '<button class="btn-link" type="button" data-lc-go="' + esc(x.sessionId) + '" data-lc-far>' + esc(T.demoFar) + '</button>') + '</div>';
+          (!window.APP.demoMode ? '' : '<button class="btn-link" type="button" data-lc-go="' + esc(x.sessionId) + '" data-lc-far>' + esc(T.demoFar) + '</button>') + '</div>';
       return '<li class="lc-row"><div class="lc-what"><p class="lc-title">' + esc(title) + '</p>' +
         '<p class="lc-when">' + icon('clock') + ' ' + esc(when) + ' · ' + esc((T.within || '').replace('{m}', x.radius)) + '</p></div>' +
         action + '<p class="lc-msg" role="status" aria-live="polite" data-lc-msg="' + esc(x.sessionId) + '"></p></li>';

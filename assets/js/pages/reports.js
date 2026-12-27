@@ -278,7 +278,7 @@
       a.download = 'attendance-' + slug + '-' + EV.fromISO(new Date().toISOString()).date + '.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-      UI.toast(db ? 'CSV saved (' + plural(list.length, 'row', 'rows') + '). The download is recorded in the export log.' : 'CSV saved (demo only: fictional data, not logged).');
+      UI.toast(db ? 'CSV saved (' + plural(list.length, 'row', 'rows') + '). The download is recorded in the export log.' : 'CSV saved' + (window.APP.demoMode ? ' (demo only: fictional data, not logged).' : '.'));
     }, function (e) { UI.toast('Couldn’t download: ' + problem(e)); });
   }
 

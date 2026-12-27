@@ -238,7 +238,7 @@
     });
     P.log('attendance_summary', 'csv', logFilters(), body.length).then(function (logged) {
       P.csv('attendance-by-' + by + '-' + data.from + '-to-' + data.to + '.csv', head, body);
-      UI.toast(logged ? 'CSV saved (' + plural(body.length, 'row', 'rows') + '). The download is recorded in the export log.' : 'CSV saved (demo only: fictional data, not logged).');
+      UI.toast(logged ? 'CSV saved (' + plural(body.length, 'row', 'rows') + '). The download is recorded in the export log.' : 'CSV saved' + (window.APP.demoMode ? ' (demo only: fictional data, not logged).' : '.'));
     }, function (e) { UI.toast('Couldn’t download: ' + problem(e)); });
   }
   function printIt() {

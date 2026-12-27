@@ -22,7 +22,7 @@ window.DEMO = {
     email: 'grace.okafor@example.org',
     phone: '0800 000 0001',
     address: '12 Example Street',
-    city: 'Sample Town',
+    city: 'Lagos',
     state: '',
     zip: '',
     country: 'Nigeria',
@@ -184,7 +184,7 @@ window.DEMO = {
   // database, and only a scrambled (hashed) copy of it is stored.
   invitations: [
     // The worker's code (no names): any number of people can use it
-    { id: 'i00', shared: true, code: 'MSC-DEMO-2345', createdDay: -2, expiresDay: 28 },
+    { id: 'i00', shared: true, code: 'MSC-HOPE-2027', createdDay: -2, expiresDay: 28 },
     { id: 'i01', traineeId: 't01', code: 'demo-U8eW4rT6yA1oP3qM', createdDay: -45, sentDay: -45, openedDay: -44, usedDay: -44, expiresDay: -31 },
     { id: 'i02', traineeId: 't02', code: 'demo-E2xC9vB5nM7lK4jH', createdDay: -17, sentDay: -17, expiresDay: -3 },
     { id: 'i03', traineeId: 't03', code: 'demo-R5tY8uI2oP6aS1dF', createdDay: -40, sentDay: -40, revokedDay: -38, expiresDay: -26 },
@@ -243,8 +243,8 @@ window.DEMO = {
         consents: { processing: true, birthday: true, email: true } } },
     // Approved, finished their details, waiting for the Worker ID · approved, still finishing
     { id: 'r09', workerId: 'w90', invitationId: 'i00', submittedDay: -4, emailVerifiedDay: -4, status: 'approved', reviewedById: 'w01', decisionDay: -3,
-      answers: { title: '', firstName: 'Chidi', middleName: '', lastName: 'Sample', birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married',
-        email: 'chidi.sample@example.org', consents: { processing: true, birthday: true, email: true } } },
+      answers: { title: '', firstName: 'Chidi', middleName: '', lastName: 'Balogun', birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married',
+        email: 'chidi.balogun@example.org', consents: { processing: true, birthday: true, email: true } } },
     { id: 'r10', workerId: 'w91', invitationId: 'i00', submittedDay: -2, emailVerifiedDay: -2, status: 'approved', reviewedById: 'w01', decisionDay: -1,
       answers: { title: '', firstName: 'Ada', middleName: '', lastName: 'Example', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female', maritalStatus: 'Single',
         email: 'ada.example@example.org', consents: { processing: true, birthday: true, email: true } } }
@@ -375,7 +375,7 @@ window.DEMO = {
 (function () {
   var start = new Date(Math.floor((Date.now() - 20 * 60000) / 300000) * 300000);
   var at = function (mins) { return new Date(start.getTime() + mins * 60000).toISOString(); };
-  window.DEMO.events.push({ id: 'e08', title: 'Workers’ briefing before service', description: 'Notices and prayer before the service. (Demo: always happening now.)',
+  window.DEMO.events.push({ id: 'e08', title: 'Workers’ briefing before service', description: 'Notices and prayer before the service.',
     categoryId: 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01',
     departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
     // Location check-in (Step 5.3): a fictional venue point, 150 m
@@ -396,7 +396,7 @@ window.DEMO = {
   var iso = function (d, plus) { return new Date(d.getTime() + (plus || 0) * 60000).toISOString(); };
   var base = { categoryId: 'cat-general', virtualLink: '', organiserId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false };
   function ev(id, title, extra, start, mins) {
-    D.events.push(Object.assign({ id: id, title: title, description: '(Fictional past session.)', format: 'in_person', location: 'Main Auditorium', departmentId: '' }, base, extra,
+    D.events.push(Object.assign({ id: id, title: title, description: '', format: 'in_person', location: 'Main Auditorium', departmentId: '' }, base, extra,
       { sessions: [{ id: id + '-s1', title: '', startsAt: iso(start), endsAt: iso(start, mins) }] }));
   }
   var s09 = day(14, 15), s10 = day(10, 19), s11 = day(7, 7, 30), s12 = day(21, 17);
@@ -409,9 +409,9 @@ window.DEMO = {
   rec('e11-s1', 'w01', s11, 0, 55); rec('e11-s1', 'w02', s11, 3, 90); rec('e11-s1', 'w04', s11, 20, 90);
   rec('e12-s1', 'w08', s12, 0);
   var mark = function (sid, w, status, reason, by) { D.attendanceMarks.push({ sessionId: sid, workerId: w, status: status, reason: reason, markedBy: by, markedAt: new Date().toISOString() }); };
-  mark('e09-s1', 'w03', 'excused', 'Away for work (fictional)', 'w02');
-  mark('e10-s1', 'w01', 'present', 'Seen on the call (fictional)', 'w02');
-  mark('e01-s1', 'w01', 'excused', 'Travelling that weekend (fictional)', 'w02');
+  mark('e09-s1', 'w03', 'excused', 'Away for work', 'w02');
+  mark('e10-s1', 'w01', 'present', 'Seen on the call', 'w02');
+  mark('e01-s1', 'w01', 'excused', 'Travelling that weekend', 'w02');
 })();
 
 /* Step 2.8 · demo notifications for the signed-in worker (fictional). In the
@@ -555,7 +555,7 @@ window.DEMO = {
     return d.toISOString().slice(0, 10);
   };
   var svc = function (id, date) {
-    D.events.push({ id: id, title: 'Sunday service', description: 'Sunday worship service. (Fictional.)', categoryId: 'cat-service',
+    D.events.push({ id: id, title: 'Sunday service', description: 'Sunday worship service.', categoryId: 'cat-service',
       format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: 'w01', departmentId: '', teamId: '',
       status: 'scheduled', cancelReason: '', rescheduled: false,
       sessions: [{ id: id + '-s1', title: '', startsAt: date + 'T08:00:00+01:00', endsAt: date + 'T10:30:00+01:00' }] });
@@ -801,13 +801,13 @@ window.DEMO = {
 (function () {
   var D = window.DEMO;
   D.workers.push(
-    { id: 'w90', title: 'Bro.', firstName: 'Chidi', lastName: 'Sample', email: 'chidi.sample@example.org', phone: '0800 000 0390', address: '8 Sample Road', city: 'Sample Town',
+    { id: 'w90', title: 'Bro.', firstName: 'Chidi', lastName: 'Balogun', email: 'chidi.balogun@example.org', phone: '0800 000 0390', address: '8 Palm Road', city: 'Lagos',
       birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married', departmentId: 'mnc', department: 'Media and Communication', team: 'Photography Team',
       secondaryDepartments: [], ministries: [], professionCategory: 'Education and training', profession: 'Teacher', registration: 'approved', status: 'active', regNo: '',
       idPending: true, photoStatus: 'waiting', photo: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#C9D6EE"/><path d="M14 100c2-24 18-30 36-30s34 6 36 30z" fill="#1B3068"/><path d="M41 58h18v16c-5 7-13 7-18 0z" fill="#6B4226"/><ellipse cx="50" cy="43" rx="18" ry="22" fill="#7C4E2E"/><path d="M31 40c-2-22 10-26 19-26s21 4 19 26c-3-10-8-13-19-13s-16 3-19 13z" fill="#1C1412"/><circle cx="43" cy="43" r="2" fill="#1C1412"/><circle cx="57" cy="43" r="2" fill="#1C1412"/><path d="M42 53q8 7 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>') },
     { id: 'w91', title: 'Sis.', firstName: 'Ada', lastName: 'Example', email: 'ada.example@example.org', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female',
       maritalStatus: 'Single', departmentId: '', secondaryDepartments: [], ministries: [], registration: 'pending', status: 'active', regNo: '', setupPending: true });
-  D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Chidi Sample has finished registering', body: 'Check their details and photo, then release their Worker ID.',
+  D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Chidi Balogun has finished registering', body: 'Check their details and photo, then release their Worker ID.',
     link: 'registrations.html?show=release', createdAt: new Date(Date.now() - 6e5).toISOString(), readAt: '' });
   D.unreadNotifications += 1;
 })();

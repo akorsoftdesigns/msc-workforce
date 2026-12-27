@@ -346,7 +346,7 @@
   }
   function renderHistory() {
     if (!history.length) {
-      histList.innerHTML = '<li class="unit-row"><span class="unit-row-meta">No changes yet' + (Save.connected ? '.' : ' in this demo.') + '</span></li>';
+      histList.innerHTML = '<li class="unit-row"><span class="unit-row-meta">No changes yet' + (window.APP.demoMode ? ' in this demo.' : '.') + '</span></li>';
       return;
     }
     histList.innerHTML = history.slice(0, 20).map(function (h) {

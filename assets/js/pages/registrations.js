@@ -326,7 +326,7 @@
   }
 
   /* ---- Decisions --------------------------------------------------------- */
-  function noEmail() { return Save.connected ? ' No email was sent.' : ' Demo: no email was sent.'; }
+  function noEmail() { return ' No email was sent.'; }
 
   /** Connected mode: one review decision through the database action. */
   function review(r, status, note) {

@@ -35,6 +35,9 @@
   /* ---- Current role (demo) and page ------------------------------------- */
   var roleKeys = APP.roles.map(function (r) { return r.key; });
   // Connected mode: the role comes from the database (data.js). Demo: the switcher.
+  // ?role=… in the address does the same as the switcher (made-up data only)
+  var askedRole = APP.dataMode === 'connected' ? '' : new URLSearchParams(location.search).get('role');
+  if (roleKeys.indexOf(askedRole) !== -1) store(STORE_ROLE, askedRole);
   var role = DEMO.connectedRole || store(STORE_ROLE);
   if (roleKeys.indexOf(role) === -1) role = DEMO.defaultRole || roleKeys[0];
 
@@ -56,8 +59,8 @@
   // address to preview how it looks for a worker who isn't active yet.
   // 'info' = still pending, and the Directorate has asked for more information.
   var statusParam = new URLSearchParams(location.search).get('status');
-  if (APP.demoMode && ['active', 'pending', 'suspended'].indexOf(statusParam) !== -1) worker.status = statusParam;
-  if (APP.demoMode && statusParam === 'info') {
+  if (APP.dataMode !== 'connected' && ['active', 'pending', 'suspended'].indexOf(statusParam) !== -1) worker.status = statusParam;
+  if (APP.dataMode !== 'connected' && statusParam === 'info') {
     worker.status = 'pending';
     worker.registrationStatus = 'info_needed';
     worker.infoRequest = DEMO.infoRequestExample || '';

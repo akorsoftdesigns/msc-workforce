@@ -572,7 +572,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
       UI.toast(db ? 'CSV saved (' + rows.length + (rows.length === 1 ? ' row' : ' rows') + '). The download is recorded in the export log.'
-        : 'CSV saved (demo only: fictional data, not logged).');
+        : 'CSV saved' + (window.APP.demoMode ? ' (demo only: fictional data, not logged).' : '.'));
     }, function (err) { UI.toast('Couldn’t download: ' + err.message); });
   });
 

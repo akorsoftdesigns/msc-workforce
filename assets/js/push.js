@@ -107,7 +107,7 @@
             (state.on && state.enabled ? '<button class="btn-link" type="button" data-push-test>' + esc(T.test) + '</button>' : '') +
           '</div>' +
           '<p class="push-msg" role="status" aria-live="polite" data-push-msg></p>' +
-          (client() ? '' : '<p class="hint">' + esc(T.demo) + '</p>');
+          (window.APP.demoMode ? '<p class="hint">' + esc(T.demo) + '</p>' : '');
       }
       if (state.blocker) html += '<p class="push-msg" role="status" aria-live="polite" data-push-msg></p>';
       body.innerHTML = html + '<p class="hint push-privacy">' + esc(T.privacy) + '</p>';
@@ -129,7 +129,7 @@
       var wasOn = toggle && toggle.textContent === T.turnOff, work;
       if (!client()) {
         if (toggle) { demoOn = !wasOn; }
-        work = Promise.resolve(toggle ? (demoOn ? T.turnedOn : T.turnedOff) + ' (demo only)' : T.testSent + ' (demo only)');
+        work = Promise.resolve(toggle ? (demoOn ? T.turnedOn : T.turnedOff) + window.MSCSave.note : T.testSent + window.MSCSave.note);
       } else if (test) {
         work = window.MSCSave.callFunction(client(), 'send-push', { action: 'test' }).then(function (r) {
           if (r.error) throw new Error(r.error.message || 'The test alert couldn’t be sent.');

@@ -597,7 +597,7 @@
     /** The database client in connected mode (for reads such as live replies), else null */
     client: function () { return mode === 'connected' ? db : null; },
     /** Added to messages such as "Changes saved (demo only)." */
-    note: mode === 'connected' ? '' : ' (demo only)'
+    note: APP.demoMode && mode !== 'connected' ? ' (demo only)' : ''
   };
 
   /**

@@ -30,7 +30,7 @@
       banner = document.createElement('div');
       banner.className = 'offline-banner';
       banner.setAttribute('role', 'status');
-      banner.innerHTML = window.icon('alert') + '<span>' + window.MSC.esc((window.APP.dataMode === 'demo' && T.bannerDemo) || T.banner || 'You’re offline.') + '</span>';
+      banner.innerHTML = window.icon('alert') + '<span>' + window.MSC.esc((window.APP.demoMode && T.bannerDemo) || T.banner || 'You’re offline.') + '</span>';
       var main = document.getElementById('main');
       (main || document.body).insertBefore(banner, (main || document.body).firstChild);
     } else if (!offline && banner) {

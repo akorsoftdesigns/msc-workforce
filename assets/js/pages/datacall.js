@@ -376,7 +376,7 @@
       onSave: function (v) {
         if (LIVE_EMAIL) return v.how === 'email' ? emailFromDatabase(t) : createInDatabase(t);
         var inv = DC.createInvitation(t.id, v.how === 'email');
-        if (v.how === 'email') { done('Invitation emailed to ' + fullName(t) + ' (demo: no email was sent).'); return; }
+        if (v.how === 'email') { done('Invitation emailed to ' + fullName(t) + (APP.demoMode ? ' (demo: no email was sent).' : '.')); return; }
         render();
         setTimeout(function () { copyLink(t, inv); }, 0);    // once this pop-up has closed
       }
@@ -447,7 +447,7 @@
       return;
     }
     inv.sentOn = DC.today();
-    done('Invitation emailed to ' + fullName(t) + ' (demo: no email was sent).');
+    done('Invitation emailed to ' + fullName(t) + (APP.demoMode ? ' (demo: no email was sent).' : '.'));
   }
 
   function revoke(t, inv) {
@@ -486,7 +486,7 @@
       onConfirm: function () {
         if (LIVE_EMAIL) return emailEveryone(ready);
         ready.forEach(function (t) { DC.createInvitation(t.id, true); });
-        done(plural(ready.length, 'invitation') + ' emailed (demo: no emails were sent).');
+        done(plural(ready.length, 'invitation') + ' emailed' + (APP.demoMode ? ' (demo: no emails were sent).' : '.'));
       }
     });
   }
