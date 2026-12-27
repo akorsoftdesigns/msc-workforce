@@ -2,7 +2,7 @@
    MSC Workforce — Birthdays (birthdays.html), Step 3.3
    Today, the next 7 days, and any month, from window.BD (birthdays.js).
    Everyone signed in as a worker sees the same church-wide list; it only
-   holds workers who said yes to "Celebrate my birthday".
+   holds every active worker (the church celebrates everyone, 27 Dec 2026).
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,14 +12,6 @@
   var t = BD.today();
 
   function fill(el, list, empty, opts) { el.innerHTML = BD.listHTML(list, empty, opts); }
-
-  // Am I shown? Where to change it
-  var mine = BD.mine();
-  var meEl = document.getElementById('bd-me');
-  meEl.innerHTML = icon('help') + '<span>' + (mine
-    ? 'You’re shown here, because you chose “Celebrate my birthday”.'
-    : 'You’re not shown here. To share your birthday (day and month only), turn on “Celebrate my birthday”.') +
-    ' <a href="profile.html#privacy" data-module="profile">Change this on My Profile</a>.</span>';
 
   // Happy birthday to me
   var greet = BD.greetingHTML(w.preferredName || w.firstName);

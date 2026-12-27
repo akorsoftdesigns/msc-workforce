@@ -1,8 +1,8 @@
 /* ==========================================================================
    MSC Workforce — birthday helpers (Step 3.3), shared by the Birthdays page
    and Home.
-   A birthday is listed only for an active worker who said yes to "Celebrate
-   my birthday" and gave a month and day. Only the name, department and day
+   Every active worker with a date of birth is listed (the church celebrates
+   everyone, 27 Dec 2026). Only the name, department and day
    and month are used: never the year or age.
    Connected: the database sends only those (public.birthdays()).
    Demo: worked out here from the fictional workers.
@@ -55,7 +55,7 @@
       if (!w.id || seen[w.id]) return false;
       seen[w.id] = true;
       return w.status === 'active' && (!w.registration || w.registration === 'approved') &&
-        w.consents && w.consents.birthday && w.birthMonth >= 1 && w.birthMonth <= 12 && w.birthDay >= 1;
+        w.birthMonth >= 1 && w.birthMonth <= 12 && w.birthDay >= 1;
     }).map(function (w) {
       return { workerId: w.id, name: displayName(w), departmentId: w.departmentId, department: departmentName(w.departmentId, w.department),
         month: +w.birthMonth, day: +w.birthDay, isMe: w.id === me.id };

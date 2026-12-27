@@ -1,787 +1,440 @@
 /* ==========================================================================
-   MSC Workforce — Workers' registration wizard (register.html)
+   MSC Workforce — the friendly registration (register.html), 27 Dec 2026
 
-   What it does
-   - Invitation check: the form opens only with a valid personal link
-     (register.html?invite=<code>). Used, expired, revoked or unknown links
-     get a friendly message instead. Rules: assets/js/datacall.js.
-   - Welcome screen → 6 steps → review → "Check your email" → "Thank you".
-   - Already registered (same email or phone as a worker): a neutral message
-     that never says which detail matched.
-   - Checks each step before moving on, with a message by each field and a
-     list of problems at the top.
-   - Required / optional / hidden fields come from APP.registration.fields.
+   Part 1 (join)  anyone may start; the invitation code is needed partway.
+                  Ends when the email code is typed: the answers are sent
+                  (submit_registration) and the Directorate decides.
+   Part 2 (more)  after approval: photo, phone, department… Sent with
+                  finish_my_details. The rest of the app stays closed until
+                  then (the database and data.js both check). The Directorate
+                  then releases the Worker ID (registrations.html).
+   Last page      install the app (APP.install.required in config.js).
 
-   Privacy (demo)
-   - Everything stays in this page's memory only. Nothing is saved in the
-     browser or sent anywhere, and the form is cleared after "Submit".
+   WORDS: every page is one entry in PAGES below. h = what the app says,
+   p = the smaller line, a = the answer area, ok = checks it, act = what
+   happens on "Continue". Compliments and departments: register-words.js.
 
-   Connected mode (Step 1.9e part 3)
-   - The invitation is checked by the database (check_invitation).
-   - "Begin registration" asks the person to create an account first (or sign
-     in). Supabase emails a link to confirm the address, which brings them
-     back here signed in. Only then is the form shown, so no answers wait in
-     the browser. The password goes to the sign-in service only.
-   - The form's "Account" step is left out (the account exists already) and
-     the email is the account's. The photo isn't collected yet.
-   - "Submit" sends the answers to the database (submit_registration), which
-     checks the invitation again, uses it up, flags possible duplicates for
-     the Directorate and records the privacy choices.
+   Saved while registering: the answers stay on this device (localStorage
+   'mscw.register') so nothing has to be typed twice. The password and the
+   email code are never saved. The copy goes once the answers are sent, with
+   "Start again", or after APP.registration.keepAnswersDays. Photos aren't
+   kept here: each goes straight to the private photo store.
    ========================================================================== */
 (function () {
   'use strict';
 
-  var APP = window.APP;
-  var CFG = APP.registration;
-  var DEMO = window.DEMO || {};
-  var DC = window.DC;
-  var S = window.MSC;
-  var icon = window.icon;
+  const APP = window.APP, CFG = APP.registration, W = window.REGWORDS, S = window.MSC, I = S.install;
+  const LIVE = APP.dataMode === 'connected', A = window.MSCAuth;
+  const db = LIVE && A && A.configured() ? A.db() : null;
+  const root = document.getElementById('main'), esc = S.esc, icon = window.icon;
+  const $ = id => document.getElementById(id);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-  var STEPS = ['personal', 'contact', 'workforce', 'account', 'privacy', 'review'];
-  var CONNECTED = APP.dataMode === 'connected';
-  var A = window.MSCAuth;
-  var db = CONNECTED && A && A.configured() ? A.db() : null;
-  var accountEmail = '';            // connected: the signed-in account's email
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December'];
-  var DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let d = { also: [] };        // the answers
+  let stage = 'join', at = 'congrats', edit = false;
+  let user = null;             // the signed-in account
+  let worker = null;           // their record, once approved
+  let reg = null;              // their registration
+  let depts = [];              // open departments, each with its teams
+  let photo = { url: '', saved: false, note: '' };
+  let codeAgain = false;       // the code stopped working after everything was answered
 
-  var form = document.getElementById('register-form');
-  var F = form.elements;            // form fields by name, e.g. F.email
-  var inviteScreen = document.querySelector('[data-screen="invite"]');
-  var welcome = document.querySelector('[data-screen="welcome"]');
-  var verify = document.querySelector('[data-screen="verify"]');
-  var duplicate = document.querySelector('[data-screen="duplicate"]');
-  var done = document.querySelector('[data-screen="done"]');
-  var accountScreen = document.querySelector('[data-screen="account"]');
-  var invitedDepartment = '';       // connected: the department on the Data Call list
-  var inviteCode = new URLSearchParams(window.location.search).get('invite');
-  var invitation = null;            // the valid invitation in use, if any
-  var submittedEmail = '';
-  var summary = document.getElementById('error-summary');
-  var current = 0;
-  var returnToReview = false;
-  var photoURL = null;
+  /* ---- Names and words --------------------------------------------------- */
+  const bro = () => d.gender === 'Female' ? 'Sis' : 'Bro';
+  const me = () => bro() + ' ' + (d.first || '');
+  const fill = t => t.replace(/\{me\}/g, me()).replace(/\{bro\}/g, bro());
+  const dept = () => depts.filter(x => x.id === d.dept)[0] || { name: '', teams: [] };
+  const words = x => W.departments[x.abbr] || W.departments.other;
 
-  /* ---- Page setup -------------------------------------------------------- */
-  document.querySelectorAll('[data-brand]').forEach(function (el) {
-    el.innerHTML = S.brandHTML('white') + '<span class="sr-only"> home</span>';
-  });
-  if (!APP.demoMode) document.querySelectorAll('[data-demo-only]').forEach(function (el) { el.hidden = true; });
-  S.fillPage();
-
-  function fillOptions(select, items) {
-    items.forEach(function (item) {
-      var opt = document.createElement('option');
-      opt.value = item.value; opt.textContent = item.label;
-      select.appendChild(opt);
-    });
-  }
-  fillOptions(F.title, CFG.titles.map(function (t) { return { value: t, label: t }; }));
-  fillOptions(F.professionCategory, (CFG.professionCategories || []).map(function (c) { return { value: c, label: c }; }));
-  fillOptions(F.birthMonth, MONTHS.map(function (m, i) { return { value: String(i + 1), label: m }; }));
-  for (var d = 1; d <= 31; d++) fillOptions(F.birthDay, [{ value: String(d), label: String(d) }]);
-
-  function isActive(x) { return x.active !== false; }
-  function checkboxHTML(name, value, label) {
-    var id = name + '-' + value.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-    return '<label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" name="' + name +
-      '" value="' + S.esc(value) + '"><span><span class="check-title">' + S.esc(label) + '</span></span></label>';
-  }
-
-  // Only active departments and ministries can be chosen (Departments / Ministries screens)
-  var departments = [];
-  function fillLists(depts, ministries) {
-    departments = depts.filter(isActive);
-    F.primaryDepartment.querySelectorAll('option:not([value=""])').forEach(function (o) { o.remove(); });
-    fillOptions(F.primaryDepartment, departments.map(function (dep) { return { value: dep.id, label: dep.name }; }));
-    document.getElementById('secondary-list').innerHTML = departments.map(function (dep) {
-      return checkboxHTML('secondaryDepartments', dep.id, dep.name);
-    }).join('');
-    document.getElementById('ministry-list').innerHTML = ministries.filter(isActive).map(function (m) {
-      return checkboxHTML('ministries', m.name, m.name);
-    }).join('');
-  }
-  fillLists(DEMO.departments || [], DEMO.ministries || []);
-
-  /** Connected: the lists come from the database once the person is signed in. */
-  function loadLists() {
-    var q = function (query) { return query.then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
-    return Promise.all([
-      q(db.from('departments').select('id, name, abbr, active').order('name')),
-      q(db.from('teams').select('id, department_id, name, active').order('name')),
-      q(db.from('ministries').select('id, name, active').order('name')),
-      // Step 3.1: the profession categories kept on the Settings page
-      q(db.from('settings').select('value').eq('key', 'profession_categories'))
-    ]).then(function (r) {
-      var prof = r[3][0] && Array.isArray(r[3][0].value) ? r[3][0].value : null;
-      if (prof && prof.length) {
-        var keep = F.professionCategory.value;
-        while (F.professionCategory.options.length > 1) F.professionCategory.remove(1);
-        fillOptions(F.professionCategory, prof.map(function (c) { return { value: c, label: c }; }));
-        F.professionCategory.value = keep;
-      }
-      var depts = r[0].map(function (d) {
-        return { id: d.id, name: d.name, abbr: d.abbr, active: d.active,
-          teams: r[1].filter(function (t) { return t.department_id === d.id; }) };
-      });
-      fillLists(depts, r[2]);
-      updateDepartment();
-    });
-  }
-
-  /* ---- Apply field settings (required / optional / hidden) -------------- */
-  Object.keys(CFG.fields).forEach(function (key) {
-    var wrap = form.querySelector('[data-field="' + key + '"]');
-    if (!wrap) return;
-    var mode = CFG.fields[key];
-    wrap.querySelectorAll('input, select, textarea').forEach(function (c) {
-      if (mode === 'hidden') c.disabled = true;
-      else if (c.type !== 'checkbox') c.required = (mode === 'required');
-    });
-    wrap.hidden = (mode === 'hidden');
-  });
-  // Add an "Optional" tag to every field that isn't required
-  form.querySelectorAll('.field').forEach(function (wrap) {
-    var label = wrap.querySelector('.label');
-    if (!label || wrap.hasAttribute('data-no-tag')) return;
-    var required = [].some.call(wrap.querySelectorAll('input, select, textarea'), function (c) { return c.required; });
-    if (!required) label.insertAdjacentHTML('beforeend', ' <span class="optional">Optional</span>');
-  });
-
-  /* ---- Connected mode: the account exists before the form ---------------- */
-  if (CONNECTED) {
-    // No "Account" step: the password was set when the account was made
-    STEPS.splice(STEPS.indexOf('account'), 1);
-    var accountItem = [].filter.call(document.querySelectorAll('#wizard-steps li'), function (li) { return li.textContent.trim() === 'Account'; })[0];
-    if (accountItem) accountItem.remove();
-    form.querySelector('[data-step="account"]').querySelectorAll('input').forEach(function (c) { c.disabled = true; });
-    // The email is the account's (the database uses that one)
-    F.email.readOnly = true;
-    document.getElementById('email-hint').textContent = 'This is your sign-in email. To use another one, create an account with it.';
-    // Photos need file storage, which isn't set up yet
-    var photoField = document.getElementById('photo').closest('.field');
-    photoField.hidden = true;
-    document.getElementById('photo').disabled = true;
-    var photoLine = welcome.querySelector('[data-icon="camera"]');
-    if (photoLine) photoLine.closest('li').hidden = true;
-  }
-
-  /* ---- Department → teams and secondary departments --------------------- */
-  function updateDepartment() {
-    var dep = departments.filter(function (x) { return x.id === F.primaryDepartment.value; })[0];
-    var team = F.team;
-    var teams = dep ? dep.teams.filter(isActive) : [];
-    team.innerHTML = '';
-    if (!dep) {
-      fillOptions(team, [{ value: '', label: 'Choose your department first' }]);
-      team.disabled = true;
-    } else if (!teams.length) {
-      fillOptions(team, [{ value: '', label: 'This department has no teams' }]);
-      team.disabled = true;
-    } else {
-      fillOptions(team, [{ value: '', label: 'Choose a team…' }].concat(teams.map(function (t) { return { value: t.name, label: t.name }; })));
-      team.disabled = CFG.fields.team === 'hidden';
+  // Compliments: shuffled for each person, each used once before any repeats
+  let deck = [], said = ['', ''];
+  function compliment() {
+    if (!deck.length) {
+      deck = W.compliments.everyone.concat(d.gender === 'Female' ? W.compliments.ladies : W.compliments.gents);
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      if (deck[deck.length - 1] === said) deck.unshift(deck.pop());
     }
-    // Primary department can't also be a secondary one
-    form.querySelectorAll('input[name="secondaryDepartments"]').forEach(function (box) {
-      var isPrimary = dep && box.value === dep.id;
-      box.disabled = isPrimary;
-      if (isPrimary) box.checked = false;
-      box.closest('.check').querySelector('.check-desc') && box.closest('.check').querySelector('.check-desc').remove();
-      if (isPrimary) box.nextElementSibling.insertAdjacentHTML('beforeend', '<span class="check-desc">Your primary department</span>');
-    });
-    document.getElementById('number-example').textContent = numberPrefix(dep) + '0001';
-  }
-  function numberPrefix(dep) {
-    return APP.church.shortName + '-' + (dep ? dep.abbr : 'MNC') + '-';
-  }
-  F.primaryDepartment.addEventListener('change', updateDepartment);
-
-  /* ---- Photo (preview only, never uploaded in the demo) ------------------ */
-  var photo = F.photo;
-  var preview = document.getElementById('photo-preview');
-  var removeBtn = document.getElementById('photo-remove');
-  function clearPhoto() {
-    if (photoURL) URL.revokeObjectURL(photoURL);
-    photoURL = null;
-    preview.innerHTML = icon('user');
-    removeBtn.hidden = true;
-    document.getElementById('photo-choose-text').textContent = 'Choose a photo';
-  }
-  photo.addEventListener('change', function () {
-    var msg = messageFor(photo);
-    clearPhoto();
-    setError(fieldOf(photo), msg);
-    if (msg) { photo.value = ''; return; }
-    if (!photo.files.length) return;
-    photoURL = URL.createObjectURL(photo.files[0]);
-    preview.innerHTML = '<img src="' + photoURL + '" alt="Your photo">';
-    removeBtn.hidden = false;
-    document.getElementById('photo-choose-text').textContent = 'Change photo';
-  });
-  removeBtn.addEventListener('click', function () {
-    photo.value = '';
-    clearPhoto();
-    photo.focus();
-  });
-
-  /* ---- Show / hide password --------------------------------------------- */
-  form.querySelectorAll('.password-toggle').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var input = document.getElementById(btn.getAttribute('aria-controls'));
-      var show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      btn.setAttribute('aria-pressed', String(show));
-      btn.firstChild.textContent = show ? 'Hide' : 'Show';
-    });
-  });
-
-  /* ---- Checking answers -------------------------------------------------- */
-  function messageFor(c) {
-    if (c.disabled || c.readOnly) return '';
-    var raw = c.value;
-    var v = c.type === 'checkbox' ? c.checked : c.type === 'file' ? c.files.length : raw.trim();
-    if (c.required && !v) return c.getAttribute('data-required-msg') || 'Please fill this in.';
-    if (!v) return '';
-
-    if (c.type === 'email') {
-      // An email that's already registered is caught on submit, with a neutral message
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter an email address like name@example.com.';
-    }
-    if (c.type === 'tel' && (!/^[+()\-.\s\d]+$/.test(v) || v.replace(/\D/g, '').length < 7)) {
-      return 'Enter a phone number using numbers, spaces and + only.';
-    }
-    if (c.id === 'birthDay' || c.id === 'birthMonth') {
-      var m = +F.birthMonth.value, day = +F.birthDay.value;
-      if ((m && !day) || (!m && day)) return 'Choose both the month and the day, or leave both empty.';
-      if (m && day > DAYS_IN_MONTH[m - 1]) return MONTHS[m - 1] + ' has only ' + DAYS_IN_MONTH[m - 1] + ' days.';
-    }
-    if (c.id === 'photo') {
-      var f = c.files[0];
-      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return 'Choose a JPG, PNG or WebP image.';
-      if (f.size > CFG.photoMaxMB * 1024 * 1024) return 'Choose an image smaller than ' + CFG.photoMaxMB + ' MB.';
-    }
-    if (c.id === 'password') {
-      if (raw.length < CFG.passwordMinLength) return 'Use at least ' + CFG.passwordMinLength + ' characters.';
-      if (raw.trim().toLowerCase() === F.email.value.trim().toLowerCase()) return 'Your password can’t be your email address.';
-    }
-    if (c.id === 'passwordConfirm' && raw !== F.password.value) return 'The two passwords don’t match.';
-    return '';
+    said = deck.pop();
   }
 
-  function fieldOf(c) { return c.closest('.field'); }
-
-  /** Shows (or clears) the message for one field and links it for screen readers. */
-  function setError(wrap, msg) {
-    if (!wrap) return;
-    var err = wrap.querySelector('.field-error');
-    if (!err) {
-      err = document.createElement('p');
-      err.className = 'field-error';
-      err.id = (wrap.id || wrap.querySelector('input, select, textarea').id) + '-error';
-      wrap.appendChild(err);
-    }
-    err.hidden = !msg;
-    err.innerHTML = msg ? icon('alert') + '<span>' + S.esc(msg) + '</span>' : '';
-    wrap.classList.toggle('has-error', !!msg);
-    wrap.querySelectorAll('input, select, textarea').forEach(function (c) {
-      var base = c.getAttribute('data-describedby');
-      if (base === null) { base = c.getAttribute('aria-describedby') || ''; c.setAttribute('data-describedby', base); }
-      var ids = msg ? (base + ' ' + err.id).trim() : base;
-      if (ids) c.setAttribute('aria-describedby', ids); else c.removeAttribute('aria-describedby');
-      if (msg) c.setAttribute('aria-invalid', 'true'); else c.removeAttribute('aria-invalid');
-    });
+  /* ---- Answers kept on this device ---------------------------------------- */
+  const STORE = LIVE ? 'mscw.register' : 'mscw.register.demo';
+  function keep() {
+    if (stage !== 'join' && stage !== 'more') return;
+    try { localStorage.setItem(STORE, JSON.stringify({ on: Date.now(), who: stage === 'more' && user ? user.id : '', stage, at, d })); } catch (e) { /* blocked: carry on without */ }
+  }
+  function forget() { try { localStorage.removeItem(STORE); } catch (e) { /* nothing kept */ } }
+  function kept(forStage) {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (!s) return null;
+      if (Date.now() - s.on > (CFG.keepAnswersDays || 30) * 864e5) { forget(); return null; }
+      return s.stage === forStage && (!s.who || (user && s.who === user.id)) ? s : null;
+    } catch (e) { return null; }
   }
 
-  /** Checks one field (all its controls); returns { control, msg } or null. */
-  function checkField(wrap) {
-    var controls = wrap.querySelectorAll('input, select, textarea');
-    for (var i = 0; i < controls.length; i++) {
-      var msg = messageFor(controls[i]);
-      if (msg) { setError(wrap, msg); return { control: controls[i], msg: msg }; }
-    }
-    setError(wrap, '');
-    return null;
+  /* ---- Building blocks ----------------------------------------------------- */
+  const opt = o => o ? ' <small>(optional)</small>' : '';
+  const txt = (id, label, o = {}) => `<div class="f"><label class="l" for="${id}">${label}${opt(o.opt)}</label><input class="t ${o.cls || ''}" id="${id}" type="${o.type || 'text'}" value="${esc(d[id] || '')}" autocomplete="${o.auto || 'off'}" ${o.mode ? `inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}"></div>`;
+  const sel = (id, label, list, o = {}) => `<div class="f"><label class="l" for="${id}">${label}${opt(o.opt)}</label><select id="${id}"><option value="">Choose…</option>${list.map(x => `<option${d[id] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+  const picks = (id, list, side) => `<div class="picks${side ? ' side' : ''}">${list.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="pick${d[id] === v ? ' on' : ''}" data-pick="${id}" data-v="${esc(v)}">${esc(t)}${side ? '' : icon('arrow-right')}</button>`; }).join('')}</div>`;
+  const ck = (id, t, s, on) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></label>`;
+  const val = id => { const e = $(id); return !e ? '' : e.type === 'checkbox' ? e.checked : e.value.trim(); };
+  const need = (id, msg) => val(id) ? '' : [id, msg];
+  const rows = l => '<dl>' + l.map(([k, x, p]) => `<div><span><dt>${k}</dt><dd>${esc(x)}</dd></span>${p ? `<button type="button" data-edit="${p}" aria-label="Change ${k}">Change</button>` : ''}</div>`).join('') + '</dl>';
+  const safe = (ic, t) => `<p class="safe">${icon(ic)}<span>${t}</span></p>`;
+  const AGREE = () => ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church work, updates and birthday greetings by email and in the app. We never sell them.', d.agree);
+  const NOTAGREED = ['agree', 'Please tick the box, so we can register you.'];
+  const confetti = () => '<div class="conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 5) % 98}%;top:${i % 2 ? 3 + (i * 7) % 16 : 80 + (i * 5) % 17}%;background:${['#FF485E', '#fff', '#FF9EAC', '#6E8BD6'][i % 4]};transform:rotate(${i * 47}deg);animation-delay:${i * 25}ms;opacity:.9"></i>`).join('') + '</div>';
+
+  // The drawn sample faces: the good one, and three that won't be accepted
+  function face(k) {
+    const one = (x, y, z, c) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M14 100c2-24 18-30 36-30s34 6 36 30z" fill="${c}"/><path d="M41 58h18v16c-5 7-13 7-18 0z" fill="#6B4226"/><ellipse cx="50" cy="43" rx="18" ry="22" fill="#7C4E2E"/><path d="M31 40c-2-22 10-26 19-26s21 4 19 26c-3-10-8-13-19-13s-16 3-19 13z" fill="#1C1412"/>${k === 'shades' ? '<path d="M30 38h40v4c0 8-16 8-18 0h-4c-2 8-18 8-18 0z" fill="#101C33"/>' : '<circle cx="43" cy="43" r="2" fill="#1C1412"/><circle cx="57" cy="43" r="2" fill="#1C1412"/>'}<path d="M42 53q8 7 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${k === 'far' ? '#8FA3C7' : '#C9D6EE'}"/>${k === 'group' ? one(-22, 8, .8, '#1B3068') + one(42, 8, .8, '#5B6B82') + one(6, 14, .88, '#CF2444') : k === 'far' ? one(34, 58, .32, '#CF2444') + '<rect width="100" height="100" fill="#101C33" opacity=".35"/>' : one(0, 0, 1, '#CF2444')}</svg>`;
+  }
+  const SAMPLES = () => `<div class="eg">${[['', 'Like this'], ['shades', 'No sunglasses'], ['group', 'Just you'], ['far', 'Not dark or far']].map(([k, t]) => `<figure${k ? '' : ' class="yes"'}><div>${face(k)}</div><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
+  function photoArea() {
+    return `<div class="face">${photo.url ? confetti() + `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>` : SAMPLES()}
+      <input type="file" id="photo" accept="image/*" aria-describedby="photo-note"><label for="photo" class="${photo.url ? 'pick' : 'go'}">${photo.url ? 'Choose another photo' : 'Take or choose a photo'}</label></div>
+      ${photo.url ? '' : '<ul class="rules"><li>Face the camera, with your whole face showing</li><li>Good light and a plain background</li><li>Dress as you would for church</li><li>No filters, and a recent picture</li></ul>'}
+      <p class="safe" id="photo-note">${icon('info')}<span>The Workers’ Directorate checks every photo. If yours doesn’t follow the rules, they can take it down and ask you for a new one.</span></p>`;
+  }
+  const FACE = () => d.gender === 'Female' ? 'beautiful' : 'handsome';
+
+  function deptCards() {
+    return '<div class="deps">' + depts.map(x => {
+      const w = words(x);
+      return `<details name="dep"${d.dept === x.id ? ' open' : ''}><summary><span><b>${esc(x.name)}</b><small>${esc(w.what)}</small></span></summary><div><p class="hy">${esc(w.hype)}</p><p>${esc(w.does)}</p><p><b>How you’ll help them thrive</b><br>${esc(fill(w.help))}</p><button type="button" class="go" data-pick="dept" data-v="${esc(x.id)}">I’m joining ${x.name === 'Choir' ? 'the ' : ''}${esc(x.name)}!</button></div></details>`;
+    }).join('') + '</div>';
+  }
+  const others = () => depts.filter(x => x.id !== d.dept);
+  const nameOf = id => (depts.filter(x => x.id === id)[0] || {}).name;
+
+  function installArea() {
+    const m = I.mode();
+    if (m === 'installed') return '';
+    if (m === 'done') return safe('check-circle', '<b>Installed!</b> Close this page, then open MSC Workforce from your home screen.');
+    if (m === 'prompt') return `<button type="button" class="go" data-install-go>${esc(APP.install.button)}</button>`;
+    const steps = m === 'ios' ? APP.install.iosSteps : I.isPhone() ? APP.install.androidSteps : [];
+    return steps.length ? '<ol class="steps">' + steps.map(s => '<li>' + esc(s).replace('{share}', icon('share')).replace('{menu}', '<b>⋮</b>') + '</li>').join('') + '</ol>' + safe('info', esc(APP.install.afterwards))
+      : '<p class="hint">' + esc(APP.install.otherBrowser) + '</p>';
   }
 
-  function checkStep(index) {
-    var section = form.querySelector('[data-step="' + STEPS[index] + '"]');
-    var problems = [];
-    section.querySelectorAll('.field').forEach(function (wrap) {
-      if (wrap.hidden) return;
-      var p = checkField(wrap);
-      if (p) problems.push(p);
-    });
-    return problems;
+  /* ---- THE PAGES ------------------------------------------------------------ */
+  const PAGES = {
+    /* Part 1 */
+    congrats: { big: 1, icon: 'heart', conf: 1, h: () => 'Congratulations! You did it!', p: () => 'You’ve finished your Workers in Training programme, and we’re so proud of you. Welcome to the MSC Workers platform.', next: 'Thank you!', skip: () => user ? '' : 'I’ve registered before: sign in', onskip: signIn },
+    believe: { big: 1, icon: 'heart', h: () => 'We believe you were blessed.', p: () => 'And we believe you’re ready to come in and work for God. How are you feeling?', a: () => picks('feel', [['ready', 'Blessed and ready to serve!'], ['nervous', 'Excited, and a little nervous'], ['learn', 'Ready to keep learning']]) },
+    first: { h: () => ({ ready: 'That’s what we love to hear!', nervous: 'That’s okay. God is with you, and so are we.', learn: 'We love that heart!' })[d.feel] || 'Let’s start with your name.', p: () => 'First things first: what can we call you?', a: () => txt('first', 'Your first name', { auto: 'given-name', max: 40 }), ok: () => need('first', 'Tell us your first name, so we know what to call you.') },
+    gender: { h: () => `Nice to meet you, ${d.first}!`, p: () => 'Are you male or female?', a: () => picks('gender', ['Male', 'Female'], 1) },
+    last: { h: () => `That’s good to know, ${me()}.`, p: () => 'Now let’s complete your name.', a: () => txt('middle', 'Middle name', { opt: 1, auto: 'additional-name' }) + txt('last', 'Surname', { auto: 'family-name' }), ok: () => need('last', 'We need your surname too.') },
+    marital: { h: () => `${d.first} ${d.last}. What a lovely name!`, p: () => `What’s your marital status, ${bro()}?`, a: () => picks('marital', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']) },
+    code: { h: () => `You’re doing great, ${bro()}.`, p: () => 'Do you have your invitation code? The Workers’ Directorate gave it to you.', a: () => txt('code', 'Invitation code', { cls: 'code', max: 20 }) + `<p class="hint">No code yet? Ask the Workers’ Directorate, then come back. We’ll keep your answers on this device.${LIVE ? '' : ' For this demo, use <b>MSC-DEMO-2345</b>.'}</p>`, ok: () => need('code', 'Enter your invitation code to carry on.'), act: checkCode, next: 'Check my code' },
+    dob: { h: () => stage === 'fix' ? `Nearly there, ${bro()}.` : `You’re in, ${me()}! Welcome to the family.`, p: () => 'What’s your date of birth?', a: () => `<div class="three">${sel('day', 'Day', Array.from({ length: 31 }, (_, i) => String(i + 1)))}${sel('month', 'Month', MONTHS)}${sel('year', 'Year', Array.from({ length: 90 }, (_, i) => String(new Date().getFullYear() - 10 - i)))}</div>` + safe('lock', '<b>This is only for the Workers’ Directorate.</b> No one else will see your year of birth or your age. On your special day, we’ll simply celebrate you!'),
+      ok: () => need('day', 'Choose the day you were born.') || need('month', 'Choose the month too.') || need('year', 'Choose the year too.') || (new Date(+val('year'), MONTHS.indexOf(val('month')), +val('day')).getDate() !== +val('day') ? ['day', `${val('month')} ${val('year')} doesn’t have that many days.`] : '') },
+    email: { when: () => !user, h: () => `Thank you, ${bro()}. That’s safe with us.`, p: () => 'What’s your email address? You’ll use it to sign in, so it’s your username.', a: () => txt('email', 'Email address', { type: 'email', auto: 'email', mode: 'email', max: 120 }), ok: () => /^\S+@\S+\.\S{2,}$/.test(val('email')) ? '' : ['email', 'That doesn’t look like an email address. Try something like name@example.com.'] },
+    pass: { when: () => !user, h: () => 'Now let’s keep your account safe.', p: () => 'Choose a password only you know.', a: () => `<div class="f"><label class="l" for="pass">Password</label><div class="pw"><input class="t" id="pass" type="password" autocomplete="new-password" maxlength="72"><button type="button" data-show>Show</button></div></div><p class="hint">At least ${CFG.passwordMinLength} characters. A short sentence you’ll remember works well.${LIVE ? '' : ' This is a demo: please don’t use a real password.'}</p>` + AGREE(), ok: () => val('pass').length < CFG.passwordMinLength ? ['pass', `Make it a little longer: at least ${CFG.passwordMinLength} characters.`] : val('agree') ? '' : NOTAGREED, act: makeAccount },
+    otp: { when: () => !user, h: () => `Check your email, ${me()}.`, p: () => `We’ve sent a code to ${d.email}. Type it here, so we know it’s really you.`, a: () => txt('otp', 'Code from your email', { cls: 'code', mode: 'numeric', max: 10, auto: 'one-time-code' }) + `<p class="hint">Nothing there? Look in your spam folder. If you already have an account with this email, <a href="signin.html?next=register.html">sign in</a> instead.${LIVE ? '' : ' For this demo, use <b>123456</b>.'}</p>`, ok: () => /^\d{6,10}$/.test(val('otp').replace(/\s/g, '')) ? '' : ['otp', 'Type the numbers from the newest email we sent you.'], act: confirmEmail, next: 'Confirm my email', skip: () => 'Send me a new code', onskip: resend },
+    agree: { when: () => !!user, h: () => `Nearly there, ${bro()}.`, p: () => `You’re signed in as ${user.email}, so there’s just one thing left.`, a: AGREE, ok: () => val('agree') ? '' : NOTAGREED, act: send, next: 'Send my registration' },
+
+    /* In between */
+    back: { big: 1, icon: 'heart', h: () => d.first ? `Welcome back, ${d.gender ? me() : d.first}!` : 'Welcome back!', p: () => 'We kept your answers, so you can carry on from where you stopped.', next: 'Carry on', act: () => { const s = d._back; delete d._back; stage = s.stage; at = s.at; return 'stay'; }, skip: () => 'That’s not me: start again', onskip: startAgain },
+    waiting: { big: 1, icon: 'check', conf: 1, h: () => `Well done, ${me()}! You’re registered.`, p: () => 'That’s all we need for now. The Workers’ Directorate will look at your registration' + (APP.connection.emails.approvals ? ', and we’ll email you once you’re approved.' : '. Come back here and sign in to finish once they’ve approved you.'), next: LIVE ? 'Check again' : 'Demo: pretend I’m approved', act: () => LIVE ? start().then(() => { if (at === 'waiting') $('err').textContent = 'Not yet, but they’ll get to you soon.'; return 'gone'; }) : (worker = { id: 'demo' }, go('more', 'approved'), 'stay'), skip: () => LIVE ? 'Sign out' : '', onskip: signOut },
+    rejected: { big: 1, icon: 'message-circle', h: () => `We’re sorry, ${me()}.`, p: () => 'Your registration wasn’t approved this time.' + (reg && reg.reason ? ' The Directorate said: “' + reg.reason + '”' : '') + ' Please speak to the Workers’ Directorate. You can also register again.', next: 'Register again', act: () => { reg = null; go('join', 'first'); return 'stay'; }, skip: () => 'Sign out', onskip: signOut },
+    info: { big: 1, icon: 'message-circle', h: () => `One small thing, ${me()}.`, p: () => 'The Workers’ Directorate asked: “' + ((reg && reg.info_request) || '') + '” Let’s go through your answers together. They’re all still here.', next: 'Let’s fix it' },
+    resend: { h: () => `Thank you, ${bro()}.`, p: () => 'Is everything right now?', a: () => rows([['Name', [d.first, d.middle, d.last].filter(Boolean).join(' '), 'first'], ['Marital status', d.marital, 'marital'], ['Date of birth', [d.day, d.month, d.year].join(' '), 'dob']]), next: 'Send it back', act: sendFixed },
+
+    /* Part 2 */
+    approved: { big: 1, icon: 'heart', conf: 1, h: () => `Welcome in, ${me()}! You’ve been approved.`, p: () => 'We’re so glad you’re here. Just a few more details, then your homepage opens.', next: 'Let’s finish up' },
+    photo: { h: () => photo.url ? fill(said[0]) : photo.note ? `Let’s try another photo, ${bro()}.` : `We’d love to see your ${FACE()} face, ${me()}!`, p: () => photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : 'Show us that smile before you carry on. It goes on your Worker ID.', a: photoArea, ok: () => photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], next: 'Yes, that’s me!', hide: () => !photo.url },
+    phone: { h: () => 'Now, how do we reach you, superstar?', p: () => 'What’s your phone number?', a: () => txt('phone', 'Phone number', { type: 'tel', auto: 'tel', mode: 'tel', max: 25 }), ok: () => val('phone').replace(/\D/g, '').length < 7 ? ['phone', 'Enter a phone number we can call.'] : '' },
+    street: { h: () => `Thanks, ${bro()}.`, p: () => 'Where do you live? Only the Workers’ Directorate will see this.', a: () => txt('street', 'Home address', { opt: 1, auto: 'street-address', max: 160 }) + txt('city', 'City and state', { opt: 1 }), skip: () => 'I’d rather not say', onskip: () => { d.street = d.city = ''; onward(); } },
+    dept: { h: () => `Where will you shine, ${me()}?`, p: () => 'Tap a department to see what they do, and how you could help them thrive.', a: deptCards },
+    team: { when: () => dept().teams.length > 0, h: () => fill(words(dept()).yay), p: () => `They’ll be so glad to have you. Which team in ${dept().name}?`, a: () => picks('team', dept().teams), skip: () => 'I’m not sure yet', onskip: () => { d.team = ''; onward(); } },
+    also: { h: () => dept().teams.length ? 'Do you serve anywhere else?' : fill(words(dept()).yay), p: () => (dept().teams.length ? '' : 'They’ll be so glad to have you. Do you serve anywhere else? ') + 'Tick any that apply. If it’s just the one, that’s perfectly fine.', a: () => '<div>' + others().map((x, i) => ck('also' + i, esc(x.name), '', d.also.indexOf(x.id) >= 0)).join('') + '</div>', save: () => { d.also = others().filter((x, i) => val('also' + i)).map(x => x.id); } },
+    work: { h: () => `Tell us a little about you, ${bro()}.`, p: () => 'What do you do during the week? Your skills could be a blessing here.', a: () => sel('work', 'Kind of work', CFG.professionCategories, { opt: 1 }) + txt('job', 'Job title', { opt: 1 }), skip: () => 'Skip this', onskip: () => { d.work = d.job = ''; onward(); } },
+    check: { h: () => `Did we get everything right, ${me()}?`, p: () => 'Have a quick look, then we’re done.', a: () => rows([['Photo', photo.saved ? 'Added' : 'Not added yet', 'photo'], ['Phone', d.phone, 'phone'], ['Home address', [d.street, d.city].filter(Boolean).join(', ') || 'Not given', 'street'], ['Department', dept().name + (d.team ? ', ' + d.team : ''), 'dept'], ['Also serving in', d.also.map(nameOf).filter(Boolean).join(', ') || 'Nowhere else', 'also'], ['Work', [d.work, d.job].filter(Boolean).join(', ') || 'Not given', 'work']]), next: 'Yes, all correct!', act: finish },
+    done: { big: 1, icon: 'check', face: 1, conf: 1, h: () => `You’re all set, ${me()}!`, p: () => 'We’ve told the Workers’ Directorate you’ve finished. They’ll take a last look and release your Worker ID. “And whatsoever ye do, do it heartily, as to the Lord.” Colossians 3:23', next: 'One last thing', act: () => { go('single', 'install'); return 'stay'; } },
+
+    /* On their own */
+    install: { big: 1, icon: 'smartphone', h: () => 'Now, take us with you!', p: () => 'Install the MSC Workforce app on your phone, so your Worker ID, duties and news are one tap away.' + (blocked() ? ' You need it to carry on.' : ''), a: installArea, next: 'Carry on to my homepage', hide: () => blocked() || I.mode() === 'prompt', act: home, skip: () => !blocked() && I.mode() === 'prompt' ? 'Carry on here instead' : '', onskip: home },
+    newphoto: { h: () => PAGES.photo.h(), p: () => PAGES.photo.p(), a: photoArea, ok: () => PAGES.photo.ok(), next: 'Yes, that’s me!', hide: () => !photo.url, act: home },
+    trouble: { big: 1, icon: 'alert', h: () => 'We can’t reach the church just now.', p: () => 'Check your internet connection and try again. Your answers are safe on this device.', next: 'Try again', act: start }
+  };
+  const LISTS = {
+    join: ['congrats', 'believe', 'first', 'gender', 'last', 'marital', 'code', 'dob', 'email', 'pass', 'otp', 'agree'],
+    fix: ['info', 'first', 'gender', 'last', 'marital', 'dob', 'resend'],
+    more: ['approved', 'photo', 'phone', 'street', 'dept', 'team', 'also', 'work', 'check', 'done'],
+    single: []
+  };
+  const CHECKPAGE = { more: 'check', fix: 'resend' };
+  /** Phones must have the app before carrying on; computers may skip it. */
+  const blocked = () => LIVE && APP.install.required && I.isPhone() && I.mode() !== 'installed';
+  const list = () => LISTS[stage].filter(k => !PAGES[k].when || PAGES[k].when());
+
+  /* ---- Drawing and moving --------------------------------------------------- */
+  function draw(focus, message) {
+    const p = PAGES[at], l = list(), i = l.indexOf(at), a = p.a ? p.a() : '', skip = p.skip ? p.skip() : '';
+    const pc = Math.round(Math.max(i, 0) / Math.max(l.length - 1, 1) * 100);
+    const top = p.big
+      ? (p.conf ? confetti() : '') + `<div><div class="badge">${p.face && photo.url ? `<img src="${esc(photo.url)}" alt="Your photo">` : icon(p.icon)}</div></div>`
+      : `<div class="reg-top">${i > 0 || edit ? `<button class="reg-back" type="button" aria-label="Go back">${icon('arrow-left')}</button>` : ''}${i >= 0 ? `<div class="reg-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>` : ''}</div>`;
+    root.className = 'reg-page' + (p.big ? ' big' : '');
+    root.innerHTML = `<header class="say">${top}<h1 tabindex="-1">${esc(p.h())}</h1><p>${esc(p.p())}</p></header><section class="ans"><form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${/data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip">${skip}</button>` : ''}</form></section>`;
+    window.scrollTo(0, 0);
+    if (focus) root.querySelector('h1').focus({ preventScroll: true });
+    keep();
+  }
+  function go(s, k, message) { stage = s; at = k; edit = false; draw(true, message); }
+  function step(n) {
+    const l = list(), i = l.indexOf(at) + n;
+    if (l[i]) { at = l[i]; draw(true); }
+  }
+  function onward() {
+    // Changing one answer from the check page goes straight back to it
+    // (a new department still asks for its team)
+    if (edit && !(at === 'dept' && PAGES.team.when())) { edit = false; at = CHECKPAGE[stage]; draw(true); return; }
+    step(1);
+  }
+  function complain(bad) {
+    const e = $('err'), f = bad[0] && $(bad[0]);
+    if (e) e.textContent = bad[1];
+    if (f) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', 'err'); f.focus(); }
+  }
+  /** Database and connection problems, in plain words. */
+  function plain(err) {
+    if (window.console) console.error(err);
+    const m = (err && err.message) || '';
+    if (err && err.ours) return m;
+    if (/fetch|network/i.test(m)) return 'We can’t reach the church’s database. Check your internet connection and try again. Your answers are safe.';
+    if (err && (err.code === 'P0001' || err.code === '42501') && !/row-level|permission denied/.test(m)) return m;
+    return 'That didn’t work. Please try again, or contact the Workers’ Directorate. Your answers are safe.';
+  }
+  const ours = m => Object.assign(new Error(m), { ours: true });
+  const rpc = (n, a) => db.rpc(n, a).then(r => { if (r.error) throw r.error; return r.data; });
+
+  function collect() {
+    const p = PAGES[at];
+    if (p.save) p.save();
+    else root.querySelectorAll('input, select').forEach(i => { if (['pass', 'otp', 'photo'].indexOf(i.id) < 0) d[i.id] = val(i.id); });
   }
 
-  function showSummary(problems) {
-    if (!problems.length) { summary.hidden = true; summary.innerHTML = ''; return; }
-    var n = problems.length;
-    summary.innerHTML = '<h2 class="error-summary-title">' + icon('alert') +
-      'Please check ' + (n === 1 ? '1 thing' : n + ' things') + ' before you continue</h2><ul>' +
-      problems.map(function (p) {
-        return '<li><a href="#' + p.control.id + '" data-focus="' + p.control.id + '">' + S.esc(p.msg) + '</a></li>';
-      }).join('') + '</ul>';
-    summary.hidden = false;
-    summary.focus();
-  }
-  summary.addEventListener('click', function (e) {
-    var link = e.target.closest('[data-focus]');
-    if (!link) return;
+  root.addEventListener('submit', e => {
     e.preventDefault();
-    var c = document.getElementById(link.getAttribute('data-focus'));
-    c.focus();
-    c.scrollIntoView({ block: 'center' });
-  });
-
-  // Once a field shows a problem, re-check it as it's corrected
-  ['change', 'input'].forEach(function (type) {
-    form.addEventListener(type, function (e) {
-      var wrap = fieldOf(e.target);
-      if (wrap && e.target.id !== 'photo' && wrap.classList.contains('has-error')) checkField(wrap);
+    const p = PAGES[at], b = root.querySelector('button.go:not([type])'), bad = p.ok && p.ok();
+    if (b && b.disabled) return;
+    if (bad) { complain(bad); return; }
+    const secret = { pass: val('pass'), otp: val('otp') };
+    collect();
+    if (!p.act) { onward(); return; }
+    const label = b.textContent;
+    b.disabled = true; b.textContent = 'One moment…'; $('err').textContent = '';
+    Promise.resolve().then(() => p.act(secret)).then(r => {
+      if (r === 'stay') { draw(true); return; }
+      if (r !== 'gone') onward();
+    }).catch(err => {
+      const now = root.querySelector('button.go:not([type])');
+      if (now === b) { b.disabled = false; b.textContent = label; }
+      complain([err.field, plain(err)]);
     });
   });
-  // Check text fields when leaving them (not while typing)
-  form.addEventListener('focusout', function (e) {
-    var wrap = fieldOf(e.target);
-    if (wrap && e.target.matches('input:not([type=checkbox]):not([type=file]), textarea') && e.target.value) checkField(wrap);
+  // Every answer is kept as it's typed or chosen
+  root.addEventListener('input', e => {
+    if (['pass', 'otp', 'photo'].indexOf(e.target.id) >= 0) return;
+    e.target.removeAttribute('aria-invalid');
+    collect(); keep();
+  });
+  root.addEventListener('change', e => { if (e.target.id === 'photo') choosePhoto(e.target); });
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const x = b.dataset;
+    if (x.pick) {
+      if (x.pick === 'dept' && d.dept !== x.v) { d.team = ''; d.also = d.also.filter(k => k !== x.v); }
+      if (x.pick === 'gender' && d.gender !== x.v) deck = [];
+      d[x.pick] = x.v; onward();
+    } else if (x.edit) { at = x.edit; edit = true; draw(true); }
+    else if (b.classList.contains('skip')) PAGES[at].onskip();
+    else if (b.classList.contains('reg-back')) { if (edit) { edit = false; at = CHECKPAGE[stage]; draw(true); } else step(-1); }
+    else if ('show' in x) { const i = $('pass'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; b.textContent = s ? 'Hide' : 'Show'; }
+  });
+  document.addEventListener('mscw:install', () => {
+    if (at !== 'install') return;
+    if (I.mode() === 'installed') home(); else draw(false);
   });
 
-  /* ---- Moving between steps --------------------------------------------- */
-  var count = document.getElementById('wizard-count');
-  var fill = document.getElementById('progress-fill');
-  var stepItems = document.querySelectorAll('#wizard-steps li');
-  var stepNames = [].map.call(stepItems, function (li) { return li.textContent; });
-  var nextText = document.getElementById('next-text');
-
-  function showStep(index) {
-    current = index;
-    STEPS.forEach(function (key, n) {
-      form.querySelector('[data-step="' + key + '"]').hidden = n !== index;
+  /* ---- Part 1: what happens -------------------------------------------------- */
+  function checkCode() {
+    const code = window.DC.tidyCode(d.code);
+    d.code = code;
+    const ask = LIVE ? rpc('check_invitation', { p_code: code }).then(r => (r || {}).status === 'valid')
+      : Promise.resolve(!!window.DC.sharedLink() && window.DC.sharedLink().code === code);
+    return ask.then(ok => {
+      if (!ok) throw Object.assign(ours('Hmm, that code didn’t work. Check it and try again, or ask the Workers’ Directorate.'), { field: 'code' });
+      if (codeAgain) { codeAgain = false; return send(); }
     });
-    count.textContent = 'Step ' + (index + 1) + ' of ' + STEPS.length + ' · ' + stepNames[index];
-    fill.style.width = ((index + 1) / STEPS.length * 100) + '%';
-    stepItems.forEach(function (li, n) {
-      li.className = n < index ? 'is-done' : n === index ? 'is-current' : '';
-      li.innerHTML = (n < index ? icon('check') : '') + S.esc(stepNames[n]) +
-        (n < index ? '<span class="sr-only"> (done)</span>' : '');
-      if (n === index) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  }
+  const returnTo = () => new URL('register.html', document.baseURI).href;
+  const told = r => { if (!r.ok) throw ours(r.message); return r; };
+  function makeAccount(secret) {
+    if (!LIVE) return;
+    return A.signUp(d.email, secret.pass, returnTo()).then(told).then(r => {
+      if (r.session) { user = r.session.user; return send(); }      // no email check on this project
     });
-    var last = index === STEPS.length - 1;
-    nextText.textContent = last ? 'Submit registration' : returnToReview ? 'Save and go to review' : 'Continue';
-
-    if (STEPS[index] === 'account') F.signinEmail.value = F.email.value.trim();
-    if (STEPS[index] === 'review') buildReview();
-
-    showSummary([]);
-    window.scrollTo(0, 0);
-    document.getElementById('h-' + STEPS[index]).focus();
   }
-
-  function goNext() {
-    var problems = checkStep(current);
-    if (problems.length) { showSummary(problems); return; }
-    if (STEPS[current] === 'review') { submit(); return; }
-    if (returnToReview) { returnToReview = false; showStep(STEPS.length - 1); return; }
-    showStep(current + 1);
+  function confirmEmail(secret) {
+    if (!LIVE) { if (secret.otp !== '123456') throw Object.assign(ours('That code didn’t match. For this demo, it’s 123456.'), { field: 'otp' }); return send(); }
+    return A.verifyEmailCode(d.email, secret.otp).then(told).then(r => { user = r.session.user; return send(); });
   }
-
-  function goBack() {
-    returnToReview = false;
-    if (current === 0) { form.hidden = true; welcome.hidden = false; focusHeading(welcome); return; }
-    showStep(current - 1);
+  function resend() {
+    const say = m => { $('err').textContent = m; };
+    if (!LIVE) { say('In this demo, the code is always 123456.'); return; }
+    A.resendConfirmation(d.email, returnTo()).then(r => say(r.ok ? 'We’ve sent a new code. Use the one in the newest email.' : r.message));
   }
-
-  function focusHeading(screen) {
-    window.scrollTo(0, 0);
-    screen.querySelector('h1').focus();
-  }
-
-  form.addEventListener('submit', function (e) { e.preventDefault(); goNext(); });
-  form.querySelector('[data-action="back"]').addEventListener('click', goBack);
-  function openForm() {
-    welcome.hidden = true;
-    form.hidden = false;
-    showStep(0);
-  }
-  welcome.querySelector('[data-action="start"]').addEventListener('click', function () {
-    if (!CONNECTED) { openForm(); return; }
-    var btn = this;
-    btn.disabled = true;
-    // Signed in (for example back from the confirmation email): straight to the form
-    A.session().then(function (s) {
-      if (!s.ok || !s.session) { btn.disabled = false; show(accountScreen); return; }
-      accountEmail = s.session.user.email;
-      return loadLists().then(function () {
-        btn.disabled = false;
-        F.email.value = accountEmail;
-        if (invitedDepartment && departments.some(function (x) { return x.id === invitedDepartment; }) && !F.primaryDepartment.value) {
-          F.primaryDepartment.value = invitedDepartment;
-          updateDepartment();
-        }
-        openForm();
-      });
-    }).catch(function (err) {
-      btn.disabled = false;
-      if (window.console) console.error(err);
-      document.getElementById('invite-valid').textContent = 'We can’t reach the workforce database. Check your internet connection and try again.';
+  const answers = () => ({ firstName: d.first, middleName: d.middle || '', lastName: d.last, gender: d.gender, maritalStatus: d.marital,
+    birthDay: +d.day, birthMonth: MONTHS.indexOf(d.month) + 1, birthYear: +d.year, consents: { processing: !!d.agree, birthday: true, email: true } });
+  function send() {
+    if (!LIVE) { forget(); go('single', 'waiting'); return 'gone'; }
+    return rpc('submit_registration', { p_code: d.code, p_answers: answers() }).then(() => {
+      forget(); go('single', 'waiting'); return 'gone';
+    }, err => {
+      if (!/code no longer works/.test(err.message || '')) throw err;
+      codeAgain = true; go('join', 'code', err.message); return 'gone';   // replaced meanwhile: only the code is asked again
     });
-  });
-
-  /* ---- Review ------------------------------------------------------------ */
-  function val(name) {
-    var c = form.elements[name];
-    if (!c || c.disabled) return null;          // hidden by settings
-    return (c.value || '').trim();
   }
-  function checkedLabels(name) {
-    return [].filter.call(form.querySelectorAll('input[name="' + name + '"]'), function (b) { return b.checked; })
-      .map(function (b) { return b.closest('.check').querySelector('.check-title').textContent; });
+  function sendFixed() {
+    return rpc('update_my_registration', { p_answers: answers() }).then(() => { go('single', 'waiting'); return 'gone'; });
   }
-  function yesNo(name) { return form.elements[name].checked ? 'Yes' : 'No'; }
+  function startAgain() { forget(); const signedIn = stage === 'more' || worker; d = { also: [] }; if (signedIn) { start(); return; } go('join', 'congrats'); }
+  function signIn() { location.href = 'signin.html?next=register.html'; }
+  function signOut() { A.signOut().then(() => { location.href = 'signin.html?next=register.html'; }); }
+  function home() { location.href = 'index.html'; return 'gone'; }
 
-  function buildReview() {
-    var dep = departments.filter(function (x) { return x.id === F.primaryDepartment.value; })[0];
-    var month = +F.birthMonth.value;
-    var address = ['address', 'city', 'state', 'zip', 'country'].map(val).filter(Boolean).join(', ');
-    var sections = [
-      { step: 'personal', title: 'Personal information', rows: [
-        ['Title', val('title')],
-        ['Name', [val('firstName'), val('middleName'), val('lastName')].filter(Boolean).join(' ')],
-        ['Preferred name', val('preferredName')],
-        ['Birthday', F.birthMonth.disabled ? null : (month ? MONTHS[month - 1] + ' ' + F.birthDay.value : '')],
-        ['Profile photo', photo.disabled ? null : (photo.files.length ? 'Added' : '')]
-      ] },
-      { step: 'contact', title: 'Contact information', rows: [
-        ['Email', val('email')],
-        ['Phone', val('phone')],
-        ['Home address', CFG.fields.address === 'hidden' ? null : address]
-      ] },
-      { step: 'workforce', title: 'Where you serve', rows: [
-        ['Primary department', dep ? dep.name : ''],
-        ['Team', F.team.disabled ? (CFG.fields.team === 'hidden' ? null : '') : val('team')],
-        ['Other departments', CFG.fields.secondaryDepartments === 'hidden' ? null : checkedLabels('secondaryDepartments').join(', ')],
-        ['Ministries', CFG.fields.ministries === 'hidden' ? null : checkedLabels('ministries').join(', ')],
-        ['Profession category', val('professionCategory')],
-        ['Job title or occupation', val('profession')],
-        ['Church responsibilities', val('responsibilities')]
-      ] },
-      { step: 'account', title: 'Account', rows: [
-        ['Sign-in email', val('email')],
-        ['Password', 'Created (hidden)']
-      ] },
-      { step: 'privacy', title: 'Privacy and choices', rows: [
-        ['Privacy notice', F.consentProcessing.checked ? 'Agreed' : 'Not agreed'],
-        ['Celebrate my birthday', yesNo('consentBirthday')],
-        ['Show my photo to other workers', yesNo('consentPhoto')],
-        ['Email reminders and announcements', yesNo('consentEmail')],
-        ['Location check-in', yesNo('consentLocation')]
-      ] }
-    ];
-    if (CONNECTED) sections = sections.filter(function (s) { return s.step !== 'account'; });   // no such step
-    document.getElementById('review-content').innerHTML = sections.map(function (s) {
-      var rows = s.rows.filter(function (r) { return r[1] !== null; }).map(function (r) {
-        return '<div class="review-row"><dt>' + S.esc(r[0]) + '</dt>' +
-          (r[1] ? '<dd>' + S.esc(r[1]) + '</dd>' : '<dd class="is-empty">Not given</dd>') + '</div>';
-      }).join('');
-      return '<section class="review-section" aria-labelledby="rv-' + s.step + '"><div class="review-head">' +
-        '<h2 id="rv-' + s.step + '">' + S.esc(s.title) + '</h2>' +
-        '<button class="btn-link" type="button" data-edit="' + s.step + '">Change<span class="sr-only"> ' + S.esc(s.title) + '</span></button>' +
-        '</div><dl class="review-list">' + rows + '</dl></section>';
-    }).join('');
+  /* ---- The photo --------------------------------------------------------------- */
+  /** Made smaller on the device: quick to send, and the place it was taken is left out. */
+  function shrink(file) {
+    return new Promise((yes, no) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(b => b ? yes(b) : no(ours('That picture couldn’t be used. Please choose another.')), 'image/jpeg', .85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(ours('We couldn’t open that picture. Please choose a JPG or PNG.')); };
+      img.src = url;
+    });
   }
-  document.getElementById('review-content').addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-edit]');
-    if (!btn) return;
-    returnToReview = true;
-    showStep(STEPS.indexOf(btn.getAttribute('data-edit')));
-  });
-
-  /* ---- Submit (demo: nothing is saved or sent) --------------------------- */
-  function show(screen) {
-    [inviteScreen, welcome, accountScreen, form, verify, duplicate, done].forEach(function (s) { s.hidden = s !== screen; });
-    focusHeading(screen);
+  function choosePhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { complain([null, 'That isn’t a picture. Please choose a photo.']); input.value = ''; return; }
+    $('err').textContent = '';
+    root.querySelector('.face label').textContent = 'Saving your photo…';
+    input.disabled = true;
+    let blob;
+    shrink(file).then(b => {
+      blob = b;
+      if (!LIVE) return;
+      const path = worker.id + '/' + Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') + '.jpg';
+      const store = db.storage.from('worker-photos');
+      return store.upload(path, blob, { contentType: 'image/jpeg' }).then(r => { if (r.error) throw r.error; })
+        .then(() => rpc('set_my_photo', { p_path: path }))
+        .then(old => { if (old) store.remove([old]).then(() => {}, () => {}); });
+    }).then(() => {
+      photo = { url: URL.createObjectURL(blob), saved: true, note: '' };
+      compliment();
+      if (at === 'photo' || at === 'newphoto') draw(true);
+    }).catch(err => { if (at === 'photo' || at === 'newphoto') draw(false, plain(err)); });
   }
 
-  function submit() {
-    // Check every step again; go to the first one with a problem
-    for (var i = 0; i < STEPS.length - 1; i++) {
-      var problems = checkStep(i);
-      if (problems.length) { returnToReview = true; showStep(i); showSummary(problems); return; }
+  /* ---- Part 2: finishing -------------------------------------------------------- */
+  function finish() {
+    if (!photo.saved) { at = 'photo'; edit = true; draw(true, 'Add your photo first.'); return 'gone'; }
+    const p = { phone: d.phone, address: d.street || '', city: d.city || '', departmentId: d.dept, team: d.team || '', secondaryDepartments: d.also,
+      professionCategory: d.work || '', profession: d.job || '' };
+    return Promise.resolve(LIVE ? rpc('finish_my_details', { p }) : null).then(() => { forget(); stage = 'single'; at = 'done'; draw(true); return 'gone'; });
+  }
+
+  /* ---- Where this person is ------------------------------------------------------ */
+  function resume(s) {
+    d = Object.assign({ also: [] }, s.d);
+    if (LISTS[s.stage].indexOf(s.at) > 1) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
+    else go(s.stage, s.at);
+  }
+  const first = q => q.then(r => { if (r.error) throw r.error; return (r.data || [])[0] || null; });
+  const all = q => q.then(r => { if (r.error) throw r.error; return r.data || []; });
+
+  function start() {
+    if (!LIVE) {
+      depts = (window.DEMO.departments || []).filter(x => x.active !== false).map(x => ({ id: x.id, name: x.name, abbr: x.abbr,
+        teams: (x.teams || []).filter(t => t.active !== false).map(t => t.name) }));
+      const s = kept('more') || kept('join');
+      if (s) resume(s); else go('join', 'congrats');
+      return 'gone';
     }
-    if (CONNECTED) { submitToDatabase(); return; }
-    // Same email or phone as a registered worker: neutral message, the form is kept
-    if (DC.alreadyRegistered(val('email'), val('phone'))) { show(duplicate); return; }
-
-    var dep = departments.filter(function (x) { return x.id === F.primaryDepartment.value; })[0];
-    document.getElementById('done-name').textContent = val('preferredName') || val('firstName');
-    document.getElementById('done-message').textContent = CFG.approvalRequired
-      ? 'Your email address is confirmed and your registration is waiting for review by the Workers’ Directorate. ' +
-        'Once it’s approved, you’ll get an email with your registration number (it will start with ' + numberPrefix(dep) + ') and access to your virtual Worker ID.'
-      : 'Your registration is complete. Your registration number starts with ' + numberPrefix(dep) + ' and your virtual Worker ID is ready.';
-    submittedEmail = val('email');
-    document.getElementById('verify-email').textContent = maskEmail(submittedEmail);
-    document.getElementById('verify-resent').textContent = '';
-    // The invitation is now used: the same link can't start another registration
-    if (invitation) invitation.usedOn = DC.today();
-    resetForm();
-    show(verify);
-  }
-
-  /* ---- Connected: send the answers to the database ----------------------- */
-  function checkedValues(name) {
-    return [].filter.call(form.querySelectorAll('input[name="' + name + '"]'), function (b) { return b.checked && !b.disabled; })
-      .map(function (b) { return b.value; });
-  }
-  /** Only the answers the database keeps (see private.clean_answers); hidden fields are left out. */
-  function answers() {
-    var a = {};
-    ['title', 'firstName', 'middleName', 'lastName', 'preferredName', 'phone', 'address', 'city', 'state', 'zip', 'country',
-      'professionCategory', 'profession', 'responsibilities'].forEach(function (k) {
-      var v = val(k);
-      if (v !== null) a[k] = v;
-    });
-    if (!F.birthMonth.disabled && F.birthMonth.value) { a.birthMonth = +F.birthMonth.value; a.birthDay = +F.birthDay.value; }
-    a.departmentId = F.primaryDepartment.value;
-    a.team = F.team.disabled ? '' : F.team.value;
-    a.secondaryDepartments = checkedValues('secondaryDepartments');
-    a.ministries = checkedValues('ministries');
-    a.consents = { processing: F.consentProcessing.checked, birthday: F.consentBirthday.checked, photo: F.consentPhoto.checked,
-      email: F.consentEmail.checked, location: F.consentLocation.checked };
-    return a;
-  }
-
-  var sending = false;
-  function submitToDatabase() {
-    if (sending) return;
-    sending = true;
-    var next = form.querySelector('[data-action="next"]');
-    next.disabled = true;
-    nextText.textContent = 'Sending…';
-    var name = val('preferredName') || val('firstName');
-    db.rpc('submit_registration', { p_code: inviteCode, p_answers: answers() }).then(function (r) {
-      sending = false;
-      next.disabled = false;
-      nextText.textContent = 'Submit registration';
-      if (r.error) throw r.error;
-      document.getElementById('done-name').textContent = name;
-      document.getElementById('done-message').textContent =
-        'Your registration has been sent to the Workers’ Directorate for review. Once it’s approved, you’ll get your registration number ' +
-        'and your virtual Worker ID. You can sign in at any time to see how it’s going.';
-      invitation = null;
-      resetForm();
-      show(done);
-    }).catch(function (err) {
-      sending = false;
-      next.disabled = false;
-      nextText.textContent = 'Submit registration';
-      if (window.console) console.error(err);
-      var msg = err && (err.code === 'P0001' || err.code === '42501') ? err.message
-        : /fetch|network/i.test((err && err.message) || '') ? 'We can’t reach the workforce database. Check your internet connection and try again.'
-        : 'Your registration couldn’t be sent. Please try again, or contact the Workers’ Directorate.';
-      summary.innerHTML = '<h2 class="error-summary-title">' + icon('alert') + 'Your registration wasn’t sent</h2><p>' + S.esc(msg) + '</p>';
-      summary.hidden = false;
-      summary.focus();
-    });
-  }
-
-  /** j***@example.org: enough to recognise, without showing the whole address. */
-  function maskEmail(email) {
-    var at = email.indexOf('@');
-    return at > 0 ? email.charAt(0) + '***' + email.slice(at) : email;
-  }
-
-  function resetForm() {
-    form.reset();
-    clearPhoto();
-    form.querySelectorAll('.field').forEach(function (wrap) { setError(wrap, ''); });
-    form.querySelectorAll('.password-toggle').forEach(function (btn) {
-      document.getElementById(btn.getAttribute('aria-controls')).type = 'password';
-      btn.setAttribute('aria-pressed', 'false');
-      btn.firstChild.textContent = 'Show';
-    });
-    returnToReview = false;
-    updateDepartment();
-  }
-
-  verify.querySelector('[data-action="verified"]').addEventListener('click', function () { show(done); });
-  verify.querySelector('[data-action="resend"]').addEventListener('click', function () {
-    var note = document.getElementById('verify-resent');
-    var text = 'We’ve sent the email again to ' + maskEmail(submittedEmail) + '.';
-    if (!CONNECTED) { note.textContent = text + (APP.demoMode ? ' (Demo: no email was sent.)' : ''); return; }
-    var btn = this;
-    btn.disabled = true;
-    A.resendConfirmation(submittedEmail, returnAddress()).then(function (r) {
-      btn.disabled = false;
-      note.textContent = r.ok ? text : r.message;
-    });
-  });
-  duplicate.querySelector('[data-action="back-to-form"]').addEventListener('click', function () {
-    form.hidden = false; duplicate.hidden = true;
-    showStep(STEPS.indexOf('contact'));
-  });
-  done.querySelector('[data-action="restart"]').addEventListener('click', checkInvitation);
-
-  /* ---- Connected: create an account first -------------------------------- */
-  /** Where the confirmation email brings the person back: this invitation, signed in. */
-  function returnAddress() {
-    var url = new URL('register.html', document.baseURI);
-    url.searchParams.set('invite', inviteCode || '');
-    // While testing with ?mode=connected, the link has to ask for it too
-    if ((APP.connection || {}).mode !== 'connected') url.searchParams.set('mode', 'connected');
-    return url.href;
-  }
-  function here() { return 'register.html?' + new URL(returnAddress()).search.slice(1); }
-
-  if (CONNECTED) {
-    var accForm = accountScreen;
-    var problem = document.getElementById('account-problem');
-    var signinHref = (APP.connection.signInPage || 'signin.html') + '?next=' + encodeURIComponent(here());
-    document.getElementById('account-signin').href = signinHref;
-    document.querySelectorAll('.public-header-link[data-module="signin"]').forEach(function (a) { a.href = signinHref; });
-    verify.querySelector('p:nth-of-type(2)').textContent = 'The link brings you back here, signed in, to fill in your registration. If you already had an account with this email, sign in instead.';
-    var home = document.getElementById('done-home');
-    home.textContent = 'Go to MSC Workforce';
-    home.href = 'index.html' + ((APP.connection || {}).mode !== 'connected' ? '?mode=connected' : '');
-    done.querySelector('[data-action="restart"]').hidden = true;
-
-    accForm.querySelectorAll('.password-toggle').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var input = document.getElementById(btn.getAttribute('aria-controls'));
-        var showIt = input.type === 'password';
-        input.type = showIt ? 'text' : 'password';
-        btn.setAttribute('aria-pressed', String(showIt));
-        btn.firstChild.textContent = showIt ? 'Hide' : 'Show';
-      });
-    });
-
-    var accEmail = document.getElementById('acc-email');
-    var accPw = document.getElementById('acc-password');
-    var accPw2 = document.getElementById('acc-password2');
-    function accountProblems() {
-      var list = [];
-      var e = accEmail.value.trim();
-      if (!e) list.push([accEmail, 'Enter your email address.']);
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) list.push([accEmail, 'Enter an email address like name@example.com.']);
-      if (!accPw.value) list.push([accPw, 'Create a password.']);
-      else if (accPw.value.length < CFG.passwordMinLength) list.push([accPw, 'Use at least ' + CFG.passwordMinLength + ' characters.']);
-      else if (accPw.value.trim().toLowerCase() === e.toLowerCase()) list.push([accPw, 'Your password can’t be your email address.']);
-      if (!accPw2.value) list.push([accPw2, 'Type your password again.']);
-      else if (accPw2.value !== accPw.value) list.push([accPw2, 'The two passwords don’t match.']);
-      return list;
-    }
-    function showAccountProblems(list, heading) {
-      [accEmail, accPw, accPw2].forEach(function (c) { setError(fieldOf(c), ''); });
-      list.forEach(function (p) { if (p[0]) setError(fieldOf(p[0]), p[1]); });
-      if (!list.length) { problem.hidden = true; problem.innerHTML = ''; return; }
-      problem.innerHTML = '<h2 class="error-summary-title">' + icon('alert') + S.esc(heading || 'Please check this before you continue') + '</h2><ul>' +
-        list.map(function (p) {
-          return '<li>' + (p[0] ? '<a href="#' + p[0].id + '" data-focus="' + p[0].id + '">' + S.esc(p[1]) + '</a>' : S.esc(p[1])) + '</li>';
-        }).join('') + '</ul>';
-      problem.hidden = false;
-      problem.focus();
-    }
-    problem.addEventListener('click', function (e) {
-      var link = e.target.closest('[data-focus]');
-      if (!link) return;
-      e.preventDefault();
-      document.getElementById(link.getAttribute('data-focus')).focus();
-    });
-
-    accForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var list = accountProblems();
-      showAccountProblems(list);
-      if (list.length) return;
-      var btn = document.getElementById('account-submit');
-      btn.disabled = true;
-      btn.textContent = 'Creating your account…';
-      A.signUp(accEmail.value, accPw.value, returnAddress()).then(function (r) {
-        btn.disabled = false;
-        btn.textContent = 'Create account';
-        if (!r.ok) { showAccountProblems([[null, r.message]], 'Your account wasn’t created'); return; }
-        submittedEmail = accEmail.value.trim();
-        accForm.reset();
-        if (r.session) {                         // email confirmation is switched off: carry on
-          welcome.querySelector('[data-action="start"]').click();
+    return A.session().then(told).then(s => {
+      user = s.session ? s.session.user : null;
+      if (!user) { const k = kept('join'); if (k) resume(k); else go('join', 'congrats'); return; }
+      return Promise.all([
+        first(db.from('workers').select('id, title, first_name, setup_pending').eq('profile_id', user.id).is('merged_into', null).limit(1)),
+        first(db.from('registrations').select('status, answers, reason, info_request').eq('profile_id', user.id).order('submitted_at', { ascending: false }).limit(1)),
+        first(db.from('user_roles').select('role_key').eq('profile_id', user.id).is('revoked_at', null).limit(1))
+      ]).then(r => {
+        worker = r[0]; reg = r[1];
+        if (worker) return part2();
+        if (r[2]) { home(); return; }                 // a role holder who isn't a worker
+        const x = reg && reg.answers;
+        if (x && reg.status !== 'approved' && reg.status !== 'linked') {
+          d = { also: [], first: x.firstName, middle: x.middleName, last: x.lastName, gender: x.gender, marital: x.maritalStatus, agree: true,
+            day: x.birthDay ? String(x.birthDay) : '', month: MONTHS[x.birthMonth - 1] || '', year: x.birthYear ? String(x.birthYear) : '' };
+          if (reg.status === 'info_needed') go('fix', 'info');
+          else go('single', reg.status === 'rejected' ? 'rejected' : 'waiting');
           return;
         }
-        document.getElementById('verify-email').textContent = maskEmail(submittedEmail);
-        document.getElementById('verify-resent').textContent = '';
-        show(verify);
+        const k = kept('join');
+        if (!k) { go('join', 'congrats'); return; }
+        // Everything answered and the email confirmed (for example by its link): send it
+        d = Object.assign({ also: [] }, k.d);
+        if (['otp', 'agree'].indexOf(k.at) >= 0 && d.agree && d.code && d.year) return send();
+        if (['email', 'pass', 'otp'].indexOf(k.at) >= 0) k.at = 'agree';
+        resume(k);
+      });
+    }).catch(err => { if (window.console) console.error(err); go('single', 'trouble'); }).then(() => 'gone');
+  }
+
+  function part2() {
+    d.first = worker.first_name; d.gender = /^(Sis|Mrs|Miss|Ms)/.test(worker.title) ? 'Female' : 'Male';
+    const wantsPhoto = location.hash === '#photo';
+    if (!worker.setup_pending && !wantsPhoto) {
+      if (location.hash === '#install' && I.mode() !== 'installed') go('single', 'install'); else home();
+      return;
+    }
+    return Promise.all([
+      all(db.from('departments').select('id, name, abbr').eq('active', true).order('name')),
+      all(db.from('teams').select('name, department_id').eq('active', true).order('name')),
+      first(db.from('worker_photos').select('path, status, note').eq('worker_id', worker.id).limit(1))
+    ]).then(r => {
+      depts = r[0].map(x => Object.assign(x, { teams: r[1].filter(t => t.department_id === x.id).map(t => t.name) }));
+      const ph = r[2];
+      photo.note = ph && ph.status === 'removed' ? ph.note : '';
+      const show = ph && ph.path && !wantsPhoto ? db.storage.from('worker-photos').download(ph.path).then(f => {
+        if (f.data) { photo.url = URL.createObjectURL(f.data); photo.saved = true; compliment(); }
+      }) : Promise.resolve();
+      return show.then(() => {
+        if (wantsPhoto && !worker.setup_pending) { go('single', 'newphoto'); return; }
+        const k = kept('more'), who = { first: d.first, gender: d.gender };
+        if (!k) { d = Object.assign({ also: [] }, who); go('more', 'approved'); return; }
+        Object.assign(k.d, who);
+        if (!depts.some(x => x.id === k.d.dept)) { k.d.dept = k.d.team = ''; if (LISTS.more.indexOf(k.at) > LISTS.more.indexOf('dept')) k.at = 'dept'; }
+        resume(k);
       });
     });
   }
 
-  /* ---- Invitation check -------------------------------------------------- */
-  function showInviteState(state) {
-    inviteScreen.querySelectorAll('[data-invite-state]').forEach(function (el) {
-      el.hidden = el.getAttribute('data-invite-state') !== state;
-    });
-    inviteScreen.setAttribute('aria-labelledby', 'invite-' + state);
-    show(inviteScreen);
-    inviteScreen.querySelector('#invite-' + state).focus();
-  }
-
-  /** Connected: the database checks the code (and notes that the link was opened). */
-  function checkInDatabase() {
-    if (!inviteCode) { showInviteState('none'); return; }
-    db.rpc('check_invitation', { p_code: inviteCode }).then(function (r) {
-      if (r.error) throw r.error;
-      var res = r.data || {};
-      if (res.status !== 'valid') {
-        showInviteState(['used', 'expired', 'revoked'].indexOf(res.status) !== -1 ? res.status : 'unknown');
-        return;
-      }
-      invitation = { code: inviteCode };
-      invitedDepartment = res.department_id || '';
-      if (res.first_name) document.getElementById('welcome-title').textContent = 'Welcome, ' + res.first_name;
-      document.getElementById('invite-valid').textContent = 'Your invitation is valid until ' + DC.formatDate(DC.isoDate(res.expires_at));
-      show(welcome);
-    }).catch(function (err) {
-      if (window.console) console.error(err);
-      document.getElementById('invite-unknown').nextElementSibling.textContent =
-        'We can’t reach the workforce database just now. Check your internet connection and open the link again.';
-      showInviteState('unknown');
-    });
-  }
-
-  function checkInvitation() {
-    if (CONNECTED) { checkInDatabase(); return; }
-    var inv = DC.byCode(inviteCode);
-    var state = !inviteCode ? 'none' : !inv ? 'unknown' : DC.status(inv);
-    invitation = null;
-    if (DC.isLive(state)) {
-      invitation = inv;
-      if (!inv.openedOn) inv.openedOn = DC.today();
-      document.getElementById('invite-valid').textContent = 'Your invitation is valid until ' + DC.formatDate(inv.expiresOn);
-      show(welcome);
-      return;
-    }
-    inviteScreen.querySelectorAll('[data-invite-state]').forEach(function (el) {
-      el.hidden = el.getAttribute('data-invite-state') !== state;
-    });
-    inviteScreen.setAttribute('aria-labelledby', 'invite-' + state);
-    show(inviteScreen);
-    inviteScreen.querySelector('#invite-' + state).focus();
-  }
-
-  // Demo only: one sample link for each case
-  if (APP.demoMode) {
-    var samples = [['sent', 'A valid invitation'], ['opened', 'A valid invitation that was opened before'],
-      ['used', 'An invitation already used'], ['expired', 'An expired invitation'], ['revoked', 'A revoked invitation']];
-    var links = samples.map(function (s) {
-      var inv = DC.invitations.filter(function (i) { return DC.status(i) === s[0]; })[0];
-      return inv ? '<li><a href="register.html?invite=' + encodeURIComponent(inv.code) + '">' + S.esc(s[1]) + '</a></li>' : '';
-    });
-    links.push('<li><a href="register.html?invite=not-a-real-code">A made-up link</a></li>');
-    links.push('<li><a href="register.html">No invitation</a></li>');
-    document.getElementById('demo-links').innerHTML = links.join('');
-  }
-
-  updateDepartment();
-  checkInvitation();
+  // Pictures and automated checks, demo mode only
+  if (!LIVE) window.REGDEMO = (s, k, o) => { Object.assign(d, o.d); Object.assign(photo, o.photo); compliment(); go(s, k); };
+  start();
 })();

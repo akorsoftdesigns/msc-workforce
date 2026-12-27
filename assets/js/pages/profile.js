@@ -14,7 +14,7 @@
     title: w.title,
     name: [w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
     preferredName: w.preferredName,
-    birthday: info.birthday,
+    birthday: info.birthDate, gender: w.gender, maritalStatus: w.maritalStatus,
     email: w.email,
     phone: w.phone,
     address: [w.address, w.city, w.state, w.zip, w.country].filter(Boolean).join(', '),
@@ -41,36 +41,12 @@
       var key = el.getAttribute('data-consent'), yes = !!consents[key];
       el.innerHTML = '<span class="consent-value' + (yes ? ' is-yes' : '') + '">' +
         window.icon(yes ? 'check' : 'x') + (yes ? 'Yes' : 'No') + '</span>' +
-        // "Celebrate my birthday" (Step 3.3): the worker can change it any time
-        (key === 'birthday' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="birthday-change" data-birthday-change>' +
-          (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Celebrate my birthday</span></button>' : '') +
         // "Allow location check-in" (Step 5.3): also the worker's to change any time
         (key === 'location' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="location-change" data-location-change>' +
           (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Allow location check-in</span></button>' : '');
     });
   }
   showConsents();
-
-  // Saved by set_birthday_publicity, which only changes the signed-in worker's
-  // own choice and keeps a record of each change.
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest('[data-birthday-change]')) return;
-    var Save = window.MSCSave, UI = window.MSCAdmin, give = !consents.birthday;
-    UI.confirm({
-      title: give ? 'Celebrate my birthday' : 'Stop celebrating my birthday',
-      message: give
-        ? 'Your name, department and birthday (day and month only, never the year) will show to other workers on the Birthdays page, and your department will be told on the day.'
-        : 'You’ll be taken off the Birthdays page, and your department won’t be told on the day. You can turn this back on at any time.',
-      confirmLabel: give ? 'Turn on' : 'Turn off',
-      onConfirm: function () {
-        return Save.save(function (db) { return db.rpc('set_birthday_publicity', { p_given: give }); }, function () {
-          consents.birthday = give;
-          showConsents();
-          UI.toast((give ? 'Birthday celebrations turned on' : 'Birthday celebrations turned off') + Save.note + '.');
-        });
-      }
-    });
-  });
 
   // Saved by set_location_checkin, which only changes the signed-in worker's
   // own choice and keeps a record of each change (Step 5.3).

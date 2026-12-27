@@ -41,7 +41,10 @@
     $('qr-large').innerHTML = window.QR.svg(text, { label: 'QR code for ' + info.cardName + '’s Worker ID, full screen' });
     $('card-qr').hidden = false;
   } else {
-    $('card-message-text').textContent = status === 'suspended'
+    $('card-message-text').textContent = status === 'active' && w.idPending
+      ? (w.photoStatus === 'removed' ? 'Your ID needs a new photo first. See Home for what to change.'
+        : 'You’ve finished! The Workers’ Directorate is taking a last look, then your QR code appears here.')
+      : status === 'suspended'
       ? 'This ID is not active at the moment. Please contact the Workers’ Directorate.'
       : w.registrationStatus === 'info_needed'
         ? 'The Workers’ Directorate needs more information before approving your registration. See Home for what they asked.'

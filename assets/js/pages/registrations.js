@@ -4,6 +4,9 @@
    - List: figures and every registration, with a filter and search.
    - One registration (?r=id): the answers, the duplicate check, and the
      decision: approve, ask for more information, or don't approve.
+   - After approval the person adds a photo, department and so on. Then the
+     last approval: check it and release the Worker ID, or take the photo down.
+     A new photo sent later is checked the same way (?w=worker id).
    Rules (approval, numbers, duplicates) are in assets/js/review.js.
    Demo: changes stay in memory until the page is reloaded; no email is sent.
    Connected: approving can also email the person (send-approval, Step 1.9f)
@@ -24,6 +27,7 @@
   // they sign in. The demo never sends anything.
   var APPROVAL_EMAIL = Save.connected && ((APP.connection || {}).emails || {}).approvals === true;
   var regId = new URLSearchParams(window.location.search).get('r');
+  var workerId = new URLSearchParams(window.location.search).get('w');   // someone without a registration here
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   /* ---- Small pieces ------------------------------------------------------ */
@@ -32,7 +36,7 @@
     info_needed: 'status-pending', approved: 'status-active', rejected: 'status-suspended', linked: '' };
   function pill(status) { return '<span class="pill status-pill ' + (PILL[status] || '') + '">' + esc(LABEL[status] || status) + '</span>'; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-  function nameOf(r) { return [r.answers.title, r.answers.firstName, r.answers.middleName, r.answers.lastName].filter(Boolean).join(' '); }
+  function nameOf(r) { return [r.answers.title || { Male: 'Bro.', Female: 'Sis.' }[r.answers.gender], r.answers.firstName, r.answers.middleName, r.answers.lastName].filter(Boolean).join(' '); }
   function deptName(id) { var d = WF.department(id); return d ? d.name : ''; }
   function personName(id) { var w = WF.byId(id); return w ? (w.id === me.id ? 'you' : WF.displayName(w)) : ''; }
   function stat(label, value, note) {
@@ -42,7 +46,7 @@
   function source(r) {
     var t = r.traineeId ? DC.trainee(r.traineeId) : null;
     var b = t ? DC.batch(t.batchId) : null;
-    return b ? 'Invited via ' + b.name : 'No invitation on record';
+    return b ? 'Invited via ' + b.name : r.invitationId ? 'Registered with the worker’s code' : 'No invitation on record';
   }
   function linkName(key) {
     var p = REV.personByKey(key);
@@ -54,7 +58,8 @@
 
   /* ---- List -------------------------------------------------------------- */
   var NEEDS_DECISION = ['submitted', 'under_review', 'duplicate_review', 'info_needed'];
-  var FILTERS = [{ value: 'action', label: 'Needs a decision' }, { value: 'all', label: 'All registrations' }]
+  var FILTERS = [{ value: 'action', label: 'Needs a decision' }, { value: 'release', label: 'Finished: release Worker ID' },
+    { value: 'finishing', label: 'Approved, still finishing' }, { value: 'photos', label: 'New photos to check' }, { value: 'all', label: 'All registrations' }]
     .concat(Object.keys(LABEL).map(function (k) { return { value: k, label: LABEL[k] }; }));
   var filterEl = document.getElementById('reg-filter');
   var searchEl = document.getElementById('reg-search');
@@ -62,16 +67,41 @@
 
   function count(statuses) { return REV.registrations.filter(function (r) { return statuses.indexOf(r.status) !== -1; }).length; }
 
+  /* After approval, by worker record */
+  function workerOf(r) { return r.workerId && r.status !== 'linked' && !REV.isOpen(r) ? WF.byId(r.workerId) : null; }
+  function regFor(w) { return REV.registrations.filter(function (r) { return r.workerId === w.id && r.status === 'approved'; })[0]; }
+  function checkLink(w) { var r = regFor(w); return 'registrations.html?' + (r ? 'r=' + encodeURIComponent(r.id) : 'w=' + encodeURIComponent(w.id)); }
+  function finishingPeople() { return WF.allWorkers().filter(function (w) { return w.setupPending && !w.mergedInto; }); }
+  var LATER = { release: [REV.toRelease, 'Ready for Worker ID'], finishing: [finishingPeople, 'Still finishing'], photos: [REV.newPhotos, 'New photo'] };
+  function laterRow(w, words, go) {
+    return '<li class="unit-row"><div class="unit-row-main"><span class="unit-row-name">' + esc(WF.displayName(w)) + '</span>' +
+      '<span class="pill status-pill status-pending">' + esc(w.idPending && w.photoStatus === 'removed' ? 'Waiting for a new photo' : words) + '</span>' +
+      '<span class="unit-row-meta">' + esc([w.department, w.team, w.approvedOn ? 'Approved ' + DC.formatDate(w.approvedOn) : ''].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<div class="row-actions"><a class="btn ' + (go ? 'btn-primary' : 'btn-outline') + ' btn-sm" href="' + checkLink(w) + '">' + (go ? 'Check and release' : 'View') + '<span class="sr-only"> ' + esc(WF.displayName(w)) + '</span></a></div></li>';
+  }
+
   function renderList() {
+    var ready = REV.toRelease().filter(function (w) { return w.photoStatus !== 'removed'; });
+    document.getElementById('release-card').hidden = !ready.length;
+    document.getElementById('release-title').textContent = plural(ready.length, 'person has', 'people have') + ' finished registering';
+    document.getElementById('release-list').innerHTML = ready.map(function (w) { return laterRow(w, 'Ready for Worker ID', true); }).join('');
     document.getElementById('reg-summary').innerHTML =
       stat('Waiting for review', count(['submitted', 'under_review'])) +
       stat('Possible duplicates', count(['duplicate_review']), 'Decide in Duplicate Records') +
       stat('More information requested', count(['info_needed'])) +
       stat('Email not confirmed yet', count(['email_pending']), 'Can’t be reviewed yet') +
+      stat('Approved, still finishing', finishingPeople().length, 'Adding their photo and department') +
+      stat('Worker IDs to release', REV.toRelease().length) +
       stat('Approved', count(['approved'])) +
       stat('Not approved or linked', count(['rejected', 'linked']));
 
     var f = filterEl.value, q = searchEl.value.trim().toLowerCase();
+    if (LATER[f]) {
+      var people = LATER[f][0]().filter(function (w) { return !q || (WF.displayName(w) + ' ' + (w.email || '')).toLowerCase().indexOf(q) !== -1; });
+      document.getElementById('reg-count').textContent = 'Showing ' + plural(people.length, 'person', 'people') + '.';
+      document.getElementById('reg-list').innerHTML = people.map(function (w) { return laterRow(w, LATER[f][1]); }).join('') || '<li class="hint">No one here just now.</li>';
+      return;
+    }
     var list = REV.registrations.filter(function (r) {
       var ok = f === 'all' || (f === 'action' ? NEEDS_DECISION.indexOf(r.status) !== -1 : r.status === f);
       return ok && (!q || (nameOf(r) + ' ' + r.answers.email).toLowerCase().indexOf(q) !== -1);
@@ -101,9 +131,11 @@
     if (r.status === 'rejected') out.push(note('alert', '<strong>Not approved</strong> on ' + esc(DC.formatDate(r.decisionOn)) + '. Reason given: “' + esc(r.reason) + '”'));
     if (r.status === 'linked') out.push(note('check-circle', '<strong>Linked to an existing record:</strong> ' + esc(linkName(r.linkedTo)) + '. No new worker record or number was made.' + (r.reason ? ' Note: “' + esc(r.reason) + '”' : '')));
     if (r.status === 'approved') {
-      var w = WF.byId(r.workerId);
-      out.push(note('check-circle', '<strong>Approved</strong> on ' + esc(DC.formatDate(r.decisionOn)) + '. Registration number <strong>' + esc(r.regNo) + '</strong>' +
-        (w ? ' · ' + esc(WF.displayName(w)) + ' is now an active worker.' : '')));
+      var w = workerOf(r), on = '<strong>Approved</strong> on ' + esc(DC.formatDate(r.decisionOn)) + '. ';
+      out.push(note('check-circle', on + (!w ? '' : w.setupPending
+        ? 'They still have to add their photo, phone number and department. You’ll be told when they’ve finished.'
+        : w.idPending ? 'They’ve finished their details. The last step is yours.'
+        : 'Worker ID released: <strong>' + esc(w.regNo) + '</strong>')));
     }
     return out.join('');
   }
@@ -115,14 +147,24 @@
     return '<section class="card" aria-labelledby="sec-' + id + '"><h2 class="card-title" id="sec-' + id + '">' + esc(title) + '</h2><dl class="review-list">' + body + '</dl></section>';
   }
 
-  function answersHTML(r) {
-    var a = r.answers, c = a.consents || {};
-    function yes(v) { return v ? 'Yes' : 'No'; }
-    return section('personal', 'Personal information', [
-        ['Name', nameOf(r)], ['Preferred name', a.preferredName],
-        ['Birthday', a.birthMonth ? MONTHS[a.birthMonth - 1] + ' ' + a.birthDay : '']
+  function fullDate(p) { return p.birthMonth ? p.birthDay + ' ' + MONTHS[p.birthMonth - 1] + (p.birthYear ? ' ' + p.birthYear : '') : ''; }
+  /** What they added after approval */
+  function laterHTML(w) {
+    return section('service', 'Where they serve', [
+        ['Department', w.department], ['Team', w.team], ['Other departments', (w.secondaryDepartments || []).map(deptName).join(', ')],
+        ['Kind of work', w.professionCategory], ['Job title', w.profession]
       ]) +
       section('contact', 'Contact information', [
+        ['Phone', w.phone], ['Email', w.email], ['Home address', [w.address, w.city, w.state, w.country].filter(Boolean).join(', ')]
+      ]);
+  }
+
+  function answersHTML(r) {
+    var a = r.answers, c = a.consents || {}, w = workerOf(r), older = a.departmentId || a.phone;   // older forms asked everything at once
+    return section('personal', 'Personal information', [
+        ['Name', nameOf(r)], ['Male or female', a.gender], ['Marital status', a.maritalStatus], ['Date of birth', fullDate(a)], ['Email', a.email]
+      ]) +
+      (w && !w.setupPending ? laterHTML(w) : !older ? '' : section('contact', 'Contact information', [
         ['Email', a.email], ['Phone', a.phone],
         ['Home address', [a.address, a.city, a.state, a.country].filter(Boolean).join(', ')]
       ]) +
@@ -132,13 +174,12 @@
         ['Ministries', (a.ministries || []).join(', ')],
         ['Profession category', a.professionCategory], ['Job title or occupation', a.profession],
         ['Church responsibilities', a.responsibilities]
-      ]) +
+      ])) +
       section('application', 'Application', [
         ['Invitation', source(r)], ['Submitted', DC.formatDate(r.submittedOn)],
         ['Email confirmed', r.emailVerifiedOn ? DC.formatDate(r.emailVerifiedOn) : 'Not yet'],
         ['Reviewed by', r.reviewedById ? personName(r.reviewedById).replace(/^you$/, 'You') : ''],
-        ['Privacy notice', c.processing ? 'Agreed' : 'Not agreed'],
-        ['Choices', ['Birthday greetings: ' + yes(c.birthday), 'Photo shown to workers: ' + yes(c.photo), 'Email reminders: ' + yes(c.email), 'Location check-in: ' + yes(c.location)].join(' · ')]
+        ['Privacy notice', c.processing ? 'Agreed' : 'Not agreed']
       ]);
   }
 
@@ -186,12 +227,102 @@
       approve.disabled = !!block;
       document.getElementById('approve-hint').textContent = block
         ? 'Can’t approve yet: ' + block
-        : 'Approving gives registration number ' + REV.nextRegNo(r.answers.departmentId) + ' and the Worker ID' +
-          (Save.connected && !APPROVAL_EMAIL ? '. No welcome email is sent: let them know yourself.' : ', and sends a welcome email.');
+        : 'They then add their photo and department. You release their Worker ID after that.' +
+          (Save.connected && !APPROVAL_EMAIL ? ' No email is sent yet: let them know yourself.' : ' We’ll email them the good news.');
       document.getElementById('ask-info').disabled = r.status === 'email_pending';
     }
+    renderLast(workerOf(r));
     document.getElementById('reg-answers').innerHTML = answersHTML(r);
     document.getElementById('dup-content').innerHTML = dupHTML(r);
+  }
+
+  /* ---- The last approval: photo and Worker ID ------------------------------ */
+  var $ = function (id) { return document.getElementById(id); };
+  var shown = null;                       // the worker on this page
+  function renderLast(w) {
+    shown = w;
+    var on = !!w && canReview && (w.idPending || !!w.photoStatus && !w.setupPending);
+    $('last-step').hidden = !on;
+    if (!on) return;
+    var down = w.photoStatus === 'removed', block = w.idPending ? REV.releaseBlock(w) : '';
+    $('last-title').textContent = w.idPending ? 'Release their Worker ID' : 'Their photo';
+    $('last-text').textContent = w.idPending ? WF.displayName(w) + ' has finished registering. Check the photo and the details below.'
+      : down ? 'You took this photo down: “' + w.photoNote + '”' : w.photoStatus === 'waiting' ? 'This is a new photo. Does it follow the rules?' : 'You’ve accepted this photo.';
+    $('last-hint').textContent = !w.idPending ? '' : block ? 'Can’t release yet: ' + block
+      : 'This accepts the photo and gives them their registration number and Worker ID.' + (APPROVAL_EMAIL || !Save.connected ? ' We’ll email them too.' : ' They’re told in the app.');
+    $('release').hidden = !w.idPending; $('release').disabled = !!block;
+    $('photo-ok').hidden = w.idPending || w.photoStatus !== 'waiting';
+    $('photo-down').hidden = down;
+    var pic = $('last-photo');
+    pic.innerHTML = icon('user');
+    if (w.photo) pic.innerHTML = '<img src="' + esc(w.photo) + '" alt="Photo of ' + esc(WF.displayName(w)) + '">';
+    else if (w.photoPath && Save.client()) {
+      Save.client().storage.from('worker-photos').download(w.photoPath).then(function (r) {
+        if (!r.data || shown !== w) return;
+        w.photo = URL.createObjectURL(r.data);
+        pic.innerHTML = '<img src="' + w.photo + '" alt="Photo of ' + esc(WF.displayName(w)) + '">';
+      });
+    }
+  }
+  function lastDone(text) {
+    if (regId) { after(text); return; }
+    renderWorker(); UI.toast(text); $('reg-name').focus();
+  }
+
+  function onRelease() {
+    var w = shown;
+    UI.confirm({
+      title: 'Release the Worker ID for ' + WF.displayName(w) + '?',
+      message: 'They’ve finished registering in ' + w.department + '. They’ll get their registration number and Worker ID straight away.',
+      confirmLabel: 'Release Worker ID',
+      onConfirm: function () {
+        return Save.save(function (db) {
+          return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', { worker: w.id }) : db.rpc('release_worker_id', { p_worker: w.id });
+        }, function (data) {
+          var n = REV.release(w, data && data.number);
+          lastDone('Worker ID released: ' + n + '.' + (!APPROVAL_EMAIL ? '' : data.sent ? ' We’ve emailed them.' : ' The email couldn’t be sent: please tell them yourself.'));
+        });
+      }
+    });
+  }
+  function onPhotoOK() {
+    var w = shown;
+    var saving = Save.save(function (db) { return db.rpc('review_photo', { p_worker: w.id, p_accept: true }); }, function () {
+      w.photoStatus = 'accepted'; lastDone('Photo accepted.');
+    });
+    if (saving) saving.catch(function (err) { UI.toast(err.message); });
+  }
+  function onPhotoDown() {
+    var w = shown;
+    UI.openForm({
+      title: 'Take this photo down?',
+      intro: 'They’re asked for a new one, and see your reason. Be kind and clear.',
+      submitLabel: 'Take photo down',
+      fields: [{ name: 'reason', label: 'What should they change?', type: 'textarea', required: true, maxlength: 300 }],
+      validate: function (v) { return v.reason ? {} : { reason: 'Say what they should change. They’ll see it.' }; },
+      onSave: function (v) {
+        return Save.save(function (db) {
+          return db.rpc('review_photo', { p_worker: w.id, p_accept: false, p_note: v.reason }).then(function (r) {
+            if (r.error || !r.data) return r;
+            return db.storage.from('worker-photos').remove([r.data]).then(function () { return r; }, function () { return r; });
+          });
+        }, function () {
+          w.photoStatus = 'removed'; w.photoNote = v.reason; w.photo = w.photoPath = ''; lastDone('Photo taken down. They’ll be asked for a new one.');
+        });
+      }
+    });
+  }
+
+  /** A worker with a new photo but no registration on this page (?w=) */
+  function renderWorker() {
+    var w = WF.byId(workerId);
+    document.title = WF.displayName(w) + ' · ' + APP.name;
+    document.querySelector('#detail-view .eyebrow').textContent = 'Worker';
+    $('reg-name').textContent = WF.displayName(w);
+    $('reg-lead').textContent = [w.regNo, w.department].filter(Boolean).join(' · ');
+    $('dup-section').hidden = true;
+    renderLast(w);
+    $('reg-answers').innerHTML = laterHTML(w);
   }
 
   /* ---- Decisions --------------------------------------------------------- */
@@ -210,30 +341,26 @@
 
   function onApprove() {
     var r = REV.registration(regId);
-    var number = REV.nextRegNo(r.answers.departmentId);
     UI.confirm({
       title: 'Approve ' + nameOf(r) + '?',
-      message: 'They become an active worker with registration number ' + number + ' and can use their Worker ID.' +
-        (Save.connected ? ' (The database issues the number, so it may differ if someone else approves at the same moment.)' : '') +
-        (APPROVAL_EMAIL || !Save.connected ? ' A welcome email with their number is sent to ' + r.answers.email + '.' : ' No email is sent: let them know yourself.'),
+      message: 'They can then sign in and finish: their photo, phone number and department. You’ll be told when they’re done, so you can release their Worker ID.' +
+        (APPROVAL_EMAIL || !Save.connected ? ' We’ll email the good news to ' + r.answers.email + '.' : ' No email is sent yet: let them know yourself.'),
       confirmLabel: 'Approve',
       onConfirm: function () {
-        // The database issues the number (locked, so two approvals never share one).
         // With approval emails on, the send-approval function approves, then emails.
         return Save.save(function (db) {
           return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', { registration: r.id })
             : db.rpc('approve_registration', { p_id: r.id });
         }, function (data) {
-          var n = REV.approve(r, me.id);
+          REV.approve(r, me.id);
           if (data) {
             var w = WF.byId(r.workerId);
-            if (w) { w.id = data.worker_id; w.regNo = data.number || w.regNo; }
+            if (w) w.id = data.worker_id;
             r.workerId = data.worker_id;
-            n = r.regNo = data.number || n;
           }
           var mail = !APPROVAL_EMAIL ? noEmail() : data.sent ? ' Welcome email sent to ' + r.answers.email + '.'
             : ' The welcome email couldn’t be sent: please let them know yourself.';
-          after('Approved. Registration number ' + n + '.' + mail);
+          after('Approved. They can now finish their details.' + mail);
         });
       }
     });
@@ -275,7 +402,15 @@
 
   /* ---- Start ------------------------------------------------------------- */
   if (regId && !REV.registration(regId)) regId = null;        // unknown id: show the list
-  if (regId) {
+  if (workerId && !(canReview && WF.byId(workerId))) workerId = null;
+  $('release').addEventListener('click', onRelease);
+  $('photo-ok').addEventListener('click', onPhotoOK);
+  $('photo-down').addEventListener('click', onPhotoDown);
+  if (workerId && !regId) {
+    $('list-view').hidden = true;
+    $('detail-view').hidden = false;
+    renderWorker();
+  } else if (regId) {
     document.getElementById('list-view').hidden = true;
     document.getElementById('detail-view').hidden = false;
     // Opening a waiting registration marks it "under review" (quietly; a refusal changes nothing)

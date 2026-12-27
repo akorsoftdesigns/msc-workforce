@@ -82,8 +82,12 @@
     return lead + '<p class="hint">' + esc(T.otherBrowser) + '</p>';
   }
 
+  /** A phone or tablet (a computer may carry on without installing). */
+  function isPhone() { return isIOS() || /Android|Mobile/i.test(navigator.userAgent || ''); }
+
   function render() {
     var m = mode();
+    document.dispatchEvent(new Event('mscw:install'));   // register.js redraws its install page
     document.querySelectorAll('[data-install-panel]').forEach(function (panel) {
       var dismissible = panel.hasAttribute('data-install-dismissible');
       var body = panel.querySelector('[data-install-body]') || panel;
@@ -96,6 +100,9 @@
       body.innerHTML = bodyHTML(m, dismissible && m !== 'done');
     });
   }
+
+  // For the last page of registration (register.js) and the Home check (data.js)
+  window.MSC.install = { mode: mode, isPhone: isPhone, isInstalled: isInstalled };
 
   document.addEventListener('click', function (e) {
     var go = e.target.closest('[data-install-go]');

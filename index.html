@@ -32,6 +32,9 @@
         <!-- On the worker's own birthday (Step 3.3, home.js) -->
         <div class="bd-greeting page-section" id="home-greeting" hidden></div>
 
+        <!-- Worker ID on its way, or a photo that was taken down (home.js) -->
+        <p class="note page-section" id="home-notice" role="status" hidden></p>
+
         <!-- Worker summary -->
         <section class="id-banner" aria-labelledby="id-banner-name">
           <div class="id-banner-person">
@@ -112,7 +115,7 @@
 
           <section class="card home-wide" aria-labelledby="home-birthdays-title">
             <h2 class="card-title" id="home-birthdays-title">Birthdays this week</h2>
-            <!-- Today and the next 7 days, workers who chose to share only (home.js, Step 3.3) -->
+            <!-- Today and the next 7 days, every active worker (home.js, Step 3.3) -->
             <ul class="bd-list bd-list-compact" id="home-birthdays" role="list"></ul>
             <a class="card-link" href="birthdays.html" data-module="birthdays">See all birthdays <span data-icon="arrow-right"></span></a>
           </section>

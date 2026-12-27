@@ -21,6 +21,15 @@
 
   // (Name, registration number etc. marked data-worker are filled by app.js.)
 
+  // Photo taken down, or the Worker ID still with the Directorate
+  var noticeEl = document.getElementById('home-notice');
+  if (noticeEl && (w.photoStatus === 'removed' || w.idPending)) {
+    noticeEl.innerHTML = window.icon(w.photoStatus === 'removed' ? 'camera' : 'id-card') + '<span>' + (w.photoStatus === 'removed'
+      ? '<strong>We need a new photo from you.</strong> The Workers’ Directorate said: “' + M.esc(w.photoNote) + '” <a href="register.html#photo">Add a new photo</a>'
+      : '<strong>Your Worker ID is on its way.</strong> The Workers’ Directorate is taking a last look at your details, then they’ll release it.') + '</span>';
+    noticeEl.hidden = false;
+  }
+
   // Status pill on the summary banner
   var statusEl = document.getElementById('worker-status');
   if (statusEl) {
@@ -47,8 +56,8 @@
   if (checklist) {
     var items = [
       { done: true, text: 'Registration approved' },
-      { done: !!w.photo, text: w.photo ? 'Photo added' : 'Add a photo for your Worker ID (optional)' },
-      { done: !!info.birthday, text: info.birthday ? 'Birthday added' : 'Add your birthday, month and day only (optional)' },
+      { done: !!w.photo || (!!w.photoStatus && w.photoStatus !== 'removed'), text: w.photo || (w.photoStatus && w.photoStatus !== 'removed') ? 'Photo added' : 'Add a photo for your Worker ID', link: 'register.html#photo' },
+      { done: !!info.birthday, text: info.birthday ? 'Date of birth added' : 'Tell the Workers’ Directorate your date of birth' },
       { done: !!(w.consents && w.consents.processing), text: 'Privacy choices made' }
     ];
     if (info.status === 'pending') items[0] = { done: false, text: 'Waiting for approval by the Workers’ Directorate' };
@@ -60,7 +69,7 @@
     checklist.innerHTML = items.map(function (i) {
       return '<li class="check-item' + (i.done ? ' is-done' : '') + '">' +
         '<span class="check-mark">' + window.icon(i.done ? 'check' : 'arrow-right') + '</span>' +
-        '<span>' + M.esc(i.text) + (i.done ? '<span class="sr-only"> (done)</span>' : '') + '</span></li>';
+        '<span>' + (i.link && !i.done && window.MSCSave.connected ? '<a href="' + i.link + '">' + M.esc(i.text) + '</a>' : M.esc(i.text)) + (i.done ? '<span class="sr-only"> (done)</span>' : '') + '</span></li>';
     }).join('');
   }
 

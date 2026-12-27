@@ -15,9 +15,11 @@
 
    APPROVAL
    - Needs a confirmed email and no open duplicate alert.
-   - Gives the next registration number for the primary department
-     (MSC-MNC-0008). In the live app the database does this in one step, so
-     two approvals at the same moment can never get the same number.
+   - Lets the person in to finish their details (photo, department…).
+   - When they've finished, the Directorate releases the Worker ID. That gives
+     the next registration number for their department (MSC-MNC-0008). In the
+     live app the database does this in one step, so two people can never get
+     the same number.
 
    In the live app the database runs these rules (pg_trgm for spelling).
    ========================================================================== */
@@ -317,12 +319,12 @@
 
   function approve(r, byId) {
     var a = r.answers;
-    var regNo = nextRegNo(a.departmentId);
     var fields = {
       title: a.title, firstName: a.firstName, middleName: a.middleName, lastName: a.lastName, preferredName: a.preferredName,
       birthMonth: a.birthMonth, birthDay: a.birthDay, email: a.email, phone: a.phone, departmentId: a.departmentId,
       department: (WF.department(a.departmentId) || {}).name, team: a.team, secondaryDepartments: (a.secondaryDepartments || []).slice(),
-      ministries: (a.ministries || []).slice(), registration: 'approved', status: 'active', regNo: regNo, approvedOn: DC.today()
+      ministries: (a.ministries || []).slice(), gender: a.gender, maritalStatus: a.maritalStatus, birthYear: a.birthYear,
+      registration: 'pending', status: 'active', regNo: '', setupPending: true, approvedOn: DC.today()
     };
     var worker = r.workerId ? WF.byId(r.workerId) : null;
     if (worker) Object.keys(fields).forEach(function (k) { worker[k] = fields[k]; });
@@ -334,10 +336,25 @@
     if (DEMO.existingEmails) DEMO.existingEmails.push(S.normEmail(a.email));
     r.status = 'approved';
     r.workerId = worker.id;
-    r.regNo = regNo;
     r.decisionOn = DC.today();
     r.reviewedById = byId;
-    return regNo;
+  }
+
+  /* ---- After approval: the photo and the Worker ID (27 Dec 2026) --------- */
+  function live(w) { return !w.mergedInto; }
+  function toRelease() { return WF.allWorkers().filter(function (w) { return live(w) && w.idPending; }); }
+  function newPhotos() { return WF.allWorkers().filter(function (w) { return live(w) && !w.idPending && !w.setupPending && w.photoStatus === 'waiting'; }); }
+  /** Why the Worker ID can't be released yet ('' = it can). */
+  function releaseBlock(w) {
+    if (!w.photoStatus || w.photoStatus === 'removed') return 'waiting for a new photo from them.';
+    if (openAlertsFor('w:' + w.id).length) return 'a possible duplicate needs a decision in Duplicate Records first.';
+    return '';
+  }
+  function release(w, number) {
+    w.regNo = number || nextRegNo(w.departmentId);
+    w.idPending = false;
+    w.photoStatus = 'accepted';
+    return w.regNo;
   }
 
   function reject(r, byId, reason) {
@@ -356,6 +373,7 @@
   scan();
 
   window.REV = {
+    toRelease: toRelease, newPhotos: newPhotos, releaseBlock: releaseBlock, release: release,
     registrations: regs, alerts: alerts, merges: merges,
     registration: registration, isOpen: isOpen, personByKey: personByKey, compare: compare,
     alertsFor: alertsFor, openAlertsFor: openAlertsFor, nearMisses: function (id) { return nearMisses[id] || []; },

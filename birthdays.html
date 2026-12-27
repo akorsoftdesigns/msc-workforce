@@ -15,10 +15,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
-<!-- Birthdays (Step 3.3): today, the next 7 days, and any month. Only workers
-     who said yes to "Celebrate my birthday" appear, with their name,
-     department and day and month: never the year or age. Each worker changes
-     their own choice on My Profile.
+<!-- Birthdays (Step 3.3): today, the next 7 days, and any month. Every active
+     worker appears, with their name, department and day and month: never the
+     year or age.
      Scripts: assets/js/birthdays.js (shared with Home) and
      assets/js/pages/birthdays.js. -->
 <body data-page="birthdays">
@@ -31,14 +30,11 @@
         <div class="page-head">
           <p class="eyebrow">My workspace</p>
           <h1 class="page-title">Birthdays</h1>
-          <p class="lead">Celebrate the workers who chose to share their birthday. Only the day and month are shown, never the year.</p>
+          <p class="lead">Let’s celebrate one another! Only the day and month are shown, never the year.</p>
         </div>
 
         <!-- On the worker's own birthday (if greetings are on in Settings) -->
         <div class="bd-greeting" id="bd-greeting" hidden></div>
-
-        <!-- Whether the signed-in worker is shown, and where to change it -->
-        <p class="note" id="bd-me"></p>
 
         <section class="card page-section" aria-labelledby="bd-today-title">
           <h2 class="card-title" id="bd-today-title">Today</h2>

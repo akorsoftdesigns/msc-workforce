@@ -88,7 +88,13 @@ window.DEMO = {
         { id: 'chm-jun', name: 'Juniors', active: true, leaderId: null },
         { id: 'chm-tee', name: 'Teens',   active: true, leaderId: 'w22' }
       ] },
-    { id: 'drm', name: 'Drama', abbr: 'DRM', active: false,
+    { id: 'evg', name: 'Evangelism', abbr: 'EVG', active: true,
+      leaders: { moc: null, hod: null, ahod: null },
+      teams: [] },
+    { id: 'drm', name: 'Drama', abbr: 'DRM', active: true,
+      leaders: { moc: null, hod: null, ahod: null },
+      teams: [] },
+    { id: 'itd', name: 'Information Technology', abbr: 'ITD', active: true,
       leaders: { moc: null, hod: null, ahod: null },
       teams: [] }
   ],
@@ -176,8 +182,9 @@ window.DEMO = {
 
   // Invitations. In the live app the code is long and random, made by the
   // database, and only a scrambled (hashed) copy of it is stored.
-  // Open register.html?invite=<code> to try each one.
   invitations: [
+    // The worker's code (no names): any number of people can use it
+    { id: 'i00', shared: true, code: 'MSC-DEMO-2345', createdDay: -2, expiresDay: 3650 },
     { id: 'i01', traineeId: 't01', code: 'demo-U8eW4rT6yA1oP3qM', createdDay: -45, sentDay: -45, openedDay: -44, usedDay: -44, expiresDay: -31 },
     { id: 'i02', traineeId: 't02', code: 'demo-E2xC9vB5nM7lK4jH', createdDay: -17, sentDay: -17, expiresDay: -3 },
     { id: 'i03', traineeId: 't03', code: 'demo-R5tY8uI2oP6aS1dF', createdDay: -40, sentDay: -40, revokedDay: -38, expiresDay: -26 },
@@ -201,47 +208,46 @@ window.DEMO = {
        answers:    what the person typed on the form */
   registrations: [
     { id: 'r01', workerId: 'w07', traineeId: null, submittedDay: -3, emailVerifiedDay: -3, status: 'submitted',
-      answers: { title: 'Bro.', firstName: 'Peter', middleName: '', lastName: 'Okon', preferredName: '', birthMonth: 7, birthDay: 22,
-        email: 'peter.okon@example.org', phone: '0800 000 0207', address: '4 Sample Road', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'mnc', team: 'Media Prints Team', secondaryDepartments: [], ministries: [], professionCategory: 'Arts, design and media', profession: 'Printer',
-        responsibilities: 'Prints the weekly bulletin', consents: { processing: true, birthday: true, photo: false, email: true, location: false } } },
+      answers: { title: 'Bro.', firstName: 'Peter', middleName: '', lastName: 'Okon', birthMonth: 7, birthDay: 22, birthYear: 1988, gender: 'Male', maritalStatus: 'Married',
+        email: 'peter.okon@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r02', traineeId: 't01', submittedDay: -44, emailVerifiedDay: -44, status: 'under_review', reviewedById: 'w01',
-      answers: { title: 'Sis.', firstName: 'Joy', middleName: '', lastName: 'Ekpo', preferredName: '', birthMonth: 1, birthDay: 30,
-        email: 'joy.ekpo@example.org', phone: '0800 000 0101', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'mnc', team: 'Social Media Team', secondaryDepartments: [], ministries: ['Youth Ministry'], professionCategory: 'Student', profession: '',
-        responsibilities: '', consents: { processing: true, birthday: false, photo: true, email: true, location: false } } },
+      answers: { title: 'Sis.', firstName: 'Joy', middleName: '', lastName: 'Ekpo', birthMonth: 1, birthDay: 30, birthYear: 2001, gender: 'Female', maritalStatus: 'Single',
+        email: 'joy.ekpo@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r03', traineeId: 't11', submittedDay: -5, emailVerifiedDay: -5, status: 'submitted',
-      answers: { title: 'Bro.', firstName: 'Emmanuel', middleName: 'Ikechukwu', lastName: 'Akor', preferredName: 'Emma', birthMonth: 9, birthDay: 5,
-        email: 'emmanuel.ik.akor@example.org', phone: '+234 800 000 0123', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'ush', team: 'Main Hall', secondaryDepartments: [], ministries: ['Men’s Fellowship'], professionCategory: 'Business and sales', profession: 'Sales manager',
-        responsibilities: 'Usher at the 1st service', consents: { processing: true, birthday: true, photo: true, email: true, location: false } } },
+      answers: { title: 'Bro.', firstName: 'Emmanuel', middleName: 'Ikechukwu', lastName: 'Akor', birthMonth: 9, birthDay: 5, birthYear: 1985, gender: 'Male', maritalStatus: 'Married',
+        email: 'emmanuel.ik.akor@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r04', traineeId: 't12', submittedDay: -4, emailVerifiedDay: -4, status: 'submitted',
-      answers: { title: 'Sis.', firstName: 'Okafor', middleName: '', lastName: 'Grace', preferredName: '', birthMonth: 3, birthDay: 14,
-        email: 'okafor.g@example.org', phone: '0800 000 0304', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'mnc', team: '', secondaryDepartments: [], ministries: [], professionCategory: 'Arts, design and media', profession: '',
-        responsibilities: '', consents: { processing: true, birthday: false, photo: false, email: false, location: false } } },
+      answers: { title: 'Sis.', firstName: 'Okafor', middleName: '', lastName: 'Grace', birthMonth: 3, birthDay: 14, birthYear: 1994, gender: 'Female', maritalStatus: 'Single',
+        email: 'okafor.g@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r05', traineeId: 't13', submittedDay: -7, emailVerifiedDay: -7, status: 'info_needed', reviewedById: 'w01',
       infoRequest: 'Please tell us which team you serve in at Children’s Church.', infoRequestedDay: -6,
-      answers: { title: 'Sis.', firstName: 'Mary', middleName: '', lastName: 'Akpan', preferredName: '', birthMonth: 6, birthDay: 2,
-        email: 'mary.akpan2@example.org', phone: '0800 000 0305', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'chm', team: '', secondaryDepartments: [], ministries: [], professionCategory: 'Education and training', profession: 'Teacher',
-        responsibilities: '', consents: { processing: true, birthday: true, photo: true, email: true, location: false } } },
+      answers: { title: 'Sis.', firstName: 'Mary', middleName: '', lastName: 'Akpan', birthMonth: 6, birthDay: 2, birthYear: 1990, gender: 'Female', maritalStatus: 'Married',
+        email: 'mary.akpan2@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r06', traineeId: 't14', submittedDay: -2, emailVerifiedDay: -2, status: 'submitted',
-      answers: { title: 'Sis.', firstName: 'Ruth', middleName: '', lastName: 'Lawal', preferredName: '', birthMonth: 4, birthDay: 18,
-        email: 'ruth.lawal@example.org', phone: '0800-000-0005', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'chm', team: 'Nursery', secondaryDepartments: [], ministries: ['Women’s Fellowship'], professionCategory: 'Health care', profession: 'Nurse',
-        responsibilities: '', consents: { processing: true, birthday: true, photo: false, email: true, location: false } } },
+      answers: { title: 'Sis.', firstName: 'Ruth', middleName: '', lastName: 'Lawal', birthMonth: 4, birthDay: 18, birthYear: 1987, gender: 'Female', maritalStatus: 'Married',
+        email: 'ruth.lawal@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r07', traineeId: 't15', submittedDay: -30, emailVerifiedDay: -30, status: 'rejected', reviewedById: 'w01', decisionDay: -20,
       reason: 'The training record shows the workers’ training was not completed. Please join the next batch.',
-      answers: { title: 'Sis.', firstName: 'Kemi', middleName: '', lastName: 'Adebayo', preferredName: '', birthMonth: 0, birthDay: 0,
-        email: 'kemi.adebayo@example.org', phone: '0800 000 0307', address: '', city: '', state: '', country: '',
-        departmentId: 'cho', team: 'Altos', secondaryDepartments: [], ministries: [], professionCategory: '', profession: '',
-        responsibilities: '', consents: { processing: true, birthday: false, photo: false, email: false, location: false } } },
+      answers: { title: 'Sis.', firstName: 'Kemi', middleName: '', lastName: 'Adebayo', birthMonth: 5, birthDay: 9, birthYear: 1999, gender: 'Female', maritalStatus: 'Single',
+        email: 'kemi.adebayo@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
     { id: 'r08', traineeId: 't16', submittedDay: -1, emailVerifiedDay: null, status: 'email_pending',
-      answers: { title: 'Bro.', firstName: 'Uche', middleName: '', lastName: 'Okoro', preferredName: '', birthMonth: 11, birthDay: 3,
-        email: 'uche.okoro@example.org', phone: '0800 000 0308', address: '', city: 'Sample Town', state: '', country: 'Nigeria',
-        departmentId: 'cho', team: 'Tenors', secondaryDepartments: [], ministries: [], professionCategory: 'IT and technology', profession: 'Developer',
-        responsibilities: '', consents: { processing: true, birthday: true, photo: true, email: true, location: false } } }
+      answers: { title: 'Bro.', firstName: 'Uche', middleName: '', lastName: 'Okoro', birthMonth: 11, birthDay: 3, birthYear: 1998, gender: 'Male', maritalStatus: 'Single',
+        email: 'uche.okoro@example.org',
+        consents: { processing: true, birthday: true, email: true } } },
+    // Approved, finished their details, waiting for the Worker ID · approved, still finishing
+    { id: 'r09', workerId: 'w90', invitationId: 'i00', submittedDay: -4, emailVerifiedDay: -4, status: 'approved', reviewedById: 'w01', decisionDay: -3,
+      answers: { title: '', firstName: 'Chidi', middleName: '', lastName: 'Sample', birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married',
+        email: 'chidi.sample@example.org', consents: { processing: true, birthday: true, email: true } } },
+    { id: 'r10', workerId: 'w91', invitationId: 'i00', submittedDay: -2, emailVerifiedDay: -2, status: 'approved', reviewedById: 'w01', decisionDay: -1,
+      answers: { title: '', firstName: 'Ada', middleName: '', lastName: 'Example', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female', maritalStatus: 'Single',
+        email: 'ada.example@example.org', consents: { processing: true, birthday: true, email: true } } }
   ],
 
   // Merges done in Duplicate Records (each can be undone). Starts empty.
@@ -466,8 +472,7 @@ window.DEMO = {
 
 /* Step 3.3 · demo birthdays (fictional), counted from today so the
    Birthdays page always has some: Daniel today, Ruth in 2 days, w19 in 5,
-   Tobi in 12. Chika (in 3 days) said no, so she must never appear.
-   consents.birthday is the "Celebrate my birthday" choice. */
+   Tobi in 12. Chika in 3. Everyone is celebrated (27 Dec 2026). */
 (function () {
   var D = window.DEMO;
   var p = {};
@@ -789,4 +794,20 @@ window.DEMO = {
     { id: 'mpay2', receiptNo: 8, eventId: null, orderId: 'mo3', workerId: 'w02', kind: 'payment', amount: 3000, method: 'transfer', reference: 'TRF-121905', paidOn: '2026-12-17', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-17T09:00:00Z' },
     { id: 'mpay3', receiptNo: 9, eventId: null, orderId: 'mo5', workerId: 'w01', kind: 'payment', amount: 1500, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T10:00:00Z' }
   ]);
+})();
+
+/* 27 Dec 2026 · friendly registration (fictional): one person whose Worker ID
+   waits for the Directorate, and one approved person still finishing. */
+(function () {
+  var D = window.DEMO;
+  D.workers.push(
+    { id: 'w90', title: 'Bro.', firstName: 'Chidi', lastName: 'Sample', email: 'chidi.sample@example.org', phone: '0800 000 0390', address: '8 Sample Road', city: 'Sample Town',
+      birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married', departmentId: 'mnc', department: 'Media and Communication', team: 'Photography Team',
+      secondaryDepartments: [], ministries: [], professionCategory: 'Education and training', profession: 'Teacher', registration: 'approved', status: 'active', regNo: '',
+      idPending: true, photoStatus: 'waiting', photo: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#C9D6EE"/><path d="M14 100c2-24 18-30 36-30s34 6 36 30z" fill="#1B3068"/><path d="M41 58h18v16c-5 7-13 7-18 0z" fill="#6B4226"/><ellipse cx="50" cy="43" rx="18" ry="22" fill="#7C4E2E"/><path d="M31 40c-2-22 10-26 19-26s21 4 19 26c-3-10-8-13-19-13s-16 3-19 13z" fill="#1C1412"/><circle cx="43" cy="43" r="2" fill="#1C1412"/><circle cx="57" cy="43" r="2" fill="#1C1412"/><path d="M42 53q8 7 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>') },
+    { id: 'w91', title: 'Sis.', firstName: 'Ada', lastName: 'Example', email: 'ada.example@example.org', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female',
+      maritalStatus: 'Single', departmentId: '', secondaryDepartments: [], ministries: [], registration: 'pending', status: 'active', regNo: '', setupPending: true });
+  D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Chidi Sample has finished registering', body: 'Check their details and photo, then release their Worker ID.',
+    link: 'registrations.html?show=release', createdAt: new Date(Date.now() - 6e5).toISOString(), readAt: '' });
+  D.unreadNotifications += 1;
 })();

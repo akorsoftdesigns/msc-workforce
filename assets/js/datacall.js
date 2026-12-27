@@ -7,6 +7,8 @@
      revoked  → it was cancelled          used    → a registration was submitted
      expired  → past its expiry date      opened  → the link was opened
      sent     → emailed or link copied    generated → made, not sent yet
+   The worker's code (shared: true) has no name on it and any number of people
+   can use it, so it is never "used": it works until it is replaced or turned off.
    An invitation never approves anyone: using one only starts a registration
    that the Workers' Directorate still reviews.
 
@@ -96,6 +98,29 @@
     invitations.push(inv);
     return inv;
   }
+  /** The worker's code in use now, or null. */
+  function sharedLink() {
+    var live = invitations.filter(function (i) { return i.shared && isLive(status(i)); });
+    return live.length ? live[live.length - 1] : null;
+  }
+  /** 'msc 7k4p9xwd' and similar → 'MSC-7K4P-9XWD' (anything else is only trimmed). */
+  function tidyCode(text) {
+    var s = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^MSC(?=.{8}$)/, '');
+    return s.length === 8 ? 'MSC-' + s.slice(0, 4) + '-' + s.slice(4) : String(text || '').trim();
+  }
+  /** Demo only (the database makes the real ones). No 0/O or 1/I/L: easy to mix up. */
+  function newWorkerCode() {
+    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', bytes = new Uint8Array(8);
+    window.crypto.getRandomValues(bytes);
+    return tidyCode([].map.call(bytes, function (b) { return chars[b % chars.length]; }).join(''));
+  }
+  /** A new worker's code turns the old one off. */
+  function addShared(inv) {
+    invitations.forEach(function (i) { if (i.shared && !i.revokedOn) i.revokedOn = today(); });
+    inv = Object.assign({ shared: true, createdOn: today() }, inv || { id: 'i' + Date.now(), code: newWorkerCode(), expiresOn: addDays(today(), 3650) });
+    invitations.push(inv);
+    return inv;
+  }
   function linkFor(inv) {
     return new URL('register.html?invite=' + encodeURIComponent(inv.code), document.baseURI).href;
   }
@@ -139,7 +164,7 @@
     today: today, addDays: addDays, formatDate: formatDate, isoDate: fromTimestamp,
     batch: batch, trainee: trainee, traineesIn: traineesIn, byCode: byCode, latest: latest,
     status: status, isLive: isLive, personStatus: personStatus, canInvite: canInvite, wasInvited: wasInvited,
-    createInvitation: createInvitation, linkFor: linkFor, counts: counts,
+    createInvitation: createInvitation, sharedLink: sharedLink, addShared: addShared, tidyCode: tidyCode, linkFor: linkFor, counts: counts,
     normEmail: normEmail, emailInUse: emailInUse, alreadyRegistered: alreadyRegistered
   };
 })();

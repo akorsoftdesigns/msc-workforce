@@ -302,12 +302,12 @@ window.APP = {
     similarNameLevel: 0.6    // how alike two spellings must be (0 to 1) to count as "similar"
   },
 
-  // Data Call: invitation-only registration (datacall.html, register.html)
+  // Data Call: the worker's code that registration asks for (datacall.html, register.html)
   dataCall: {
     invitationExpiryDays: 14,      // v2.1 plan, decision 4
-    // One shared link for a whole batch. Off: every person gets their own link
-    // (v2.1 plan, decision 5). Not built while this stays false.
-    sharedBatchLinks: false,
+    // The older way, a list of names with a personal link for each (26 Dec 2026:
+    // replaced by one worker's code). true shows those screens again.
+    personalLinks: false,
 
     // Words shown for each status. The keys are used in the data; change only the words.
     trainingStatus: {
@@ -389,7 +389,9 @@ window.APP = {
       birthday_notice: { label: 'Birthday',  icon: 'cake' },
       action_item:  { label: 'Action item',  icon: 'check-square',   choice: 'When I’m given an action item from a meeting' },
       duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' },
-      volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organise' }
+      volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organise' },
+      // Always told: someone finished registering (the Directorate), or my Worker ID is ready
+      registration: { label: 'Registration', icon: 'id-card' }
     }
   },
 
@@ -561,31 +563,9 @@ window.APP = {
     approvalRequired: true,
 
     passwordMinLength: 12,
-    photoMaxMB: 5,
-
-    titles: ['Mr.', 'Mrs.', 'Ms.', 'Miss', 'Dr.', 'Prof.', 'Bro.', 'Sis.', 'Pastor', 'Rev.', 'Elder', 'Deacon', 'Deaconess'],
-
-    // Each optional form field: 'required', 'optional' or 'hidden'.
-    // First name, last name, email, primary department and password are always required.
-    fields: {
-      title: 'required',
-      middleName: 'optional',
-      preferredName: 'optional',
-      birthday: 'optional',          // month and day only, never the year
-      photo: 'optional',
-      phone: 'required',
-      address: 'optional',
-      city: 'optional',
-      state: 'optional',
-      zip: 'optional',
-      country: 'optional',
-      secondaryDepartments: 'optional',
-      team: 'optional',
-      ministries: 'optional',
-      professionCategory: 'optional',
-      profession: 'optional',
-      responsibilities: 'optional'
-    },
+    // How long unfinished answers stay on the person's own device, so nothing is
+    // typed twice. The password is never kept.
+    keepAnswersDays: 30,
 
     // Profession categories (v2.1 plan, decision 7): placeholder list until the
     // church confirms it. Used for skills figures in Reports later.
@@ -604,12 +584,22 @@ window.APP = {
   install: {
     title: 'Use MSC Workforce as an app',
     lead: 'Add it to your phone’s home screen to open it in one tap, full screen, like any other app.',
+    // true = on a phone or tablet, Home opens only in the installed app (the last
+    // page of registration shows how). Computers may carry on in the browser.
+    required: true,
     button: 'Install the app',
     iosSteps: [
       'Open this page in Safari.',
       'Tap the Share button {share} at the bottom (or top) of the screen.',
       'Scroll down and tap “Add to Home Screen”, then “Add”.'
     ],
+    // Android browsers that don't offer the button; {menu} becomes the ⋮ sign
+    androidSteps: [
+      'Open this page in Chrome.',
+      'Tap the menu {menu} at the top right.',
+      'Tap “Install app” or “Add to Home screen”.'
+    ],
+    afterwards: 'Then open MSC Workforce from your home screen and sign in with your email and password. Already installed? Just open it from there.',
     installed: 'You’re using the installed app.',
     otherBrowser: 'To install it, open the app in Chrome or Edge (Android or a computer) or in Safari (iPhone or iPad), then use “Install app” or “Add to Home Screen”.',
     localFile: 'Installing works once the app is opened from its web address. It isn’t available when the app is opened as a file on this computer.',
@@ -702,7 +692,7 @@ window.APP = {
   // message ready; the person picks the chat and sends it themselves. Keep
   // messages free of personal details: they pass through WhatsApp.
   // Placeholders: {church}, {title}, {when}, {place}, {text}, {event},
-  // {link}, {expires}.
+  // {link}, {expires}, {code}.
   share: {
     appUrl: 'https://akorsoftdesigns.github.io/msc-workforce/',  // used for links when the app is opened as a file
     button: 'Share on WhatsApp',
@@ -711,7 +701,8 @@ window.APP = {
       event: '*{title}*\n{when}\n{place}\n\nDetails, and to reply, in the MSC Workforce app:\n{link}',
       announcement: '*{title}*\n{text}\n\nRead it in the MSC Workforce app:\n{link}',
       volunteer: '*Volunteers needed: {title}*\n{event}, {when}\n\nOffer to help in the MSC Workforce app:\n{link}',
-      invitation: 'Hello! You’re invited to register as a worker at {church}. This link is just for you: it works once and expires on {expires}.\n{link}'
+      invitation: 'Hello! You’re invited to register as a worker at {church}. This link is just for you: it works once and expires on {expires}.\n{link}',
+      registration: 'Hello! Please register as a worker at {church}:\n{link}\n\nYour worker’s code: *{code}*'
     }
   }
 };

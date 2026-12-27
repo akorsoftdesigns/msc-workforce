@@ -1,7 +1,8 @@
 /* ==========================================================================
    MSC Workforce — Data Call (datacall.html)
    Who can use it: APP.permissions.manageDataCall (the Workers' Directorate).
-   - Overview: figures, training batches, and everyone with their invitation.
+   - Overview: the worker's code (no names; make, copy, share, turn off). The
+     training lists and personal links show only with APP.dataCall.personalLinks.
    - One batch (?b=id): its people, confirm eligibility, invite one or all.
    - Existing workers (?b=existing): also add people from a pasted list.
    Rules (statuses, expiry, figures) are in assets/js/datacall.js.
@@ -188,7 +189,75 @@
 
   function render() {
     if (batchId) { renderBatch(); return; }
-    renderSummary(); renderBatches(); renderPeople();
+    renderShared(); renderSummary(); renderBatches(); renderPeople();
+  }
+
+  /* ---- The worker's code ----------------------------------------------------- */
+  function renderShared() {
+    var box = document.getElementById('shared-link'), inv = DC.sharedLink();
+    if (!inv) {
+      box.innerHTML = '<p>There’s no code at the moment, so no one can finish registering. Create one and give it to your workers.</p>' +
+        '<button class="btn btn-primary" type="button" data-shared="make">' + icon('plus') + ' Create worker’s code</button>';
+      return;
+    }
+    var n = (DEMO.registrations || []).filter(function (r) { return r.invitationId === inv.id; }).length;
+    box.innerHTML = '<p class="worker-code" id="worker-code">' + esc(inv.code) + '</p>' +
+      '<p>' + pill('status-active', 'On') + ' ' + esc(n ? plural(n, 'registration') + ' with this code' : 'No registrations with this code yet') + '</p>' +
+      '<div class="shared-actions"><button class="btn btn-primary" type="button" data-shared="copy">' + icon('copy') + ' Copy code</button>' +
+        (window.SHARE ? window.SHARE.button('registration', { church: APP.church.name, code: inv.code, link: window.SHARE.appLink('register.html') }, 'worker’s code') : '') + '</div>' +
+      '<p class="hint">Every worker uses this same code. It works until you change it or turn it off. No one becomes a worker until you approve them. <a href="registrations.html">Registrations to review</a></p>' +
+      '<div class="shared-actions"><button class="btn-link" type="button" data-shared="replace">Change the code</button>' +
+        '<button class="btn-link" type="button" data-shared="off">Turn it off</button></div>';
+  }
+  function sharedDone(text) {
+    renderShared();
+    UI.toast(text);
+    setTimeout(function () { document.getElementById('shared-title').focus(); }, 0);
+  }
+  function makeShared() {
+    return Save.save(function (db) { return db.rpc('create_worker_code'); }, function (data) {
+      DC.addShared(data ? { id: data.invitation_id, code: data.code, expiresOn: DC.isoDate(data.expires_at) } : null);
+      sharedDone('Worker’s code ready' + Save.note + '.');
+    });
+  }
+  function onShared(e) {
+    var b = e.target.closest('[data-shared]');
+    if (!b || b.disabled) return;
+    var inv = DC.sharedLink();
+    ({
+      make: function () {
+        var p = makeShared();
+        if (!p) return;
+        b.disabled = true;
+        p.catch(function (err) { b.disabled = false; UI.toast(err.message); });
+      },
+      copy: function () {
+        var said = function () { UI.toast('Code copied. Paste it into a message to your workers.'); };
+        var select = function () {
+          var range = document.createRange(), s = window.getSelection();
+          range.selectNodeContents(document.getElementById('worker-code'));
+          s.removeAllRanges(); s.addRange(range);
+        };
+        var older = function () {
+          var ok = false;
+          select();
+          try { ok = document.execCommand('copy'); } catch (x) { ok = false; }
+          if (ok) { window.getSelection().removeAllRanges(); said(); } else UI.toast('Press and hold the code to copy it.');
+        };
+        if (navigator.clipboard) navigator.clipboard.writeText(inv.code).then(said, older); else older();
+      },
+      replace: function () {
+        UI.confirm({ title: 'Change the code?', message: 'The code ' + inv.code + ' stops working straight away, and you’ll need to give workers the new one. Registrations already sent in are kept.',
+          confirmLabel: 'Change the code', onConfirm: makeShared });
+      },
+      off: function () {
+        UI.confirm({ title: 'Turn off the code?', message: 'No one can finish registering until you create a new code. Registrations already sent in are kept.',
+          confirmLabel: 'Turn off', onConfirm: function () {
+            return Save.save(function (db) { return db.rpc('revoke_invitation', { p_id: inv.id }); },
+              function () { inv.revokedOn = DC.today(); sharedDone('The code is turned off' + Save.note + '.'); });
+          } });
+      }
+    })[b.getAttribute('data-shared')]();
   }
 
   /* ---- Invitations ------------------------------------------------------- */
@@ -652,10 +721,15 @@
       if (e.target.closest('#import-add')) addImported();
     });
   } else {
+    document.getElementById('personal-links').hidden = !APP.dataCall.personalLinks;
+    document.getElementById('shared-link').addEventListener('click', onShared);
     document.getElementById('add-batch').addEventListener('click', function () { editBatch(null); });
     // ?show=<filter> opens the people list already filtered (used by the Admin dashboard)
     var show = params.get('show');
-    if (show && FILTERS.some(function (x) { return x.value === show; })) filterEl.value = show;
+    if (show && FILTERS.some(function (x) { return x.value === show; })) {
+      filterEl.value = show;
+      document.getElementById('personal-links').open = true;
+    }
     filterEl.addEventListener('change', renderPeople);
     searchEl.addEventListener('input', renderPeople);
   }

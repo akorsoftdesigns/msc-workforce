@@ -36,11 +36,15 @@
   var openAlerts = REV.alerts.filter(function (a) { return a.status === 'open'; }).length;
   document.getElementById('todo-stats').innerHTML =
     tile('Registrations needing a decision', regs(NEEDS_DECISION), 'registrations.html?show=action') +
-    tile('Possible duplicates to decide', openAlerts, 'duplicates.html') +
+    tile('Worker IDs to release', REV.toRelease().length, 'registrations.html?show=release', 'Finished registering') +
+    tile('New photos to check', REV.newPhotos().length, 'registrations.html?show=photos') +
+    tile('Possible duplicates to decide', openAlerts, 'duplicates.html') + (!APP.dataCall.personalLinks ? '' :
     tile('Training awaiting confirmation', c.awaiting, 'datacall.html?show=awaiting') +
     tile('Eligible, not invited yet', c.notInvited, 'datacall.html?show=ready') +
     tile('Invitations not sent yet', c.generated, 'datacall.html?show=generated') +
-    tile('Expired invitations', c.expired, 'datacall.html?show=expired', 'Need a new invitation');
+    tile('Expired invitations', c.expired, 'datacall.html?show=expired', 'Need a new invitation'));
+  // Data Call progress and Progress by batch belong to the personal links
+  ['funnel', 'batch-table'].forEach(function (id) { document.getElementById(id).closest('section').hidden = !APP.dataCall.personalLinks; });
 
   /* ---- Workforce --------------------------------------------------------- */
   var official = WF.officialWorkers();

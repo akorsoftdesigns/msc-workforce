@@ -80,11 +80,13 @@
       cardName: [w.firstName, w.lastName].filter(Boolean).join(' '),
       initials: ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase(),
       // The registration number is issued when the registration is approved
-      regNo: w.status === 'pending' ? 'Given once approved' : (w.regNo || ''),
+      regNo: w.status === 'pending' ? 'Given once approved' : w.idPending ? 'On its way' : (w.regNo || ''),
       unit: [w.department, w.team].filter(Boolean).join(' · '),
       roleLabel: roleObj.label || '',
       status: w.status || 'pending',
       birthday: birthday,
+      // For the worker and the Directorate only
+      birthDate: birthday && w.birthYear ? birthday + ' ' + w.birthYear : birthday,
       secondaryDepartments: (w.secondaryDepartments || []).map(deptName),
       approvedOn: w.approvedOn
         ? new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

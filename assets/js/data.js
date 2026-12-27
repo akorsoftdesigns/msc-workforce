@@ -123,19 +123,19 @@
       rows(db.from('ministries').select('id, name, active').order('name')),
       rows(db.from('workers').select(
         'id, profile_id, title, first_name, middle_name, last_name, preferred_name, profession, responsibilities, ' +
-        'status, primary_department_id, approved_at, merged_into, ' +
+        'status, primary_department_id, approved_at, merged_into, setup_pending, id_pending, profession_category, ' +
         'registration_numbers(number, department_id, issued_at), ' +
         'department_memberships(department_id, is_primary, position_key, to_date), ' +
         'team_memberships(team_id, is_leader, to_date), ' +
         'ministry_memberships(ministry_id, to_date)')),   // merged records too: the merge history names them
       list('worker_contacts', 'worker_id, email, phone'),
-      list('worker_private', 'worker_id, birth_month, birth_day, address, city, state, zip, country'),
+      list('worker_private', 'worker_id, birth_month, birth_day, birth_year, gender, marital_status, address, city, state, zip, country'),
       list('consent_records', 'worker_id, consent_type, given, recorded_at'),
       list('id_tokens', 'worker_id, token, active'),
       list('training_batches', 'id, name, kind, starts_on, ends_on, coordinator_id'),
       list('training_records', 'id, batch_id, first_name, last_name, email, phone, expected_department_id, training_status'),
-      rows(db.from('invitations').select('id, training_record_id, created_at, sent_at, opened_at, used_at, expires_at, revoked_at').order('created_at')),
-      rows(db.from('registrations').select('id, worker_id, training_record_id, profile_id, status, answers, submitted_at, ' +
+      rows(db.from('invitations').select('id, kind, shared_code, training_record_id, created_at, sent_at, opened_at, used_at, expires_at, revoked_at').order('created_at')),
+      rows(db.from('registrations').select('id, invitation_id, worker_id, training_record_id, profile_id, status, answers, submitted_at, ' +
         'email_verified_at, reviewed_by, decided_at, reason, info_request, info_requested_at').order('submitted_at')),
       // Only people who decide duplicates or merge records can read these two (the access rules decide)
       rows(db.from('duplicate_alerts').select('id, registration_id, worker_id, match_worker_id, score, reasons, status, note, ' +
@@ -172,13 +172,15 @@
       db.rpc('birthdays').then(function (x) { return x.error ? [] : x.data || []; }),
       rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps', 'volunteer_withdraw', 'volunteers_home', 'currency'])),
       // Step 3.4: the signed-in worker's own action items (none for role holders who aren't workers)
-      db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; })
+      db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; }),
+      // 27 Dec 2026: photos (their own; the Directorate: everyone's). The picture itself is fetched only where it's shown.
+      list('worker_photos', 'worker_id, path, status, note, uploaded_at')
     ]).then(function (r) {
       return { roles: r[0], roleList: r[1], departments: r[2], teams: r[3], ministries: r[4], workers: r[5],
         contacts: r[6], private: r[7], consents: r[8], tokens: r[9], batches: r[10], trainees: r[11],
         invitations: r[12], registrations: r[13], alerts: r[14], merges: r[15], statusEvents: r[16],
         eventCategories: r[17], events: r[18], invitedTo: r[19], eventSeries: r[20], responses: r[21], places: r[22],
-        preferences: r[23], unread: r[24], myAnnouncements: r[25], announcements: r[26], birthdays: r[27], settings: r[28], myActionItems: r[29] };
+        preferences: r[23], unread: r[24], myAnnouncements: r[25], announcements: r[26], birthdays: r[27], settings: r[28], myActionItems: r[29], photos: r[30] };
     });
   }
 
@@ -189,6 +191,7 @@
     var ministry = by(d.ministries, 'id');
     var contact = by(d.contacts, 'worker_id');
     var priv = by(d.private, 'worker_id');
+    var photo = by(d.photos, 'worker_id');
     var abbrToId = {};
     d.departments.forEach(function (x) { abbrToId[x.abbr.toLowerCase()] = x.id; });
     // Older answers may name a department by abbreviation ("mnc"); use its id
@@ -202,12 +205,15 @@
       var number = numbers.filter(function (n) { return n.department_id === w.primary_department_id; })[0] || numbers[0];
       var c = contact[w.id] || {};
       var p = priv[w.id] || {};
+      var ph = photo[w.id] || {};
       return {
         id: w.id,
         profileId: w.profile_id,
         title: w.title, firstName: w.first_name, middleName: w.middle_name, lastName: w.last_name, preferredName: w.preferred_name,
         email: c.email, phone: c.phone,
         birthMonth: p.birth_month || undefined, birthDay: p.birth_day || undefined,
+        birthYear: p.birth_year || undefined, gender: p.gender || '', maritalStatus: p.marital_status || '',
+        photoPath: ph.path || '', photoStatus: ph.status || '', photoNote: ph.note || '',
         address: p.address, city: p.city, state: p.state, zip: p.zip, country: p.country,
         departmentId: w.primary_department_id,
         department: (dept[w.primary_department_id] || {}).name || '',
@@ -215,8 +221,10 @@
         secondaryDepartments: places.filter(function (m) { return m.department_id !== w.primary_department_id; })
           .map(function (m) { return m.department_id; }),
         ministries: current(w.ministry_memberships).map(function (m) { return (ministry[m.ministry_id] || {}).name; }).filter(Boolean),
-        profession: w.profession, responsibilities: w.responsibilities,
-        registration: 'approved',
+        profession: w.profession, professionCategory: w.profession_category, responsibilities: w.responsibilities,
+        // Approved, but their own details aren't finished: not counted as a worker yet
+        registration: w.setup_pending ? 'pending' : 'approved',
+        setupPending: !!w.setup_pending, idPending: !!w.id_pending,
         status: w.status,
         regNo: number ? number.number : '',
         approvedOn: isoDate(w.approved_at),
@@ -321,9 +329,10 @@
         return { id: t.id, batchId: t.batch_id, firstName: t.first_name, lastName: t.last_name, email: t.email, phone: t.phone,
           departmentId: t.expected_department_id, training: t.training_status };
       }),
-      // The code itself is never stored (only a scrambled copy), so it can't be shown again
+      // A personal link's code is never stored (only a scrambled copy), so it can't be
+      // shown again. The worker's code is kept, so the Directorate can always see it.
       invitations: d.invitations.map(function (i) {
-        return { id: i.id, traineeId: i.training_record_id, code: '',
+        return { id: i.id, shared: i.kind === 'batch', traineeId: i.training_record_id, code: i.shared_code || '',
           createdOn: isoDate(i.created_at), sentOn: isoDate(i.sent_at), openedOn: isoDate(i.opened_at),
           usedOn: isoDate(i.used_at), revokedOn: isoDate(i.revoked_at), expiresOn: isoDate(i.expires_at) };
       }),
@@ -331,7 +340,7 @@
         var a = Object.assign({}, r.answers || {});
         a.departmentId = deptId(a.departmentId);
         a.secondaryDepartments = (a.secondaryDepartments || []).map(deptId);
-        return { id: r.id, workerId: r.worker_id, traineeId: r.training_record_id, status: r.status, answers: a,
+        return { id: r.id, workerId: r.worker_id, traineeId: r.training_record_id, invitationId: r.invitation_id, status: r.status, answers: a,
           submittedOn: isoDate(r.submitted_at), emailVerifiedOn: isoDate(r.email_verified_at) || null,
           reviewedById: r.reviewed_by, decisionOn: isoDate(r.decided_at), reason: r.reason,
           infoRequest: r.info_request, infoRequestedOn: isoDate(r.info_requested_at) };
@@ -618,6 +627,31 @@
     return client;
   }
 
+  /* ---- Registering first (27 Dec 2026) --------------------------------------- */
+  /** Where someone belongs instead of this page ('' = here): registration until
+      it's finished, and on a phone the installed app before Home. The database
+      also refuses everything until registration is finished. */
+  function whereNext(d) {
+    var w = window.DEMO.currentWorker, I = window.MSC.install, T = APP.install || {};
+    if (w.setupPending || (!w.id && !d.roles.length)) return 'register.html';
+    if (w.id && T.required && document.body.getAttribute('data-page') === 'home' && I && I.isPhone() && !I.isInstalled()) return 'register.html#install';
+    return '';
+  }
+  /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */
+  function ownPhoto() {
+    var w = window.DEMO.currentWorker;
+    if (!w.photoPath || ['id', 'profile'].indexOf(document.body.getAttribute('data-page')) < 0) return Promise.resolve();
+    return db.storage.from('worker-photos').download(w.photoPath).then(function (r) {
+      if (!r.data) return null;
+      return new Promise(function (done) {
+        var f = new FileReader();
+        f.onload = function () { w.photo = f.result; done(); };
+        f.onerror = function () { done(); };
+        f.readAsDataURL(r.data);
+      });
+    }).catch(function () {});                  // no picture: the initials show
+  }
+
   /* ---- Start ---------------------------------------------------------------- */
   if (mode === 'demo') {
     loadAll(['assets/js/demo-data.js'].concat(pageScripts));
@@ -658,9 +692,11 @@
         });
         if (needs && (!st.ok || st.level !== 'aal2')) { toSignIn(); return null; }
         window.DEMO = shape(d, user);
+        var next = whereNext(d);
+        if (next) { location.replace(next); return null; }
         // First sign-in after approval ("activated"); does nothing otherwise
         db.rpc('mark_activated').then(function () {}, function () {});
-        return loadAll(pageScripts).then(function () { keepCopy(user.id); });
+        return ownPhoto().then(function () { return loadAll(pageScripts); }).then(function () { keepCopy(user.id); });
       });
     });
   }).then(function () {

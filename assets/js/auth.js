@@ -41,7 +41,7 @@
       return 'That email address and password don’t match our records. Check them and try again.';
     }
     if (m.indexOf('email not confirmed') !== -1) {
-      return 'Please confirm your email address first, using the link we emailed you.';
+      return 'Please confirm your email address first, using the code we emailed you: open the registration page to type it in.';
     }
     if (m.indexOf('rate limit') !== -1 || m.indexOf('too many') !== -1 || m.indexOf('security purposes') !== -1) {
       return 'Too many attempts in a short time. Please wait a few minutes and try again.';
@@ -97,6 +97,17 @@
     if (!db()) return notReady();
     return db().auth.signUp({ email: String(email).trim(), password: password, options: { emailRedirectTo: returnTo } }).then(function (r) {
       return r.error ? fail(r.error) : { ok: true, session: r.data.session };
+    }, fail);
+  }
+
+  /** Confirms a new account with the code from the email: { ok, session }, signed in. */
+  function verifyEmailCode(email, code) {
+    if (!db()) return notReady();
+    return db().auth.verifyOtp({ email: String(email).trim(), token: String(code).replace(/\s/g, ''), type: 'email' }).then(function (r) {
+      if (!r.error && r.data.session) return { ok: true, session: r.data.session };
+      var m = String((r.error && r.error.message) || '');
+      if (/rate limit|too many|security purposes|fetch|network/i.test(m)) return fail(r.error);
+      return { ok: false, message: 'That code didn’t work, or it’s too old. Use the one in the newest email, or ask for a new code.' };
     }, fail);
   }
 
@@ -225,6 +236,7 @@
     session: session,
     signIn: signIn,
     signUp: signUp,
+    verifyEmailCode: verifyEmailCode,
     resendConfirmation: resendConfirmation,
     signOut: signOut,
     sendReset: sendReset,

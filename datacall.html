@@ -27,19 +27,27 @@
 
         <!-- ===== Overview ===== -->
         <div id="list-view">
-          <div class="page-head page-head-actions">
-            <div>
-              <p class="eyebrow">Administration</p>
-              <h1 class="page-title">Data Call</h1>
-              <p class="lead">Invite trained workers to register. Each person gets their own link, which works once and expires after <span data-app="dataCall.invitationExpiryDays">14</span> days. Every registration is still reviewed before approval.</p>
-            </div>
-            <button class="btn btn-primary" type="button" id="add-batch">
-              <span data-icon="plus"></span> New training batch
-            </button>
+          <div class="page-head">
+            <p class="eyebrow">Administration</p>
+            <h1 class="page-title">Data Call</h1>
+            <p class="lead">Give your workers the code below. They register in the app and enter it partway through, then you check each registration before approving it.</p>
           </div>
 
           <p class="note" data-demo-only><span data-icon="help"></span>
             <span>Demo: changes you make on this page last until you reload it. No emails are sent.</span></p>
+
+          <!-- One code for everyone, with no names on it (drawn by pages/datacall.js) -->
+          <section class="card page-section" aria-labelledby="shared-title">
+            <h2 class="card-title" id="shared-title" tabindex="-1">Worker’s code</h2>
+            <div id="shared-link"></div>
+          </section>
+
+          <!-- The older way: a personal link for each person on a training list.
+               Hidden unless APP.dataCall.personalLinks is true (config.js). -->
+          <details class="definitions page-section" id="personal-links" hidden>
+            <summary>Training lists and personal links</summary>
+            <p>Use these only when you want a separate link for one named person. Each personal link works once.</p>
+            <button class="btn btn-outline" type="button" id="add-batch"><span data-icon="plus"></span> New training batch</button>
 
           <section class="page-section" aria-labelledby="summary-title">
             <h2 class="section-title" id="summary-title">At a glance</h2>
@@ -76,6 +84,7 @@
             <p class="hint" id="inv-count" role="status"></p>
             <ul class="unit-rows" role="list" id="inv-list"></ul>
           </section>
+          </details>
         </div>
 
         <!-- ===== One batch ===== -->

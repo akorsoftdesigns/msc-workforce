@@ -28,14 +28,15 @@
      who    'church' (Directorate) | 'technical' (Directorate and IT) | absent = fixed
      why    for fixed settings: why it can't be changed here                    */
   var SETTINGS = [
-    { title: 'Registration and invitations', items: [
-      { key: 'invitation_expiry_days', label: 'Invitation links last', type: 'int', unit: 'days', min: 1, max: 60, who: 'church',
+    { title: 'Registration', items: [
+      // Personal links only (APP.dataCall.personalLinks in config.js)
+      window.APP.dataCall.personalLinks && { key: 'invitation_expiry_days', label: 'Invitation links last', type: 'int', unit: 'days', min: 1, max: 60, who: 'church',
         hint: 'How long a new invitation link works. Links already made keep their own expiry date.' },
       { key: 'approval_required', label: 'Every registration is approved first', type: 'bool',
-        why: 'Always on: an invitation link alone never makes someone an approved worker.' },
+        why: 'Always on: a worker’s code alone never makes someone an approved worker.' },
       { key: 'registration_number_format', label: 'Registration number pattern', type: 'text',
         why: '{ABBR} is the department’s short name and {NNNN} the next number. Fixed, because numbers already issued follow it.' }
-    ] },
+    ].filter(Boolean) },
     { title: 'Possible duplicate checks', items: [
       { key: 'duplicate_threshold', label: 'Flag two records from a score of', type: 'int', min: 1, max: 300, who: 'church',
         hint: 'Each kind of match adds points (below). Two records at or above this score are flagged for a person to decide. Nothing is ever merged automatically.' },
