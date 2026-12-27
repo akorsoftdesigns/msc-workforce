@@ -193,30 +193,84 @@
   }
 
   /* ---- The worker's code ----------------------------------------------------- */
+  var changing = false;      // the code box is open to change a code that is on
+  /** The box for typing a code: MSC- is fixed, the 8 letters or numbers are the Directorate's. */
+  function codeForm(inv) {
+    var ended = DC.endedCode(), days = APP.dataCall.workerCodeDays;
+    return '<form id="code-form" novalidate>' +
+      '<p>' + (inv ? 'Type the new code. <strong>' + esc(inv.code) + '</strong> stops working as soon as you save, so give your workers the new one.'
+        : (ended ? '<strong>' + esc(ended.code) + '</strong> ended on ' + DC.formatDate(ended.expiresOn) + '. Workers can’t finish registering until you put in a new code.'
+          : 'There’s no code at the moment, so no one can finish registering. Put one in and give it to your workers.')) + '</p>' +
+      '<div class="field"><label class="label" for="own-code">Your code</label>' +
+        '<div class="code-row"><div class="code-box"><span aria-hidden="true">MSC-</span><input id="own-code" type="text" placeholder="ABCD-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" aria-describedby="own-code-hint own-code-error"></div>' +
+          '<button class="btn btn-outline" type="button" data-shared="generate">' + icon('refresh') + ' Generate</button></div>' +
+        '<p class="hint" id="own-code-hint">Type 8 letters or numbers after MSC, or press Generate for an idea. The code lasts ' + days + ' days.</p>' +
+        '<p class="field-error" id="own-code-error" role="alert"></p></div>' +
+      '<div class="shared-actions"><button class="btn btn-primary" type="submit">Save code</button>' +
+        (inv ? '<button class="btn btn-outline" type="button" data-shared="cancel">Cancel</button>' : '') + '</div></form>';
+  }
+  /** How long the code has left, with a bar that gets shorter each day. */
+  function countdown(inv) {
+    var n = DC.daysLeft(inv), all = APP.dataCall.workerCodeDays, soon = n <= APP.dataCall.workerCodeWarnDays;
+    return '<div class="code-days' + (soon ? ' is-soon' : '') + '"><p><strong>' + (n > 0 ? plural(n, 'day') + ' left' : 'Last day') + '</strong> <span>Ends ' + DC.formatDate(inv.expiresOn) + '</span></p>' +
+      '<div class="code-days-bar" aria-hidden="true"><span style="width:' + Math.max(3, Math.min(100, n / all * 100)) + '%"></span></div>' +
+      (soon ? '<p>Put in a new code soon, so registration doesn’t stop.</p>' : '') + '</div>';
+  }
+  /** Capitals, and the dash after the fourth character, as they type. A full code can be pasted in. */
+  function shapeCode(e) {
+    var i = e.target;
+    if (i.id !== 'own-code') return;
+    var s = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (s.length > 8) s = s.replace(/^MSC/, '');
+    s = s.slice(0, 8);
+    var v = s.length > 4 ? s.slice(0, 4) + '-' + s.slice(4) : s;
+    if (v !== i.value) {
+      var after = i.value.slice(i.selectionStart).replace(/[^A-Za-z0-9]/g, '').length;   // keep the cursor where they are typing
+      i.value = v;
+      var at = v.length;
+      while (after > 0 && at > 0) { at--; if (v[at] !== '-') after--; }
+      i.setSelectionRange(at, at);
+    }
+    codeProblem('');
+  }
+  function codeProblem(text) {
+    var i = document.getElementById('own-code');
+    document.getElementById('own-code-error').textContent = text;
+    if (text) { i.setAttribute('aria-invalid', 'true'); i.focus(); } else i.removeAttribute('aria-invalid');
+  }
+  function saveOwn(e) {
+    if (e.target.id !== 'code-form') return;
+    e.preventDefault();
+    var s = document.getElementById('own-code').value.replace(/-/g, ''), code = 'MSC-' + s.slice(0, 4) + '-' + s.slice(4), inv = DC.sharedLink();
+    if (s.length !== 8) return codeProblem(s ? 'Add ' + plural(8 - s.length, 'more character') + ', so it looks like MSC-ABCD-1234.' : 'Type 8 letters or numbers, like ABCD-1234.');
+    if (inv && inv.code === code) return codeProblem('That’s already your code. Type a different one, or press Cancel.');
+    if (DC.codeUsedBefore(code)) return codeProblem('That code has been used before. Please choose a new one.');
+    var b = e.target.querySelector('[type="submit"]'), p = makeShared(code);
+    if (!p) return;
+    b.disabled = true;
+    p.catch(function (err) { b.disabled = false; codeProblem(err.message); });
+  }
   function renderShared() {
     var box = document.getElementById('shared-link'), inv = DC.sharedLink();
-    if (!inv) {
-      box.innerHTML = '<p>There’s no code at the moment, so no one can finish registering. Create one and give it to your workers.</p>' +
-        '<button class="btn btn-primary" type="button" data-shared="make">' + icon('plus') + ' Create worker’s code</button>';
-      return;
-    }
+    if (!inv || changing) { box.innerHTML = codeForm(inv); return; }
     var n = (DEMO.registrations || []).filter(function (r) { return r.invitationId === inv.id; }).length;
-    box.innerHTML = '<p class="worker-code" id="worker-code">' + esc(inv.code) + '</p>' +
+    box.innerHTML = '<p class="worker-code" id="worker-code">' + esc(inv.code) + '</p>' + countdown(inv) +
       '<p>' + pill('status-active', 'On') + ' ' + esc(n ? plural(n, 'registration') + ' with this code' : 'No registrations with this code yet') + '</p>' +
       '<div class="shared-actions"><button class="btn btn-primary" type="button" data-shared="copy">' + icon('copy') + ' Copy code</button>' +
         (window.SHARE ? window.SHARE.button('registration', { church: APP.church.name, code: inv.code, link: window.SHARE.appLink('register.html') }, 'worker’s code') : '') + '</div>' +
-      '<p class="hint">Every worker uses this same code. It works until you change it or turn it off. No one becomes a worker until you approve them. <a href="registrations.html">Registrations to review</a></p>' +
-      '<div class="shared-actions"><button class="btn-link" type="button" data-shared="replace">Change the code</button>' +
+      '<p class="hint">Every worker uses this same code. It works until its last day, or until you change it or turn it off. No one becomes a worker until you approve them. <a href="registrations.html">Registrations to review</a></p>' +
+      '<div class="shared-actions"><button class="btn-link" type="button" data-shared="change">Change the code</button>' +
         '<button class="btn-link" type="button" data-shared="off">Turn it off</button></div>';
   }
   function sharedDone(text) {
+    changing = false;
     renderShared();
     UI.toast(text);
     setTimeout(function () { document.getElementById('shared-title').focus(); }, 0);
   }
-  function makeShared() {
-    return Save.save(function (db) { return db.rpc('create_worker_code'); }, function (data) {
-      DC.addShared(data ? { id: data.invitation_id, code: data.code, expiresOn: DC.isoDate(data.expires_at) } : null);
+  function makeShared(own) {
+    return Save.save(function (db) { return db.rpc('create_worker_code', { p_code: own }); }, function (data) {
+      DC.addShared(data ? { id: data.invitation_id, code: data.code, expiresOn: DC.isoDate(data.expires_at) } : null, own);
       sharedDone('Worker’s code ready' + Save.note + '.');
     });
   }
@@ -225,11 +279,14 @@
     if (!b || b.disabled) return;
     var inv = DC.sharedLink();
     ({
-      make: function () {
-        var p = makeShared();
-        if (!p) return;
-        b.disabled = true;
-        p.catch(function (err) { b.disabled = false; UI.toast(err.message); });
+      change: function () { changing = true; renderShared(); document.getElementById('own-code').focus(); },
+      cancel: function () { changing = false; renderShared(); document.getElementById('shared-title').focus(); },
+      generate: function () {
+        var i = document.getElementById('own-code'), c;
+        do { c = DC.newWorkerCode(); } while (DC.codeUsedBefore(c));
+        i.value = c.replace('MSC-', '');
+        codeProblem('');
+        UI.toast('Here’s one. Press Generate again for another, or Save code to use it.');
       },
       copy: function () {
         var said = function () { UI.toast('Code copied. Paste it into a message to your workers.'); };
@@ -245,10 +302,6 @@
           if (ok) { window.getSelection().removeAllRanges(); said(); } else UI.toast('Press and hold the code to copy it.');
         };
         if (navigator.clipboard) navigator.clipboard.writeText(inv.code).then(said, older); else older();
-      },
-      replace: function () {
-        UI.confirm({ title: 'Change the code?', message: 'The code ' + inv.code + ' stops working straight away, and you’ll need to give workers the new one. Registrations already sent in are kept.',
-          confirmLabel: 'Change the code', onConfirm: makeShared });
       },
       off: function () {
         UI.confirm({ title: 'Turn off the code?', message: 'No one can finish registering until you create a new code. Registrations already sent in are kept.',
@@ -722,7 +775,12 @@
     });
   } else {
     document.getElementById('personal-links').hidden = !APP.dataCall.personalLinks;
-    document.getElementById('shared-link').addEventListener('click', onShared);
+    var codeArea = document.getElementById('shared-link');
+    codeArea.addEventListener('click', onShared);
+    codeArea.addEventListener('input', shapeCode);
+    codeArea.addEventListener('submit', saveOwn);
+    // The countdown stays right if the page is left open overnight
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !document.getElementById('code-form')) renderShared(); });
     document.getElementById('add-batch').addEventListener('click', function () { editBatch(null); });
     // ?show=<filter> opens the people list already filtered (used by the Admin dashboard)
     var show = params.get('show');

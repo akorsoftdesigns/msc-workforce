@@ -184,7 +184,7 @@ window.DEMO = {
   // database, and only a scrambled (hashed) copy of it is stored.
   invitations: [
     // The worker's code (no names): any number of people can use it
-    { id: 'i00', shared: true, code: 'MSC-DEMO-2345', createdDay: -2, expiresDay: 3650 },
+    { id: 'i00', shared: true, code: 'MSC-DEMO-2345', createdDay: -2, expiresDay: 28 },
     { id: 'i01', traineeId: 't01', code: 'demo-U8eW4rT6yA1oP3qM', createdDay: -45, sentDay: -45, openedDay: -44, usedDay: -44, expiresDay: -31 },
     { id: 'i02', traineeId: 't02', code: 'demo-E2xC9vB5nM7lK4jH', createdDay: -17, sentDay: -17, expiresDay: -3 },
     { id: 'i03', traineeId: 't03', code: 'demo-R5tY8uI2oP6aS1dF', createdDay: -40, sentDay: -40, revokedDay: -38, expiresDay: -26 },

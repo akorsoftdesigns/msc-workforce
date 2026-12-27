@@ -306,6 +306,8 @@ window.APP = {
   // Data Call: the worker's code that registration asks for (datacall.html, register.html)
   dataCall: {
     invitationExpiryDays: 14,      // v2.1 plan, decision 4
+    workerCodeDays: 30,            // how long a worker's code lasts (also "days" in create_worker_code, in the database)
+    workerCodeWarnDays: 5,         // the countdown turns red this many days before the end
     // The older way, a list of names with a personal link for each (26 Dec 2026:
     // replaced by one worker's code). true shows those screens again.
     personalLinks: false,

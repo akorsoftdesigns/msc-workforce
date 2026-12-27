@@ -108,16 +108,24 @@
     var s = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^MSC(?=.{8}$)/, '');
     return s.length === 8 ? 'MSC-' + s.slice(0, 4) + '-' + s.slice(4) : String(text || '').trim();
   }
-  /** Demo only (the database makes the real ones). No 0/O or 1/I/L: easy to mix up. */
+  /** The Generate button: 4 letters and 4 numbers. No vowels (so no words by accident) and no 0, 1 or L: easy to mix up. */
   function newWorkerCode() {
-    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', bytes = new Uint8Array(8);
-    window.crypto.getRandomValues(bytes);
-    return tidyCode([].map.call(bytes, function (b) { return chars[b % chars.length]; }).join(''));
+    var letters = 'BCDFGHJKMNPQRSTVWXYZ', numbers = '23456789', n = new Uint32Array(8);
+    window.crypto.getRandomValues(n);
+    return tidyCode([].map.call(n, function (x, i) { var set = i < 4 ? letters : numbers; return set[x % set.length]; }).join(''));
   }
+  /** Whole days until a code ends: 0 on its last day. */
+  function daysLeft(inv) { return Math.round((new Date(inv.expiresOn + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 86400000); }
+  /** The code that ran out, if the newest one did (not when it was turned off). */
+  function endedCode() {
+    var all = invitations.filter(function (i) { return i.shared; }), last = all[all.length - 1];
+    return last && status(last) === 'expired' ? last : null;
+  }
+  function codeUsedBefore(code) { return invitations.some(function (i) { return i.shared && i.code === code; }); }
   /** A new worker's code turns the old one off. */
-  function addShared(inv) {
+  function addShared(inv, own) {
     invitations.forEach(function (i) { if (i.shared && !i.revokedOn) i.revokedOn = today(); });
-    inv = Object.assign({ shared: true, createdOn: today() }, inv || { id: 'i' + Date.now(), code: newWorkerCode(), expiresOn: addDays(today(), 3650) });
+    inv = Object.assign({ shared: true, createdOn: today() }, inv || { id: 'i' + Date.now(), code: own || newWorkerCode(), expiresOn: addDays(today(), CFG.workerCodeDays) });
     invitations.push(inv);
     return inv;
   }
@@ -164,7 +172,7 @@
     today: today, addDays: addDays, formatDate: formatDate, isoDate: fromTimestamp,
     batch: batch, trainee: trainee, traineesIn: traineesIn, byCode: byCode, latest: latest,
     status: status, isLive: isLive, personStatus: personStatus, canInvite: canInvite, wasInvited: wasInvited,
-    createInvitation: createInvitation, sharedLink: sharedLink, addShared: addShared, tidyCode: tidyCode, linkFor: linkFor, counts: counts,
+    createInvitation: createInvitation, sharedLink: sharedLink, addShared: addShared, tidyCode: tidyCode, newWorkerCode: newWorkerCode, daysLeft: daysLeft, endedCode: endedCode, codeUsedBefore: codeUsedBefore, linkFor: linkFor, counts: counts,
     normEmail: normEmail, emailInUse: emailInUse, alreadyRegistered: alreadyRegistered
   };
 })();
