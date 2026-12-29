@@ -108,6 +108,38 @@
     var s = String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^MSC(?=.{8}$)/, '');
     return s.length === 8 ? 'MSC-' + s.slice(0, 4) + '-' + s.slice(4) : String(text || '').trim();
   }
+  /** Just the 8 letters and numbers after MSC, however the code was typed or pasted. */
+  function codePart(text) {
+    var s = String(text || '').toUpperCase().replace(/^\s*MSC\s*[-–—]/, '').replace(/[^A-Z0-9]/g, '');
+    if (s.length > 10) s = s.replace(/^MSC/, '');
+    return /^MSC/.test(s) && s.length < 11 ? s : s.slice(0, 8);      // MSC typed again without its dash: wait for the rest
+  }
+  /**
+   * The box for typing a code (registration and Data Call pages). MSC- is already
+   * there and the dash comes by itself after the fourth character. The box people
+   * type in is see-through and .code-face shows the code: phone keyboards mix the
+   * letters up when a dash is put into the box while a word is being typed.
+   */
+  function codeField(id, value, extra) {
+    var s = codePart(value);
+    return '<span aria-hidden="true">MSC-</span><span class="code-face" aria-hidden="true">' + codeFace(s) + '</span>' +
+      '<input id="' + id + '" data-code-part type="text" value="' + s + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="16"' + (extra || '') + '>';
+  }
+  function codeFace(s) { return s ? '<b>' + s.slice(0, 4) + (s.length > 3 ? '-' : '') + s.slice(4) + '</b>' : '<i>ABCD-1234</i>'; }
+  function showCode(i, busy) {
+    var s = codePart(i.value);
+    if (!busy && i.value !== s) i.value = s;
+    i.previousElementSibling.innerHTML = codeFace(s);
+  }
+  if (window.document) {
+    ['input', 'compositionend'].forEach(function (n) {
+      document.addEventListener(n, function (e) { if (e.target.matches && e.target.matches('[data-code-part]')) showCode(e.target, e.isComposing); }, true);
+    });
+    // Typing always carries on at the end
+    ['focusin', 'click'].forEach(function (n) {
+      document.addEventListener(n, function (e) { if (e.target.matches && e.target.matches('[data-code-part]')) e.target.setSelectionRange(99, 99); });
+    });
+  }
   /** The Generate button: 4 letters and 4 numbers. No vowels (so no words by accident) and no 0, 1 or L: easy to mix up. */
   function newWorkerCode() {
     var letters = 'BCDFGHJKMNPQRSTVWXYZ', numbers = '23456789', n = new Uint32Array(8);
@@ -172,7 +204,7 @@
     today: today, addDays: addDays, formatDate: formatDate, isoDate: fromTimestamp,
     batch: batch, trainee: trainee, traineesIn: traineesIn, byCode: byCode, latest: latest,
     status: status, isLive: isLive, personStatus: personStatus, canInvite: canInvite, wasInvited: wasInvited,
-    createInvitation: createInvitation, sharedLink: sharedLink, addShared: addShared, tidyCode: tidyCode, newWorkerCode: newWorkerCode, daysLeft: daysLeft, endedCode: endedCode, codeUsedBefore: codeUsedBefore, linkFor: linkFor, counts: counts,
+    createInvitation: createInvitation, sharedLink: sharedLink, addShared: addShared, tidyCode: tidyCode, codePart: codePart, codeField: codeField, showCode: showCode, newWorkerCode: newWorkerCode, daysLeft: daysLeft, endedCode: endedCode, codeUsedBefore: codeUsedBefore, linkFor: linkFor, counts: counts,
     normEmail: normEmail, emailInUse: emailInUse, alreadyRegistered: alreadyRegistered
   };
 })();

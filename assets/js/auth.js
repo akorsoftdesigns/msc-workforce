@@ -61,6 +61,9 @@
     if (m.indexOf('signups not allowed') !== -1 || m.indexOf('signup is disabled') !== -1 || m.indexOf('signups are disabled') !== -1) {
       return 'New accounts can’t be created at the moment. Please contact the Workers’ Directorate.';
     }
+    if (/error sending|sending .*email/.test(m)) {      // the app's mailbox refused: nothing the person did
+      return 'Your password is fine, but we couldn’t send your confirmation email. Please try again later.';
+    }
     if (m.indexOf('failed to fetch') !== -1 || m.indexOf('network') !== -1 || m.indexOf('load failed') !== -1) {
       return 'We can’t reach the sign-in service. Check your internet connection and try again.';
     }
@@ -115,7 +118,7 @@
   function resendConfirmation(email, returnTo) {
     if (!db()) return notReady();
     return db().auth.resend({ type: 'signup', email: String(email).trim(), options: { emailRedirectTo: returnTo } }).then(function (r) {
-      if (r.error && /rate limit|too many|security purposes/i.test(r.error.message || '')) return fail(r.error);
+      if (r.error && /rate limit|too many|security purposes|sending|fetch|network/i.test(r.error.message || '')) return fail(r.error);
       return { ok: true };
     }, fail);
   }

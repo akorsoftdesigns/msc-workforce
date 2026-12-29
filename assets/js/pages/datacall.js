@@ -202,7 +202,7 @@
         : (ended ? '<strong>' + esc(ended.code) + '</strong> ended on ' + DC.formatDate(ended.expiresOn) + '. Workers can’t finish registering until you put in a new code.'
           : 'There’s no code at the moment, so no one can finish registering. Put one in and give it to your workers.')) + '</p>' +
       '<div class="field"><label class="label" for="own-code">Your code</label>' +
-        '<div class="code-row"><div class="code-box"><span aria-hidden="true">MSC-</span><input id="own-code" type="text" placeholder="ABCD-1234" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" aria-describedby="own-code-hint own-code-error"></div>' +
+        '<div class="code-row"><div class="code-box">' + DC.codeField('own-code', '', ' aria-describedby="own-code-hint own-code-error"') + '</div>' +
           '<button class="btn btn-outline" type="button" data-shared="generate">' + icon('refresh') + ' Generate</button></div>' +
         '<p class="hint" id="own-code-hint">Type 8 letters or numbers after MSC, or press Generate for an idea. The code lasts ' + days + ' days.</p>' +
         '<p class="field-error" id="own-code-error" role="alert"></p></div>' +
@@ -216,23 +216,7 @@
       '<div class="code-days-bar" aria-hidden="true"><span style="width:' + Math.max(3, Math.min(100, n / all * 100)) + '%"></span></div>' +
       (soon ? '<p>Put in a new code soon, so registration doesn’t stop.</p>' : '') + '</div>';
   }
-  /** Capitals, and the dash after the fourth character, as they type. A full code can be pasted in. */
-  function shapeCode(e) {
-    var i = e.target;
-    if (i.id !== 'own-code') return;
-    var s = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (s.length > 8) s = s.replace(/^MSC/, '');
-    s = s.slice(0, 8);
-    var v = s.length > 4 ? s.slice(0, 4) + '-' + s.slice(4) : s;
-    if (v !== i.value) {
-      var after = i.value.slice(i.selectionStart).replace(/[^A-Za-z0-9]/g, '').length;   // keep the cursor where they are typing
-      i.value = v;
-      var at = v.length;
-      while (after > 0 && at > 0) { at--; if (v[at] !== '-') after--; }
-      i.setSelectionRange(at, at);
-    }
-    codeProblem('');
-  }
+  function codeTyped(e) { if (e.target.id === 'own-code') codeProblem(''); }
   function codeProblem(text) {
     var i = document.getElementById('own-code');
     document.getElementById('own-code-error').textContent = text;
@@ -241,7 +225,7 @@
   function saveOwn(e) {
     if (e.target.id !== 'code-form') return;
     e.preventDefault();
-    var s = document.getElementById('own-code').value.replace(/-/g, ''), code = 'MSC-' + s.slice(0, 4) + '-' + s.slice(4), inv = DC.sharedLink();
+    var s = DC.codePart(document.getElementById('own-code').value), code = 'MSC-' + s.slice(0, 4) + '-' + s.slice(4), inv = DC.sharedLink();
     if (s.length !== 8) return codeProblem(s ? 'Add ' + plural(8 - s.length, 'more character') + ', so it looks like MSC-ABCD-1234.' : 'Type 8 letters or numbers, like ABCD-1234.');
     if (inv && inv.code === code) return codeProblem('That’s already your code. Type a different one, or press Cancel.');
     if (DC.codeUsedBefore(code)) return codeProblem('That code has been used before. Please choose a new one.');
@@ -284,7 +268,7 @@
       generate: function () {
         var i = document.getElementById('own-code'), c;
         do { c = DC.newWorkerCode(); } while (DC.codeUsedBefore(c));
-        i.value = c.replace('MSC-', '');
+        i.value = c.replace('MSC-', ''); DC.showCode(i);
         codeProblem('');
         UI.toast('Here’s one. Press Generate again for another, or Save code to use it.');
       },
@@ -777,7 +761,7 @@
     document.getElementById('personal-links').hidden = !APP.dataCall.personalLinks;
     var codeArea = document.getElementById('shared-link');
     codeArea.addEventListener('click', onShared);
-    codeArea.addEventListener('input', shapeCode);
+    codeArea.addEventListener('input', codeTyped);
     codeArea.addEventListener('submit', saveOwn);
     // The countdown stays right if the page is left open overnight
     document.addEventListener('visibilitychange', function () { if (!document.hidden && !document.getElementById('code-form')) renderShared(); });
