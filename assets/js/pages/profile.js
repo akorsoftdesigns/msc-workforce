@@ -14,7 +14,7 @@
     title: w.title,
     name: [w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
     preferredName: w.preferredName,
-    birthday: info.birthDate, gender: w.gender, maritalStatus: w.maritalStatus,
+    birthday: info.birthDate, trainedOn: M.trainedOn(w), gender: w.gender, maritalStatus: w.maritalStatus,
     email: w.email,
     phone: w.phone,
     address: [w.address, w.city, w.state, w.zip, w.country].filter(Boolean).join(', '),

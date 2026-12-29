@@ -129,7 +129,7 @@
         'team_memberships(team_id, is_leader, to_date), ' +
         'ministry_memberships(ministry_id, to_date)')),   // merged records too: the merge history names them
       list('worker_contacts', 'worker_id, email, phone'),
-      list('worker_private', 'worker_id, birth_month, birth_day, birth_year, gender, marital_status, address, city, state, zip, country'),
+      list('worker_private', 'worker_id, birth_month, birth_day, birth_year, trained_year, trained_month, trained_day, gender, marital_status, address, city, state, zip, country'),
       list('consent_records', 'worker_id, consent_type, given, recorded_at'),
       list('id_tokens', 'worker_id, token, active'),
       list('training_batches', 'id, name, kind, starts_on, ends_on, coordinator_id'),
@@ -212,7 +212,8 @@
         title: w.title, firstName: w.first_name, middleName: w.middle_name, lastName: w.last_name, preferredName: w.preferred_name,
         email: c.email, phone: c.phone,
         birthMonth: p.birth_month || undefined, birthDay: p.birth_day || undefined,
-        birthYear: p.birth_year || undefined, gender: p.gender || '', maritalStatus: p.marital_status || '',
+        birthYear: p.birth_year || undefined,
+        trainedYear: p.trained_year || undefined, trainedMonth: p.trained_month || undefined, trainedDay: p.trained_day || undefined, gender: p.gender || '', maritalStatus: p.marital_status || '',
         photoPath: ph.path || '', photoStatus: ph.status || '', photoNote: ph.note || '',
         address: p.address, city: p.city, state: p.state, zip: p.zip, country: p.country,
         departmentId: w.primary_department_id,

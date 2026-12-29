@@ -33,7 +33,7 @@
       window.APP.dataCall.personalLinks && { key: 'invitation_expiry_days', label: 'Invitation links last', type: 'int', unit: 'days', min: 1, max: 60, who: 'church',
         hint: 'How long a new invitation link works. Links already made keep their own expiry date.' },
       { key: 'approval_required', label: 'Every registration is approved first', type: 'bool',
-        why: 'Always on: a worker’s code alone never makes someone an approved worker.' },
+        why: 'Always on: a workforce code alone never makes someone an approved worker.' },
       { key: 'registration_number_format', label: 'Registration number pattern', type: 'text',
         why: '{ABBR} is the department’s short name and {NNNN} the next number. Fixed, because numbers already issued follow it.' }
     ].filter(Boolean) },

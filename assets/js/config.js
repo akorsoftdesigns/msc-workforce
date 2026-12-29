@@ -72,7 +72,8 @@ window.APP = {
     publishableKey: 'sb_publishable_y-yEioOdH4vsc0lLKEGVQQ_jdAucsXG',
     rememberSignIn: true,
     signInPage: 'signin.html',
-    welcomePage: 'register.html',      // what someone signed out sees when they open the app
+    welcomePage: 'register.html#welcome', // what someone signed out sees when they open the app: a greeting, then sign in, with Register under it
+                                         // (register.html on its own is the data call: "I'm new" / "I'm already a worker here")
     // Emails in connected mode (Step 1.9f), sent through the church's mailbox.
     // Switch on only once the mailbox is set up in Supabase
     // (see supabase/email-setup.md).
@@ -709,7 +710,7 @@ window.APP = {
       announcement: '*{title}*\n{text}\n\nRead it in the MSC Workforce app:\n{link}',
       volunteer: '*Volunteers needed: {title}*\n{event}, {when}\n\nOffer to help in the MSC Workforce app:\n{link}',
       invitation: 'Hello! You’re invited to register as a worker at {church}. This link is just for you: it works once and expires on {expires}.\n{link}',
-      registration: 'Hello! Please register as a worker at {church}:\n{link}\n\nYour worker’s code: *{code}*'
+      registration: 'Hello! Please register as a worker at {church}:\n{link}\n\nYour workforce code: *{code}*'
     }
   }
 };

@@ -36,7 +36,7 @@
     info_needed: 'status-pending', approved: 'status-active', rejected: 'status-suspended', linked: '' };
   function pill(status) { return '<span class="pill status-pill ' + (PILL[status] || '') + '">' + esc(LABEL[status] || status) + '</span>'; }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-  function nameOf(r) { return [r.answers.title || { Male: 'Bro.', Female: 'Sis.' }[r.answers.gender], r.answers.firstName, r.answers.middleName, r.answers.lastName].filter(Boolean).join(' '); }
+  function nameOf(r) { return [r.answers.callMe === 'name' ? '' : r.answers.title || { Male: 'Bro.', Female: 'Sis.' }[r.answers.gender], r.answers.firstName, r.answers.middleName, r.answers.lastName].filter(Boolean).join(' '); }
   function deptName(id) { var d = WF.department(id); return d ? d.name : ''; }
   function personName(id) { var w = WF.byId(id); return w ? (w.id === me.id ? 'you' : WF.displayName(w)) : ''; }
   function stat(label, value, note) {
@@ -46,7 +46,7 @@
   function source(r) {
     var t = r.traineeId ? DC.trainee(r.traineeId) : null;
     var b = t ? DC.batch(t.batchId) : null;
-    return b ? 'Invited via ' + b.name : r.invitationId ? 'Registered with the worker’s code' : 'No invitation on record';
+    return b ? 'Invited via ' + b.name : r.invitationId ? 'Registered with the workforce code' : 'No invitation on record';
   }
   function linkName(key) {
     var p = REV.personByKey(key);
@@ -162,7 +162,7 @@
   function answersHTML(r) {
     var a = r.answers, c = a.consents || {}, w = workerOf(r), older = a.departmentId || a.phone;   // older forms asked everything at once
     return section('personal', 'Personal information', [
-        ['Name', nameOf(r)], ['Male or female', a.gender], ['Marital status', a.maritalStatus], ['Date of birth', fullDate(a)], ['Email', a.email]
+        ['Registered as', a.workerKind ? (a.workerKind === 'serving' ? 'Already a worker' : 'New worker') : ''], ['Name', nameOf(r)], ['Male or female', a.gender], ['Likes to be called', a.callMe ? (a.callMe === 'name' ? '' : { Male: 'Bro ', Female: 'Sis ' }[a.gender] || '') + a.firstName : ''], ['Marital status', a.maritalStatus], ['Date of birth', fullDate(a)], [a.workerKind === 'serving' ? 'Became a worker' : 'Finished training', M.trainedOn(a)], ['Email', a.email]
       ]) +
       (w && !w.setupPending ? laterHTML(w) : !older ? '' : section('contact', 'Contact information', [
         ['Email', a.email], ['Phone', a.phone],

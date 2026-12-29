@@ -18,7 +18,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-14';
+var VERSION = 'mscw-ui-15';
 var NETWORK_WAIT = 4000;   // milliseconds to wait for the website before using the copy
 
 var CORE_FILES = [
@@ -34,7 +34,7 @@ var CORE_FILES = [
   'assets/js/duties.js', 'assets/js/volunteers.js', 'assets/js/qr.js', 'assets/js/location.js',
   'assets/js/pages/home.js', 'assets/js/pages/id.js', 'assets/js/pages/schedule.js',
   'assets/js/pages/profile.js', 'assets/js/pages/signin.js',
-  'assets/images/welcome-worship.webp', 'assets/css/register.css', 'assets/js/register-words.js', 'assets/js/datacall.js', 'assets/js/pages/register.js'
+  'assets/images/welcome-worship.webp', 'assets/css/register.css', 'assets/js/register-words.js', 'assets/js/celebrate.js', 'assets/js/datacall.js', 'assets/js/pages/register.js'
 ];
 
 /** Shown offline for a page that was never opened on this device. */

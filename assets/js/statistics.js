@@ -67,7 +67,7 @@
     var workers = people.map(function (w) {
       var d = WF.department(w.departmentId);
       return { id: w.id, name: WF.displayName(w), department: d ? d.name : '', status: w.status || 'active',
-        places: 1 + (w.secondaryDepartments || []).length, professionCategory: w.professionCategory || '',
+        places: 1 + (w.secondaryDepartments || []).length, professionCategory: w.professionCategory || '', trainedYear: w.trainedYear || null,
         joined: w.approvedOn || '' };
     }).sort(function (x, y) { return x.name.localeCompare(y.name); });
 

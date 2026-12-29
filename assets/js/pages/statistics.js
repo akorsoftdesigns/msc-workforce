@@ -166,6 +166,18 @@
         n + ' <span class="funnel-pct">(' + Math.round(100 * n / active.length) + '%)</span>', Math.round(100 * n / most), 'workers');
     }).join('') : '<li>' + empty('No active workers to count.') + '</li>';
 
+    // The year they finished training or became a worker (active workers), newest first
+    var years = {}, none = [];
+    active.forEach(function (w) { if (w.trainedYear) (years[w.trainedYear] = years[w.trainedYear] || []).push(w); else none.push(w); });
+    var steps = Object.keys(years).sort(function (a, b) { return b - a; }).map(function (y) { return [y, years[y], 'Active workers who became workers in ' + y + '.']; });
+    if (none.length) steps.push(['Not given', none, 'Active workers whose year we don’t have yet.']);
+    var mostYear = Math.max.apply(null, steps.map(function (s) { return s[1].length; }).concat([1]));
+    $('stx-train').innerHTML = steps.length ? steps.map(function (s) {
+      var n = s[1].length;
+      return bar(keep('train-' + s[0], (s[0] === 'Not given' ? 'Year not given' : 'Became workers in ' + s[0]) + where, s[2], people(s[1])), s[0],
+        n + ' <span class="funnel-pct">(' + Math.round(100 * n / active.length) + '%)</span>', Math.round(100 * n / mostYear), 'workers');
+    }).join('') : '<li>' + empty('No active workers to count.') + '</li>';
+
     $('stx-status').textContent = 'Showing ' + deptName + '. Counted ' + day(data.today) + '.';
     $('stx-body').hidden = false;
   }

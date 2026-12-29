@@ -364,7 +364,15 @@
   if (currentModule) document.title = currentModule.label + ' · ' + APP.name;
 
   // Shared helpers for page scripts
+  /** When someone finished their training: "12 May 2024", or just "2024" when that is all they know */
+  function trainedOn(p) {
+    if (!p || !p.trainedYear) return '';
+    if (!p.trainedMonth || !p.trainedDay) return String(p.trainedYear);
+    return new Date(p.trainedYear, p.trainedMonth - 1, p.trainedDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
   window.MSCW = {
+    trainedOn: trainedOn,
     role: role,
     worker: worker,
     info: info,

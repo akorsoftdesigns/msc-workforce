@@ -324,6 +324,7 @@
       birthMonth: a.birthMonth, birthDay: a.birthDay, email: a.email, phone: a.phone, departmentId: a.departmentId,
       department: (WF.department(a.departmentId) || {}).name, team: a.team, secondaryDepartments: (a.secondaryDepartments || []).slice(),
       ministries: (a.ministries || []).slice(), gender: a.gender, maritalStatus: a.maritalStatus, birthYear: a.birthYear,
+      trainedYear: a.trainedYear, trainedMonth: a.trainedMonth, trainedDay: a.trainedDay,
       registration: 'pending', status: 'active', regNo: '', setupPending: true, approvedOn: DC.today()
     };
     var worker = r.workerId ? WF.byId(r.workerId) : null;

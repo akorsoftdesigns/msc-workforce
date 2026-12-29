@@ -18,7 +18,7 @@ body.reg { margin: 0; background: var(--blue); color: var(--text); font: 17px/1.
 .reg-bar { flex: 1; height: 6px; border-radius: 9px; background: #3B5190; overflow: hidden; }
 .reg-bar span { display: block; height: 100%; background: var(--coral); border-radius: 9px; transition: width .4s; }
 .say h1 { font: 800 clamp(28px, 7.4vw, 40px)/1.14 var(--font-head); margin: 20px auto 0; color: #fff; text-wrap: balance; outline: 0; overflow-wrap: anywhere; }
-.say p { margin: 12px auto 0; font-size: 18px; color: #DCE4F5; overflow-wrap: anywhere; }
+.say p { text-wrap: pretty; margin: 12px auto 0; font-size: 18px; color: #DCE4F5; overflow-wrap: anywhere; }
 
 /* The answer sheet */
 .ans { flex: 1; background: #fff; border-radius: 26px 26px 0 0; padding: 28px 22px calc(24px + env(safe-area-inset-bottom, 0px)); }
@@ -45,11 +45,10 @@ body.reg { margin: 0; background: var(--blue); color: var(--text); font: 17px/1.
 .reg .go:hover { background: var(--coral-fill-hover); }
 .reg .go[disabled] { opacity: .65; cursor: default; }
 .reg .pick { border: 1.5px solid #C5D0E0; background: #fff; color: var(--blue); text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.reg .pick:hover, .reg .pick.on { border-color: var(--blue); background: var(--soft-blue); }
+.reg .pick.on { border-color: var(--blue); background: var(--soft-blue); }
+@media (hover: hover) { .reg .pick:hover { border-color: var(--blue); background: var(--soft-blue); } }   /* mouse only: on phones the last tap would light up an answer on the next page */
 .reg .picks { display: grid; gap: 12px; }
-.reg .picks.side { grid-template-columns: 1fr 1fr; }
-.reg .side .pick { justify-content: center; min-height: 84px; font-size: 19px; }
-.reg .skip { border: 0; background: none; min-height: 44px; color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; display: grid; place-items: center; }
+.reg .skip { border: 0; background: none; min-height: 44px; color: var(--blue); font-weight: 700; cursor: pointer; display: grid; place-items: center; }
 .reg .ck { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-card); cursor: pointer; margin-bottom: 10px; }
 .reg .ck:has(:checked) { border-color: var(--blue); background: var(--soft-blue); }
 .reg .ck input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--blue); flex: none; }
@@ -66,7 +65,7 @@ body.reg { margin: 0; background: var(--blue); color: var(--text); font: 17px/1.
 .reg dt { color: var(--muted); font-size: 15px; }
 .reg dd { margin: 0; font-weight: 600; color: var(--navy); overflow-wrap: anywhere; }
 .reg dl div > span { flex: 1; }
-.reg dl button { border: 0; background: none; color: var(--blue); font-weight: 700; text-decoration: underline; min-height: 44px; cursor: pointer; }
+.reg dl button { border: 0; background: none; color: var(--blue); font-weight: 700; min-height: 44px; cursor: pointer; }
 
 /* Big moments: welcome, approved, all done */
 .big .say { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-block: 40px 30px; text-align: center; }
@@ -76,15 +75,12 @@ body.reg { margin: 0; background: var(--blue); color: var(--text); font: 17px/1.
 .reg .badge svg { width: 52px; height: 52px; }
 .reg .badge img, .reg .pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 @keyframes reg-pop { from { transform: scale(.4); opacity: 0; } }
-.reg .conf { position: absolute !important; inset: 0; max-width: none !important; pointer-events: none; }
-.reg .conf i { position: absolute; width: 9px; height: 16px; border-radius: 2px; animation: reg-fall 1.1s both; }
-@keyframes reg-fall { from { transform: translateY(-160px) rotate(0); opacity: 0; } }
+/* The celebration (celebrate.js) falls behind the words and the button */
+.celebrate { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* Photo */
 .reg .face { display: grid; justify-items: center; gap: 18px; position: relative; }
 .reg .pic { width: 168px; height: 168px; border-radius: 50%; overflow: hidden; border: 4px solid #fff; box-shadow: 0 0 0 3px var(--blue); position: relative; z-index: 1; animation: reg-pop .5s both; }
-.reg .face .conf { height: 176px; }
-.reg .face .conf i:nth-child(4n+2) { background: var(--blue) !important; }
 .reg .face input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .reg .face input:focus-visible + label { outline: 3px solid var(--coral); outline-offset: 2px; }
 .reg .face label { justify-content: center; }
@@ -140,7 +136,7 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
 .reg .forgot { text-align: right; margin-top: -8px; }
 .reg .forgot a { color: var(--blue); font-weight: 600; display: inline-block; padding: 8px 0; }
 .reg .ask { text-decoration: none; font-weight: 400; color: var(--text); display: block; text-align: center; }
-.reg .ask b { color: var(--blue); text-decoration: underline; text-underline-offset: 4px; }
+.reg .ask b { color: var(--blue); }
 
 /* The two buttons on the welcome page */
 .reg .doors { display: grid; gap: 14px; }
@@ -158,22 +154,18 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
   .reg:not(.with-scene) .scene { display: none; }
   /* Sign in: a shorter picture, darker where the words are */
   body:has(.at-signin) .scene, .side .scene { height: 46vh; }
-  body:has(.at-signin) .scene::after, .side .scene::after { background: linear-gradient(rgba(27, 48, 104, .3), rgba(27, 48, 104, .25) 30%, rgba(27, 48, 104, .93) 66%); }
+  .side .scene::after { background: linear-gradient(rgba(27, 48, 104, .3), rgba(27, 48, 104, .25) 30%, rgba(27, 48, 104, .93) 66%); }
   .reg .ans { border-radius: 32px 32px 0 0; padding-top: 34px; }
   .reg .say { display: flex; flex-direction: column; }
   .reg .say > * { width: 100%; }
   .reg .say h1 { margin-top: auto; padding-top: 18px; }
   .reg .big:not(.at-hello) .say h1 { margin-top: 0; }
   .at-hello .say { justify-content: flex-end; text-align: left; }
-  .at-hello .say h1, .at-signin .say h1 { text-shadow: 0 2px 18px rgba(16, 28, 51, .6); }
-  .at-hello .say p, .at-signin .say p { text-shadow: 0 1px 10px rgba(16, 28, 51, .7); color: #fff; }
+  .at-hello .say h1, .at-signin .say h1, .at-welcome .say h1 { text-shadow: 0 2px 18px rgba(16, 28, 51, .6); }
+  .at-hello .say p, .at-signin .say p, .at-welcome .say p { text-shadow: 0 1px 10px rgba(16, 28, 51, .7); color: #fff; }
   .at-hello .ans { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
   /* Faint honeycomb, like the one behind the choir */
   .reg:not(.with-scene) .say::before { content: ""; position: absolute; right: -46px; top: -34px; width: 250px; height: 250px; max-width: none; margin: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 250 250' fill='none' stroke='%236E8BD6' stroke-opacity='.3' stroke-width='13' stroke-linejoin='round'%3E%3Cpath d='M95 20l43 25v50l-43 25-43-25V45zM192 20l43 25v50l-43 25-43-25V45zM143 104l43 25v50l-43 25-43-25v-50z'/%3E%3C/svg%3E") no-repeat; }
-}
-@media (max-width: 999.98px) and (min-height: 700px) {
-  .reg-page:not(.big) .say { min-height: 29vh; }
-  .at-signin .say { min-height: 42vh !important; }
 }
 
 .reg .door { font-size: clamp(15px, 4.4vw, 17.5px); padding-inline: 18px; }
@@ -182,37 +174,37 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
 .reg .private b { color: var(--blue); }
 .reg .private .icon { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--blue); }
 
-/* Welcome page on phones: the white sheet takes just under half the screen */
+/* Register page on phones and tablets: the question sits in the white sheet, and the content fills it */
 .reg .lead { display: none; }
-@media (max-width: 699.98px) and (orientation: portrait) {
-  .reg .at-hello .ans { min-height: 47vh; min-height: 47svh; display: flex; flex-direction: column; justify-content: center; padding-block: 22px calc(18px + env(safe-area-inset-bottom, 0px)); }
-  .at-hello .ans form { width: 100%; margin: 0 auto; flex: 1; display: flex; flex-direction: column; }
-  .reg .at-hello .lead, .reg .at-hello .private { margin-top: auto; }
+@media (max-width: 999.98px) and (orientation: portrait) {
+  .reg .at-hello .ans { display: flex; flex-direction: column; justify-content: center; padding-block: 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .at-hello .ans form { width: 100%; margin: 0 auto; }   /* one group, centred in the sheet */
   .reg .lead { display: block; margin: 0; text-align: center; font: 700 20px/1.3 var(--font-head); color: var(--blue); }
   .at-hello .say p { display: none; }
   .at-hello .say { padding-bottom: 26px; }
   .reg .door { min-height: clamp(54px, 8vh, 68px); }
-  body:has(.at-hello) .scene { height: 58vh; }
-  body:has(.at-hello) .scene::after { background: linear-gradient(rgba(27, 48, 104, .22), rgba(27, 48, 104, .1) 35%, rgba(27, 48, 104, .55) 62%, rgba(27, 48, 104, .96) 90%); }
+  body:has(.at-hello) .scene::after, body:has(.at-signin) .scene::after, body:has(.at-welcome) .scene::after { background: linear-gradient(rgba(27, 48, 104, .22), rgba(27, 48, 104, .1) 35%, rgba(27, 48, 104, .55) 62%, rgba(27, 48, 104, .96) 90%); }
 }
 
 @media (min-width: 1000px) {
+  /* The space around the white card: the same on the top, right and bottom */
+  .reg, .side { --seat: clamp(34px, 5.2vh, 64px); }
   .scene img { object-position: 0 18%; width: 74%; }
   .scene::after { background: linear-gradient(90deg, rgba(27, 48, 104, .12) 30%, rgba(27, 48, 104, .3) 52%, var(--blue) 74%), linear-gradient(transparent 60%, rgba(27, 48, 104, .6)); }
-  .reg-page { width: min(46vw, 640px); min-height: calc(100vh - 48px); margin: 24px 24px 24px auto; background: #fff; border-radius: 32px; box-shadow: 0 24px 70px rgba(10, 18, 40, .35); overflow: hidden; justify-content: center; }
+  .reg-page { width: min(46vw, 640px); min-height: calc(100vh - 2 * var(--seat)); margin: var(--seat) var(--seat) var(--seat) auto; background: #fff; border-radius: 32px; box-shadow: 0 24px 70px rgba(10, 18, 40, .35); overflow: hidden; justify-content: center; }
   .reg .reg-brand { display: flex; justify-content: center; padding: 34px 40px 0; color: var(--blue); text-align: center; }
   .reg .reg-brand .brand-eyebrow { color: var(--coral-text); }
   .reg-page::after { content: ""; height: 34px; flex: none; }
   .reg .say, .big .say { flex: none; margin-top: auto; padding: 26px 48px 26px; text-align: center; color: var(--navy); }
   .reg .ans, .big .ans { flex: none; margin-bottom: auto; padding: 0 48px; border-radius: 0; }
   .say > *, .ans form { max-width: 420px; }
-  .reg .conf { max-width: none; }
   .say h1 { font-size: 34px; color: var(--blue); margin-top: 14px; }
   /* Back and progress stay in one place, under the name */
   .reg-page { position: relative; }
   .reg .say { position: static; overflow: visible; }
   .reg-page:not(.big) .say { padding-top: 84px; }
-  .reg .say .reg-top { position: absolute; top: 88px; left: 48px; right: 48px; width: auto; }
+  .reg .say .reg-top { position: absolute; top: 34px; left: 48px; right: 48px; width: auto; z-index: 1; }   /* level with the name */
+  .reg .reg-top .reg-bar { position: absolute; top: 64px; left: 0; right: 0; }
   .big .say h1 { margin-top: 20px; }
   .say p { color: var(--text); font-size: 17px; }
   .reg-back { color: var(--blue) !important; }
@@ -235,15 +227,12 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
 @media (min-width: 1000px) {
   .side .public-header { position: absolute; left: 0; top: 0; }
   .side .public-header-link { display: none; }
-  .side .public-main { width: min(46vw, 640px); min-height: calc(100vh - 48px); margin: 24px 24px 24px auto; border-radius: 32px; box-shadow: 0 24px 70px rgba(10, 18, 40, .35); padding: 40px 56px; display: grid; align-items: center; }
+  .side .public-main { width: min(46vw, 640px); min-height: calc(100vh - 2 * var(--seat)); margin: var(--seat) var(--seat) var(--seat) auto; border-radius: 32px; box-shadow: 0 24px 70px rgba(10, 18, 40, .35); padding: 40px 56px; display: grid; align-items: center; }
   .side .wizard { width: 100%; max-width: 460px; }
 }
 
-/* The white sheet slides up a little as a page opens (phones and tablets) */
-@keyframes sheet-in { from { transform: translateY(72px); } }
 @media (max-width: 999.98px) {
   .reg-page { overflow: clip; }
-  .slide .ans, .side .public-main { animation: sheet-in .45s cubic-bezier(.2, .8, .2, 1); }
 }
 
 /* Phones: roomy sides and calmer sizes on every page. --side is the space left and right. */
@@ -253,7 +242,7 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
   .side .public-main, .side .public-header-inner { padding-left: var(--side); padding-right: var(--side); }
   .reg .say h1 { font-size: clamp(23px, 6.7vw, 28px); line-height: 1.2; }
   .reg .say p { font-size: 16px; line-height: 1.5; margin-top: 10px; }
-  .reg .lead { font-size: 17px; }
+  .reg .lead { font-size: clamp(14px, 4vw, 17px); text-wrap: balance; }
   .reg .door { font-size: clamp(14px, 4vw, 16px); padding: 12px 16px; border-width: 1.5px; }
   .reg .at-hello .door { min-height: clamp(50px, 7vh, 58px); }
   .reg .doors { gap: 12px; }
@@ -268,4 +257,236 @@ html:has(> body.reg), html:has(> body.side) { background: var(--blue); }
   .side .wizard-actions .btn { min-height: 52px; }
 }
 
+/* ---- One line for every page (28 Dec 2026) --------------------------------
+   Phones and tablets: the white sheet always starts exactly halfway down, so it
+   never jumps between pages. A long page scrolls from there. To move the line,
+   change --sheet. Computers: everything is centred in the card. */
+@media (max-width: 999.98px) and (orientation: portrait) {
+  .reg, .side { --sheet: 50vh; --sheet: 50svh; }
+  .reg .say, .reg .big .say { flex: none; min-height: var(--sheet); justify-content: flex-start; padding-bottom: 24px; }
+  .reg .ans, .reg .big .ans { flex: 1 0 auto; min-height: var(--sheet); padding-top: 30px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .reg .say h1 { margin-top: auto; }
+  .reg .big .say .reg-top { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--side, 22px); right: var(--side, 22px); width: auto; }
+  .reg .big:not(.at-hello) .say > div:has(> .badge) { margin-top: auto; }
+  .reg .big:not(.at-hello) .say h1 { margin-top: 16px; padding-top: 0; }
+  .reg .big:not(.at-hello) .say p { margin-bottom: auto; }
+  .reg .badge { width: clamp(56px, 10vh, 104px); height: clamp(56px, 10vh, 104px); }
+  .reg .badge svg { width: 50%; height: 50%; }
+  .reg .ans form { gap: 16px; }
+  .reg .ck { margin-bottom: 0; font-size: 15px; line-height: 1.4; }
+  .reg .ck + .ck { margin-top: 10px; }
+  .reg .ck small { font-size: 13.5px; }
+  body.with-scene .scene { height: 58vh !important; height: 58svh !important; }
+  .side { display: block; }
+  .side .public-header { height: var(--sheet); }
+  .side .public-main { margin-top: 0; min-height: var(--sheet); }
+}
+@media (min-width: 1000px) {
+  /* Everything sits in the middle of the white card: equal space above and below.
+     The space above never drops too low for the name, the Back arrow and the progress line. */
+  .reg-page:not(.full)::before { content: ""; flex: 1 0 0px; min-height: 104px; }
+  .reg-page:has(.reg-bar)::before { min-height: 126px; }
+  .reg-page::after { flex: 1 0 0px; height: auto; min-height: 34px; }
+  .reg .reg-brand { position: absolute; top: 0; left: 0; right: 0; }
+  .reg .say, .reg .big .say, .reg-page:not(.big) .say { margin-top: 0; min-height: 0; padding-top: 0; padding-bottom: 26px; }
+  .reg .say h1 { margin-top: 0; }
+  .reg .ans, .reg .big .ans { margin-bottom: 0; background: none; }
+  .reg .big .badge { width: clamp(48px, 8vh, 96px); height: clamp(48px, 8vh, 96px); margin-bottom: 0; }
+  .reg .big .badge svg { width: 50%; height: 50%; }
+  .reg .big:not(.at-hello) .say h1 { margin-top: 12px; }
+  .reg .at-hello .say h1 { margin-top: 0; }
+  .reg .big .say p { margin-top: 8px; }
+}
+/* Short phones: smaller words, so the longest message still fits above the line */
+@media (max-width: 699.98px) and (max-height: 700px) and (orientation: portrait) {
+  .reg .say, .reg .big .say { padding-bottom: 16px; }
+  .reg .big:not(.at-hello) .say { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .reg .big .say .reg-top { top: calc(6px + env(safe-area-inset-top, 0px)); }
+  .reg .badge { width: 44px; height: 44px; }
+  .reg .say h1 { font-size: 21px; }
+  .reg .big:not(.at-hello) .say h1 { margin-top: 8px; font-size: 19px; }
+  .reg .say p { font-size: 14px; line-height: 1.4; margin-top: 6px; }
+  .reg .big .say { padding-left: 24px; padding-right: 24px; }
+}
+/* Congratulations: one full blue page, everything in the middle, no white sheet */
+.reg-page.full { position: relative; z-index: 1; width: auto; min-height: 100vh; min-height: 100svh; margin: 0; border-radius: 0; box-shadow: none; background: none; justify-content: center; }
+body:has(.full) .scene { display: none; }
+.reg .full.big .say, .reg .full.big .ans { flex: none; min-height: 0; margin: 0; padding-top: 0; background: none; animation: none; }
+.reg .full.big .say { position: static; display: block; overflow: visible; padding-bottom: 32px; color: #fff; }
+.reg .full.big .ans { padding-bottom: 0; }
+.reg .full.big .say h1 { color: #fff; margin-top: 24px; }
+.reg .full.big .say p { color: #DCE4F5; margin-top: 14px; }
+.reg .full .badge { background: #fff; }
+.reg .full .go { max-width: 300px; margin: 0 auto; }
+.reg .full .reg-back { color: #fff !important; }
+.reg .full .reg-back:hover { background: var(--blue-hover); }
+.reg .full .reg-brand { position: absolute; top: 0; left: 0; right: 0; color: #fff; }
+.reg .full .reg-brand * { color: #fff; }
+.reg .full::after { display: none; }
+
+/* Sign-in page: Back sits before the name */
+.side-back { color: #fff !important; flex: none; margin-right: 4px; }
+.side .public-header-inner { justify-content: flex-start; }
+.side .public-header-link { margin-left: auto; }
+
 @media (prefers-reduced-motion: reduce) { .reg *, .reg *::before, .side .scene *, .side .public-main { animation: none !important; transition: none !important; } }
+
+/* ---- Church photos behind the blue (28 Dec 2026) --------------------------
+   See-through pictures (assets/images/serve-*.webp) tinted by the blue below them.
+   To show them more or less, change --shot. Which page has which: SHOTS in register.js */
+.shots { --shot: .3; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--blue); pointer-events: none; }
+.shots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: var(--shot); animation: shot-in .7s both ease-out; }
+.shots::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(27, 48, 104, .35), rgba(27, 48, 104, .1) 30%, rgba(27, 48, 104, .6) 72%, rgba(27, 48, 104, .85)); }
+@keyframes shot-in { from { opacity: 0; } }
+.with-scene .shots { display: none; }
+body:has(.full) .shots::after { background: linear-gradient(rgba(27, 48, 104, .2), rgba(27, 48, 104, .6) 45%, rgba(27, 48, 104, .6) 65%, rgba(27, 48, 104, .25)); }
+@media (max-width: 999.98px) and (orientation: portrait) { body:not(:has(.full)) .shots { bottom: auto; height: calc(50vh + 40px); height: calc(50svh + 40px); } }
+.reg:not(.with-scene) .say::before { opacity: .45; }
+
+/* Little details at the bottom of the short pages */
+.reg .foot { width: 100%; max-width: 560px; margin: auto auto 0; padding-top: 26px; }
+.reg .verse { margin: 0; padding: 18px 8px 6px; border-top: 1px solid var(--border); text-align: center; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+.reg .verse b { display: block; margin-top: 4px; font: 700 12.5px/1.4 var(--font-head); color: var(--blue); }
+.reg .foot .safe { font-size: 14.5px; line-height: 1.45; }
+.reg .ans { display: flex; flex-direction: column; }
+.reg .ans form { width: 100%; margin: 0 auto; }
+@media (min-width: 1000px) { .reg .foot { max-width: 420px; margin-top: 0; } }
+
+/* Every new page: the white sheet slides up from the bottom of the screen */
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes card-up { from { transform: translateY(36px); opacity: 0; } }
+@media (max-width: 999.98px) { .slide .ans, .side .public-main { animation: sheet-up .55s cubic-bezier(.2, .8, .2, 1) both; } }
+@media (min-width: 1000px) { .slide .ans { animation: card-up .45s cubic-bezier(.2, .8, .2, 1) both; } }
+.reg .slide.full .say > :not(.reg-top), .reg .slide.full .ans { animation: card-up .55s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .shots img, .reg .slide.full .say > * { animation: none !important; } }
+@media (max-height: 740px) { .reg .foot:has(.verse) { display: none; } }   /* small screens: no scrolling just for a verse */
+
+/* The data call page: its Back arrow stays at the top, the greeting just above the sheet */
+@media (max-width: 999.98px) { .at-hello .say .reg-top { margin-bottom: auto; } }
+
+/* The greeting on phones and tablets: the photo fills the screen, no white sheet,
+   the greeting and Continue low down, just above the verse. Computers keep the card. */
+@media (max-width: 999.98px) {
+  body.with-scene:has(.at-welcome) .scene { height: 100% !important; -webkit-mask-image: none; mask-image: none; }
+  body.with-scene:has(.at-welcome) .scene::after { background: linear-gradient(rgba(27, 48, 104, .2), rgba(27, 48, 104, .08) 42%, rgba(27, 48, 104, .74) 66%, rgba(27, 48, 104, .84) 82%, rgba(27, 48, 104, .92)); }
+  .reg .at-welcome { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+  .reg .at-welcome .say { flex: 1 0 auto; min-height: 0; justify-content: flex-end; padding-bottom: 30px; text-align: center; }
+  .reg .at-welcome .say .reg-top { display: none; }
+  .reg .at-welcome .ans { flex: none; min-height: 0; padding-top: 0; background: none; border-radius: 0; box-shadow: none; }
+  .reg .at-welcome .go { display: block; max-width: 320px; margin: 0 auto; }
+  .reg .at-welcome .foot:has(.verse) { display: block; }
+  .reg .at-welcome .verse { border: 0; color: #DCE4F5; }
+  .reg .at-welcome .verse b { color: #fff; }
+  .reg .at-welcome.slide .say, .reg .at-welcome.slide .ans { animation: card-up .7s cubic-bezier(.2, .8, .2, 1) both; }
+}
+@media (max-width: 999.98px) and (prefers-reduced-motion: reduce) { .reg .at-welcome.slide .say, .reg .at-welcome.slide .ans { animation: none; } }
+
+/* The greeting's picture drifts gently from the first singer to the last, fades out, and
+   starts again from the first, until Continue is tapped. --drift = seconds for one
+   round (bigger = slower); it never runs backwards. Phones set to reduce motion get the still picture. */
+@media (max-width: 999.98px) and (max-height: 700px) {   /* short screens: more blue, as the words sit higher on the photo */
+  body.with-scene:has(.at-welcome) .scene::after { background: linear-gradient(rgba(27, 48, 104, .2), rgba(27, 48, 104, .7) 45%, rgba(27, 48, 104, .85) 75%, rgba(27, 48, 104, .92)); }
+}
+@media (max-width: 999.98px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .reg:has(.at-welcome) .scene img { --drift: 34s; width: auto; min-width: 100%; max-width: none; height: 100%; object-position: 50% 0; will-change: transform; animation: scene-drift var(--drift) infinite, scene-fade var(--drift) infinite; }
+}
+/* Nothing shows until the page is ready, so the picture always begins at the first singer */
+@media (max-width: 999.98px) { .reg:has(#main:empty) .scene img { visibility: hidden; animation: none; } }
+@keyframes scene-drift { 0% { transform: translateX(0); animation-timing-function: ease-in-out; } 94%, 100% { transform: translateX(calc(100vw - 100%)); } }
+@keyframes scene-fade { 0%, 100% { opacity: 0; } 4%, 95.5% { opacity: 1; } }
+
+/* Sign in on short screens: tighter gaps, so Register shows without scrolling */
+@media (max-height: 740px) {
+  .reg .at-signin .ans { padding-top: 22px; padding-bottom: 8px; }
+  .reg .at-signin .ans form { gap: 10px; }
+  .reg .at-signin .forgot { margin: -4px 0 0; }
+  .reg .at-signin .forgot a { padding: 4px 0; }
+}
+@media (max-width: 999.98px) { .reg .at-signin .foot { padding-top: 6px; } }
+@media (max-width: 999.98px) and (max-height: 600px) and (orientation: portrait) { .reg .at-signin .say { min-height: 45vh; min-height: 45svh; } }
+@media (min-width: 1000px) and (max-height: 790px) { .reg .foot:has(.verse) { display: none; } }   /* small laptops: no verse, so the page is centred without scrolling */
+
+/* Register page: tighter on short phones so the privacy note fits, roomier on tablets */
+@media (max-width: 699.98px) and (max-height: 740px) and (orientation: portrait) {
+  .reg .at-hello .ans { padding-block: 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .reg .at-hello .door { min-height: 48px; padding-block: 8px; }
+  .reg .at-hello .doors { gap: 10px; margin-top: 12px; }
+  .reg .at-hello .skip { margin-top: 4px; padding-block: 8px; }
+  .reg .at-hello .private { font-size: 12.5px; line-height: 1.35; }
+}
+@media (min-width: 700px) and (max-width: 999.98px) and (orientation: portrait) {
+  .reg .at-hello .lead { font-size: 22px; margin-bottom: 8px; }
+  .reg .at-hello .doors { gap: 16px; }
+}
+
+/* Register page: a thin line between the buttons and the privacy note, on every screen.
+   On phones and tablets the whole group is centred, with the same space above and below. */
+@media (min-height: 740.02px) and (max-width: 999.98px) and (orientation: portrait) { .reg .big.at-hello .ans { padding-block: 24px calc(24px + env(safe-area-inset-bottom, 0px)); } }
+.reg .at-hello .private { margin-top: 8px; padding-top: 22px; border-top: 1px solid var(--line, #E3E7F0); }
+@media (max-width: 699.98px) and (max-height: 740px) and (orientation: portrait) { .reg .at-hello .private { margin-top: 6px; padding-top: 12px; } }
+
+/* Congratulations: the Back arrow at the top like every other page, no honeycomb over the photo, tidy lines */
+.reg .reg-page.full .say .reg-top { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 0; right: 0; width: auto; max-width: none; margin: 0; padding-inline: max(var(--side, 22px), calc(50vw - 280px)); }
+@media (max-width: 699.98px) and (max-height: 700px) and (orientation: portrait) { .reg .reg-page.full .say .reg-top { top: calc(6px + env(safe-area-inset-top, 0px)); } }
+.reg .full.big .say::before { display: none; }
+.reg .full.big .say h1, .reg .full.big .say p { text-wrap: balance; }
+@media (min-width: 1000px) { .reg .reg-page.full .say .reg-top { top: 34px; padding-inline: 48px; } }
+
+/* Choice boxes: the name sits inside the box (Day, Month, Year), grey until chosen, with one tidy arrow */
+.reg .f.in label.l { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reg select { appearance: none; -webkit-appearance: none; padding-right: 40px; text-overflow: ellipsis; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B3068' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px; }
+.reg .three select { padding: 12px 30px 12px 14px; background-position: right 10px center; }
+.reg select:has(option[value=""]:checked) { color: var(--muted); }
+.reg select option { color: var(--navy); }
+
+/* Phones and tablets: on every page the answers, the button and the verse are one group in the middle of
+   the white sheet, with the same space above and below. Nothing is stuck to the bottom of the screen. */
+@media (max-width: 999.98px) and (orientation: portrait) {
+  .reg .reg-page:not(.full):not(.at-welcome):not(.at-hello) .ans { justify-content: center; padding-block: 24px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .reg .reg-page:not(.full):not(.at-welcome) .foot { margin-top: 0; }
+  .reg .reg-page:not(.full):not(.at-welcome):not(.at-signin) .foot { padding-top: 22px; }
+}
+.reg:not(.with-scene) .say::before { display: none; }   /* no honeycomb over the photos and the progress line */
+/* Narrow phones: room for the longest month, September */
+@media (max-width: 419.98px) {
+  .reg .three { grid-template-columns: 3.6fr 6.4fr 4.4fr; gap: 8px; }
+  .reg .three select { padding-inline: 10px 24px; font-size: 16px; background-position: right 7px center; background-size: 14px; }
+}
+
+/* Question pages on phones and tablets (user, 28 Dec 2026): the answers start at the top of the white sheet, and
+   the church photo shows in its own colours, deepening into blue only behind the words. --shot = how strong it is. */
+@media (max-width: 999.98px) and (orientation: portrait) {
+  .reg .reg-page:not(.full):not(.at-hello):not(.at-welcome):not(.at-signin) .ans { justify-content: flex-start; padding-top: 34px; }
+}
+body:not(:has(.full)) .shots { --shot: .6; }   /* see-through, so the brand blue shows through every photo and its colours stay; 1 = no blue */
+body:not(:has(.full)) .shots::after { background: linear-gradient(rgba(27, 48, 104, .62), rgba(27, 48, 104, .12) 24%, rgba(27, 48, 104, .2) 42%, rgba(27, 48, 104, .82) 68%, rgba(27, 48, 104, .97) 90%); }
+@media (max-width: 999.98px) { .reg .reg-page:not(.full) .reg-bar { background: rgba(255, 255, 255, .34); } .reg .reg-page:not(.full):not(.big) .say p { color: #fff; } }
+@media (max-width: 999.98px) {
+  body:not(:has(.full)) .reg-page:not(.big) .say h1 { text-shadow: 0 2px 16px rgba(16, 28, 51, .55); }
+  body:not(:has(.full)) .reg-page:not(.big) .say p { text-shadow: 0 1px 10px rgba(16, 28, 51, .65); }
+}
+@media (max-width: 999.98px) and (max-height: 880px) and (orientation: portrait) { .reg .reg-page:not(.full):not(.at-hello):not(.at-welcome):not(.at-signin) .ans { padding-top: 24px; } }
+body:has(.full) .shots img { filter: grayscale(1) contrast(1.12); }   /* Congratulations keeps its calm blue photo */
+/* Pages with a round icon: the words are in the middle of the photo, so the blue is deeper there */
+body:has(.big):not(:has(.full)) .shots { --shot: .6; }
+body:has(.big):not(:has(.full)) .shots::after { background: linear-gradient(rgba(27, 48, 104, .3), rgba(27, 48, 104, .62) 45%, rgba(27, 48, 104, .9) 85%); }
+.reg .say p { text-wrap: balance; }
+@media (max-width: 411.98px) { .reg [data-pick] { font-size: 15px; padding-inline: 16px; } }   /* narrow phones: each answer stays on one line */
+
+/* Computers: the photo beside the white card changes with every question too (the greeting, sign-in and
+   Register pages keep the choir). It ends softly behind the card. */
+@media (min-width: 1000px) {
+  .reg:not(.with-scene) .scene { display: none; }
+  body:not(:has(.full)) .shots img { right: auto; width: calc(100vw - min(46vw, 640px) - var(--seat) + 90px); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 85px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 85px), transparent); }
+  body:not(:has(.full)) .shots::after, body:has(.big):not(:has(.full)) .shots::after { background: linear-gradient(rgba(27, 48, 104, .12) 60%, rgba(27, 48, 104, .5)); }
+}
+/* Message pages on phones and tablets (registered, approved, install…): no round icon, and the words sit low like the
+   question pages, so nothing covers a face. Computers keep the icon (it is on the white card there). "You're all set"
+   keeps its circle, because that shows the worker's own photo. */
+@media (max-width: 999.98px) and (orientation: portrait) {
+  .reg .big:not(.full):not(.at-hello):not(.at-welcome):has(.badge > svg) .say { text-align: left; padding-bottom: 30px; }
+  .reg .big:not(.full):not(.at-hello):not(.at-welcome):has(.badge > svg) .say > div:has(> .badge) { display: none; }
+  .reg .big:not(.full):not(.at-hello):not(.at-welcome):has(.badge > svg) .say h1 { margin-top: auto; text-shadow: 0 2px 16px rgba(16, 28, 51, .55); }
+  .reg .big:not(.full):not(.at-hello):not(.at-welcome):has(.badge > svg) .say p { margin-bottom: 0; color: #fff; text-shadow: 0 1px 10px rgba(16, 28, 51, .65); }
+  body:has(.big .badge > svg):not(:has(.full)) .shots::after { background: linear-gradient(rgba(27, 48, 104, .62), rgba(27, 48, 104, .12) 24%, rgba(27, 48, 104, .2) 42%, rgba(27, 48, 104, .82) 68%, rgba(27, 48, 104, .97) 90%); }
+}

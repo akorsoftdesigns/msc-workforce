@@ -257,7 +257,7 @@
     box.innerHTML = '<p class="worker-code" id="worker-code">' + esc(inv.code) + '</p>' + countdown(inv) +
       '<p>' + pill('status-active', 'On') + ' ' + esc(n ? plural(n, 'registration') + ' with this code' : 'No registrations with this code yet') + '</p>' +
       '<div class="shared-actions"><button class="btn btn-primary" type="button" data-shared="copy">' + icon('copy') + ' Copy code</button>' +
-        (window.SHARE ? window.SHARE.button('registration', { church: APP.church.name, code: inv.code, link: window.SHARE.appLink('register.html') }, 'worker’s code') : '') + '</div>' +
+        (window.SHARE ? window.SHARE.button('registration', { church: APP.church.name, code: inv.code, link: window.SHARE.appLink('register.html') }, 'workforce code') : '') + '</div>' +
       '<p class="hint">Every worker uses this same code. It works until its last day, or until you change it or turn it off. No one becomes a worker until you approve them. <a href="registrations.html">Registrations to review</a></p>' +
       '<div class="shared-actions"><button class="btn-link" type="button" data-shared="change">Change the code</button>' +
         '<button class="btn-link" type="button" data-shared="off">Turn it off</button></div>';
@@ -271,7 +271,7 @@
   function makeShared(own) {
     return Save.save(function (db) { return db.rpc('create_worker_code', { p_code: own }); }, function (data) {
       DC.addShared(data ? { id: data.invitation_id, code: data.code, expiresOn: DC.isoDate(data.expires_at) } : null, own);
-      sharedDone('Worker’s code ready' + Save.note + '.');
+      sharedDone('Workforce code ready' + Save.note + '.');
     });
   }
   function onShared(e) {

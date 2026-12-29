@@ -229,7 +229,7 @@ window.DEMO = {
         email: 'mary.akpan2@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r06', traineeId: 't14', submittedDay: -2, emailVerifiedDay: -2, status: 'submitted',
-      answers: { title: 'Sis.', firstName: 'Ruth', middleName: '', lastName: 'Lawal', birthMonth: 4, birthDay: 18, birthYear: 1987, gender: 'Female', maritalStatus: 'Married',
+      answers: { title: 'Sis.', firstName: 'Ruth', middleName: '', lastName: 'Lawal', birthMonth: 4, birthDay: 18, birthYear: 1987, gender: 'Female', maritalStatus: 'Married', workerKind: 'serving', trainedYear: 2016,
         email: 'ruth.lawal@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r07', traineeId: 't15', submittedDay: -30, emailVerifiedDay: -30, status: 'rejected', reviewedById: 'w01', decisionDay: -20,
@@ -640,6 +640,9 @@ window.DEMO = {
     if (!f) return;
     if (w.professionCategory == null) w.professionCategory = f[0];
     if (!w.approvedOn) w.approvedOn = ago(f[1]);
+    var n = +w.id.slice(1);                                       // made-up training years; every seventh isn't known
+    if (n % 7) w.trainedYear = [2026, 2024, 2025, 2022, 2026, 2019, 2024, 2015][n % 8];
+    if (w.trainedYear && n % 2) { w.trainedMonth = 1 + n % 12; w.trainedDay = 1 + n; }
   });
 })();
 

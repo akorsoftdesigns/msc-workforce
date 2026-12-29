@@ -18,7 +18,7 @@
 </head>
 <!--
   The friendly workers' registration, one question per page (27 Dec 2026).
-    Part 1  anyone may start; the invitation code is needed partway. Ends with a
+    Part 1  anyone may start; the workforce code (MSC-…) is needed partway. Ends with a
             confirmed email. The Directorate then approves (registrations.html).
     Part 2  once approved: photo, phone, department and so on. Nothing else in
             the app opens until it's finished. Last page: install the app.
@@ -26,10 +26,13 @@
     what each page says and asks    PAGES in assets/js/pages/register.js
     photo compliments, departments  assets/js/register-words.js
     colours and layout              assets/css/register.css
+    the celebration                 assets/js/celebrate.js
 -->
 <body class="reg with-scene" data-page="register">
   <!-- The choir, from the church's website. To change it, replace all three picture sizes; each screen picks the one it needs. -->
-  <div class="scene" aria-hidden="true"><img src="assets/images/welcome-worship.webp" srcset="assets/images/welcome-worship-small.webp 960w, assets/images/welcome-worship.webp 1440w, assets/images/welcome-worship-large.webp 1920w" sizes="(max-width: 999px) max(100vw, 84vh), max(75vw, 134vh)" alt=""></div>
+  <!-- Church photos behind the questions; which page shows which: SHOTS in register.js -->
+  <div class="shots" id="shots" aria-hidden="true"></div>
+  <div class="scene" aria-hidden="true"><img src="assets/images/welcome-worship.webp" srcset="assets/images/welcome-worship-small.webp 960w, assets/images/welcome-worship.webp 1440w, assets/images/welcome-worship-large.webp 1920w" sizes="(max-width: 999px) max(100vw, 134vh), max(75vw, 134vh)" alt=""></div>
   <main id="main" class="reg-page" tabindex="-1"></main>
   <noscript><p style="padding:24px;color:#fff">Please turn on JavaScript to register.</p></noscript>
 
@@ -39,6 +42,7 @@
   <script src="assets/js/install.js"></script>
   <script src="assets/js/offline.js"></script>
   <script src="assets/js/register-words.js"></script>
+  <script src="assets/js/celebrate.js"></script>
   <!-- data-public: anyone may open this page. The page asks the database itself. -->
   <script src="assets/js/data.js" data-public
           data-then="assets/js/datacall.js

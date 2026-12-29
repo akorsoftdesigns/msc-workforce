@@ -27,6 +27,12 @@
   var arrivedFromReset = /type=recovery/.test(hash);
   var linkError = /error_description=([^&]+)/.exec(hash);
 
+  /** Email and password are typed on register.html#signin. This page does the rest:
+      forgotten passwords, two-step codes and signing out. Its own form shows only with a message. */
+  function toFront() {
+    location.replace('register.html' + (next ? '?next=' + encodeURIComponent(next) : '') + '#signin');
+  }
+
   var screens = document.querySelectorAll('[data-screen]');
   var statusEl = document.getElementById('signin-status');
   var factorId = null;     // the authenticator being set up or used
@@ -36,13 +42,17 @@
 
   /* ---- Showing screens -------------------------------------------------- */
   var shown = '';
+  // The arrow at the top: which screen (or page) comes before this one
+  var BACK = { forgot: 'signin', 'forgot-sent': 'forgot', 'new-password': 'signin', 'twostep-setup': 'signout', 'twostep-code': 'signout' };
   function show(name, message) {
+    if (name === 'signin' && !message) { toFront(); return; }
     screens.forEach(function (s) { s.hidden = s.getAttribute('data-screen') !== name; });
     var screen = document.querySelector('[data-screen="' + name + '"]');
     clearErrors(screen);
     // The white sheet slides in again when the screen changes (register.css)
     if (shown && shown !== 'loading' && shown !== name) { var sheet = document.getElementById('main'); sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''; }
     shown = name;
+    document.getElementById('side-back').hidden = !BACK[name];
     if (message) showSummary(screen, [], message);
     var heading = screen.querySelector('[tabindex="-1"]');
     if (heading && !message) heading.focus();
@@ -239,13 +249,18 @@
 
   /* ---- Buttons that move between screens --------------------------------- */
   document.addEventListener('click', function (e) {
+    if (e.target.closest('#side-back')) {
+      var to = BACK[shown];
+      if (to === 'signout') document.querySelector('[data-screen="' + shown + '"] [data-action="signout"]').click();
+      else show(to);
+      return;
+    }
     var go = e.target.closest('[data-go]');
     if (go) { show(go.getAttribute('data-go')); return; }
     if (e.target.closest('[data-action="signout"]')) {
       A.signOut().then(function () {
         factorId = null;
         show('signin');
-        announce('You’ve signed out.');
       });
     }
   });
@@ -268,9 +283,7 @@
 
   if (signingOut) {
     A.signOut().then(function () {
-      history.replaceState(null, '', location.pathname);
       show('signin');
-      announce('You’ve signed out.');
     });
     return;
   }
