@@ -79,11 +79,33 @@
     if (m === 'installed') return '<p class="install-lead">' + icon('check-circle') + ' ' + esc(T.installed) + '</p>';
     if (m === 'done') return '<p class="install-lead" role="status">' + icon('check-circle') + ' ' + esc(T.done) + '</p>';
     if (m === 'local') return lead + '<p class="hint">' + esc(T.localFile) + '</p>';
+    var list = steps();
+    if (list.length) return lead + '<ol class="install-steps">' + list.map(function (s) { return '<li>' + esc(s).replace('{menu}', '<b>⋮</b>') + '</li>'; }).join('') + '</ol>';
     return lead + '<p class="hint">' + esc(T.otherBrowser) + '</p>';
   }
 
   /** A phone or tablet (a computer may carry on without installing). */
   function isPhone() { return isIOS() || /Android|Mobile/i.test(navigator.userAgent || ''); }
+
+  /** Which Android browser this is, for the right steps (APP.install.androidSteps) */
+  function browser() {
+    var ua = navigator.userAgent || '';
+    if (/FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(ua)) return 'inside';
+    if (/OPR\/|OPX\/|Opera/.test(ua)) return 'opera';
+    if (/SamsungBrowser/.test(ua)) return 'samsung';
+    if (/Firefox/.test(ua)) return 'firefox';
+    return 'other';
+  }
+  function steps() { return isIOS() ? T.iosSteps || [] : isPhone() ? (T.androidSteps || {})[browser()] || [] : []; }
+
+  /** They told us they added the icon (browsers that open it as an ordinary page) */
+  var STORE_ADDED = 'mscw.iconAdded';
+  function sayAdded() { try { localStorage.setItem(STORE_ADDED, '1'); } catch (e) { /* storage blocked */ } }
+  function ready() {
+    var said = false;
+    try { said = localStorage.getItem(STORE_ADDED) === '1'; } catch (e) { /* storage blocked */ }
+    return isInstalled() || (said && !isIOS());
+  }
 
   function render() {
     var m = mode();
@@ -102,7 +124,7 @@
   }
 
   // For the last page of registration (register.js) and the Home check (data.js)
-  window.MSC.install = { mode: mode, isPhone: isPhone, isInstalled: isInstalled };
+  window.MSC.install = { mode: mode, isPhone: isPhone, isInstalled: isInstalled, steps: steps, browser: browser, ready: ready, sayAdded: sayAdded };
 
   document.addEventListener('click', function (e) {
     var go = e.target.closest('[data-install-go]');

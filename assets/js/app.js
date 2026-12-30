@@ -102,11 +102,28 @@
   function countBadge() {
     return unread ? '<span class="count-badge">' + unread + '<span class="sr-only"> unread</span></span>' : '';
   }
+  /** People waiting for the Directorate: to approve, to release a Worker ID, or a new photo to check */
+  function waitingCount() {
+    if (!canSee(findModule('registrations') || { roles: [] })) return 0;
+    return (DEMO.registrations || []).filter(function (r) { return ['submitted', 'under_review', 'duplicate_review'].indexOf(r.status) !== -1; }).length +
+      [DEMO.currentWorker].concat(DEMO.workers || []).filter(function (w) {
+        return w && !w.mergedInto && w.status === 'active' && !w.setupPending && (w.idPending ? w.photoStatus !== 'removed' : w.photoStatus === 'waiting');
+      }).length;
+  }
+  function waitingBadge() {
+    var n = waitingCount();
+    return '<span class="count-badge" data-waiting' + (n ? '' : ' hidden') + '>' + n + '<span class="sr-only"> waiting for you</span></span>';
+  }
+  // A decision was saved: the numbers follow
+  document.addEventListener('mscw:saved', function () {
+    var n = waitingCount();
+    document.querySelectorAll('[data-waiting]').forEach(function (b) { b.hidden = !n; b.firstChild.nodeValue = n; });
+  });
 
   function navLinkHTML(item) {
     var current = item.key === activeKey ? ' aria-current="page"' : '';
     var soon = item.href ? '' : '<span class="soon-tag">Soon</span>';
-    var badge = item.key === 'notifications' ? countBadge() : '';
+    var badge = item.key === 'notifications' ? countBadge() : item.key === 'registrations' ? waitingBadge() : '';
     return '<a class="nav-link" href="' + esc(hrefFor(item)) + '" data-label="' + esc(item.label) + '"' + current + '>' +
       icon(item.icon) + '<span class="nav-label">' + esc(item.label) + '</span>' + soon + badge + '</a>';
   }
@@ -198,7 +215,7 @@
         '<span>' + esc(item.label.replace(/^My /, '')) + '</span></a></li>';
     }).join('') +
     '<li><button class="bottom-link' + (moreActive ? ' is-active' : '') + '" type="button" aria-haspopup="dialog" aria-controls="more-sheet">' +
-      '<span class="bottom-icon">' + icon('menu') + '</span><span>More</span></button></li></ul></div>';
+      '<span class="bottom-icon">' + icon('menu') + (moreItems.some(function (i) { return i.key === 'registrations'; }) ? waitingBadge() : '') + '</span><span>More</span></button></li></ul></div>';
 
   /* Main screens vs inner screens (phone and tablet).
      Main screens are the ones in the bottom bar (APP.mobileNav), opened at their
@@ -378,6 +395,7 @@
     info: info,
     denied: !!denied,      // page scripts stop when true
     canSee: canSee,
+    waitingCount: waitingCount,
     findModule: findModule,
     hrefFor: hrefFor,
     esc: esc,

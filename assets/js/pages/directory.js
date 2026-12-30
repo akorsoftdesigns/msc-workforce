@@ -182,7 +182,7 @@
       html += section('private', 'Private details (Workers’ Directorate only)', [
         ['Date of birth', w.birthMonth ? w.birthDay + ' ' + MONTHS[w.birthMonth - 1] + (w.birthYear ? ' ' + w.birthYear : '') : ''],
         ['Became a worker', M.trainedOn(w)], ['Male or female', w.gender], ['Marital status', w.maritalStatus],
-        ['Home address', [w.address, w.city, w.state, w.country].filter(Boolean).join(', ')],
+        ['Home address', window.MSC.addressLine(w)],
         ['Privacy choices', c ? ['Photo shown to workers: ' + (c.photo ? 'Yes' : 'No'),
           'Email reminders: ' + (c.email ? 'Yes' : 'No'), 'Location check-in: ' + (c.location ? 'Yes' : 'No')].join(' · ') : '']
       ]);

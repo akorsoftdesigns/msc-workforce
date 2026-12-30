@@ -26,6 +26,11 @@
       ? '<strong>We need a new photo from you.</strong> The Workers’ Directorate said: “' + M.esc(w.photoNote) + '” <a href="register.html#photo">Add a new photo</a>'
       : '<strong>Your Worker ID is on its way.</strong> The Workers’ Directorate is taking a last look at your details, then they’ll release it.') + '</span>';
     noticeEl.hidden = false;
+  } else if (noticeEl && M.waitingCount()) {
+    var waiting = M.waitingCount();
+    noticeEl.innerHTML = window.icon('clipboard') + '<span><strong>' + (waiting === 1 ? '1 person is' : waiting + ' people are') +
+      ' waiting for you.</strong> <a href="registrations.html">Open Registrations</a></span>';
+    noticeEl.hidden = false;
   }
 
   // Status pill on the summary banner

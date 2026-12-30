@@ -17,7 +17,7 @@
     birthday: info.birthDate, trainedOn: M.trainedOn(w), gender: w.gender, maritalStatus: w.maritalStatus,
     email: w.email,
     phone: w.phone,
-    address: [w.address, w.city, w.state, w.zip, w.country].filter(Boolean).join(', '),
+    address: window.MSC.addressLine(w),
     regNo: info.regNo,
     department: w.department,
     team: w.team,

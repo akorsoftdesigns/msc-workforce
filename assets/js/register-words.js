@@ -3,33 +3,36 @@
    Edit the wording here; nothing else needs changing.
      {me}  becomes "Bro Chidi" or "Sis Ada"
      {bro} becomes just "Bro" or "Sis"
+     {name} becomes just "Chidi" or "Ada"
    ========================================================================== */
 window.REGWORDS = {
 
   // Said when someone adds a photo: one at random, never the same twice in a
-  // row. [big words, smaller line]. "ladies" and "gents" are added to "everyone".
+  // row. Always about the person, by their own name: never somebody else's.
+  // [big words, smaller line]. "ladies" and "gents" are added to "everyone".
   compliments: {
     everyone: [
       ['Wow, {me}! You look dazzling!', 'We looked everywhere, and no one can beat this picture.'],
-      ['Hold on, {bro}! Look at that smile!', 'The camera loves you. Good luck to whoever goes next!'],
+      ['Hold on, {name}! Look at that smile!', 'The camera loves you. Good luck to whoever goes next!'],
       ['God took His time with you, {me}!', 'Fearfully and wonderfully made, and it shows.'],
       ['Is that a star? No, it’s {me}!', 'Best picture we’ve seen all day. Nobody’s topping that.'],
-      ['{bro}, you didn’t come to play!', 'That face belongs on a billboard, never mind a Worker ID.'],
-      ['Somebody call the photographer!', 'Oh wait, {bro}, you’ve already won. Picture of the year!']
+      ['{name}, you didn’t come to play!', 'That face belongs on a billboard, never mind a Worker ID.'],
+      ['Picture of the year goes to {name}!', 'Everyone else can stop trying now. You’ve won.']
     ],
     ladies: [
-      ['Sis! You are glowing!', 'Is there a light on in there, or is that just you?'],
-      ['Beauty and grace, {me}!', 'Proverbs 31 called. They’d like their cover picture back.'],
-      ['Stunning, Sis. Simply stunning!', 'We’ve run out of words, and we had plenty.'],
-      ['Look at you, {me}! Gorgeous!', 'Queen Esther would have asked who did your picture.'],
-      ['Sis, that smile lit up the room!', 'We may not need the stage lights this Sunday.'],
-      ['Radiant! Absolutely radiant, Sis!', 'No filter needed. Heaven already did the work.'],
+      ['{name}! You are glowing!', 'Is there a light on in there, or is that just you?'],
+      ['Beauty and grace: that’s {me}!', 'If grace had a face, it would look a lot like yours.'],
+      ['Stunning, {name}. Simply stunning!', 'We’ve run out of words, and we had plenty.'],
+      ['Look at you, {me}! Gorgeous!', 'Everyone will be asking who took your picture.'],
+      ['{name}, that smile lit up the room!', 'We may not need the stage lights this Sunday.'],
+      ['Radiant! Absolutely radiant, {name}!', 'No filter needed. Heaven already did the work.'],
       ['Okay, {me}, we see you!', 'Elegance, joy and a perfect smile. No one’s beating this.']
     ],
     gents: [
-      ['Bro! Looking sharp!', 'Clean, confident and ready to serve. No one’s beating this.'],
-      ['King David, is that you?', 'Handsome, {me}. The Bible said it about him; we’re saying it about you.'],
-      ['{me}, the camera had no chance!', 'That’s how you take a picture, Bro.']
+      ['Looking sharp, {me}!', 'Clean, confident and ready to serve. No one’s beating this.'],
+      ['Handsome! That’s our {name}!', 'That face was made for a Worker ID.'],
+      ['Now that’s a gentleman, {me}!', 'Mercy Seat Chapel just got better looking.'],
+      ['{me}, the camera had no chance!', 'That’s how you take a picture.']
     ]
   },
 

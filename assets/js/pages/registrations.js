@@ -155,7 +155,7 @@
         ['Kind of work', w.professionCategory], ['Job title', w.profession]
       ]) +
       section('contact', 'Contact information', [
-        ['Phone', w.phone], ['Email', w.email], ['Home address', [w.address, w.city, w.state, w.country].filter(Boolean).join(', ')]
+        ['Phone', w.phone], ['Email', w.email], ['Home address', window.MSC.addressLine(w)]
       ]);
   }
 
@@ -166,7 +166,7 @@
       ]) +
       (w && !w.setupPending ? laterHTML(w) : !older ? '' : section('contact', 'Contact information', [
         ['Email', a.email], ['Phone', a.phone],
-        ['Home address', [a.address, a.city, a.state, a.country].filter(Boolean).join(', ')]
+        ['Home address', window.MSC.addressLine(a)]
       ]) +
       section('service', 'Where they serve', [
         ['Primary department', deptName(a.departmentId)], ['Team', a.team],

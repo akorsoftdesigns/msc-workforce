@@ -505,3 +505,66 @@ body:has(.big):not(:has(.full)) .shots::after { background: linear-gradient(rgba
   .reg .big:not(.full):not(.at-hello):not(.at-welcome):has(.badge > svg) .say p { margin-bottom: 0; color: #fff; text-shadow: 0 1px 10px rgba(16, 28, 51, .65); }
   body:has(.big .badge > svg):not(:has(.full)) .shots::after { background: linear-gradient(rgba(27, 48, 104, .62), rgba(27, 48, 104, .12) 24%, rgba(27, 48, 104, .2) 42%, rgba(27, 48, 104, .82) 68%, rgba(27, 48, 104, .97) 90%); }
 }
+
+/* Placing the photo in the ring: drag, zoom, turn (register.js, openCrop) */
+.reg .face { gap: 12px; }
+.reg .face .pic { margin-bottom: 8px; }
+.reg .face label, .reg .face [data-adjust] { justify-content: center; text-align: center; gap: 10px; width: 100%; }
+.reg .face label { display: flex; align-items: center; }
+.reg .face label .icon, .reg .face [data-adjust] .icon { width: 22px; height: 22px; flex: none; }
+.crop { display: grid; justify-items: center; gap: 22px; }
+.crop .ring { width: min(280px, 34svh); min-width: 200px; aspect-ratio: 1; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px var(--blue); overflow: hidden; }
+.crop canvas { display: block; width: 100%; height: 100%; border-radius: 50%; cursor: grab; touch-action: none; }
+.crop canvas:active { cursor: grabbing; }
+.crop .ring:has(canvas:focus-visible) { box-shadow: 0 0 0 3px var(--coral); }
+.crop canvas:focus-visible { outline: none; }
+.crop-row { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; }
+.crop .tool { flex: none; width: 44px; height: 44px; padding: 0; border: 1.5px solid #C5D0E0; border-radius: 50%; background: #fff; color: var(--blue); display: grid; place-items: center; cursor: pointer; }
+.crop .tool .icon { width: 20px; height: 20px; }
+.crop .tool:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.crop input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--blue); }
+.reg .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; position: relative; }
+.reg .two .pick { display: flex; justify-content: center; align-items: center; gap: 8px; text-align: center; }
+.reg .two .pick .icon { width: 20px; height: 20px; flex: none; }
+/* Their photo on "Did we get everything right?" */
+.reg .mine { display: flex; align-items: center; gap: 18px; padding: 4px 4px 16px; border-bottom: 1px solid var(--border); }
+.reg .mine > img { width: 92px; height: 92px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--blue); }
+.reg .mine > div { flex: 1; min-width: 0; }
+.reg .mine b { display: block; font-family: var(--font-head); color: var(--blue); }
+.reg .mine .two { margin-top: 10px; }
+.reg .mine .pick { min-height: 44px; padding: 8px 10px; font-size: 15px; }
+@media (max-width: 380px) { .reg .mine { gap: 12px; } .reg .mine > img { width: 76px; height: 76px; } .reg .mine .pick { padding: 8px 4px; font-size: 14px; white-space: nowrap; } }
+
+/* Phone number: the country's code, then the number */
+.reg .tel { display: grid; grid-template-columns: 104px 1fr; gap: 10px; }
+.reg .dial { position: relative; }
+.reg .dial span { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 19px; color: var(--navy); pointer-events: none; }
+.reg .dial select, .reg .st select { height: 100%; min-height: 0; border-radius: 14px; }
+.reg .dial select { color: transparent; }
+.reg .dial select option { color: var(--navy); }
+.reg .st { grid-template-columns: 3fr 2fr; }
+.reg .st select { font-size: 17px; padding-left: 14px; padding-right: 34px; }
+.reg .tel > *, .reg .st > * { margin: 0; }
+
+/* The photo pages ("tall", user, 30 Dec 2026): no photo behind. The white sheet takes 90% of the screen, the words
+   are inside it, and the ring is as big as the screen allows (--ring). */
+.reg .ask { max-width: 560px; margin: 0 auto 18px; text-align: center; }
+.reg .ask h1 { font: 800 clamp(24px, 6.4vw, 34px)/1.16 var(--font-head); margin: 0; color: var(--blue); text-wrap: balance; outline: 0; overflow-wrap: anywhere; }
+.reg .ask p { margin: 8px 0 0; font-size: 17px; line-height: 1.4; color: var(--muted); text-wrap: balance; }
+.reg .tall { --ring: clamp(200px, min(100vw - 60px, 90svh - 350px), 520px); --drop: clamp(140px, 90svh - 560px, 340px); }
+.reg .tall .crop .ring, .reg .tall .pic { width: min(100%, var(--ring)); height: auto; min-width: 0; aspect-ratio: 1; }
+.reg .tall .crop { gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.reg .tall .crop-row { max-width: 520px; }
+.reg .tall .face label.drop { width: var(--drop); aspect-ratio: 1; flex-direction: column; gap: 8px; padding: 16px; border: 2.5px dashed var(--blue); border-radius: 50%; background: var(--soft-blue); color: var(--blue); font: 700 17px/1.25 var(--font-head); cursor: pointer; }
+.reg .tall .face label.drop .icon { width: 34%; height: 34%; stroke-width: 1.5; }
+.reg .tall .eg { max-width: 420px; margin-inline: auto; }
+@media (max-width: 999.98px) {
+  body:has(.tall) .shots { display: none; }
+  .reg .reg-page.tall .say { min-height: 10vh; min-height: 10svh; padding-bottom: 8px; justify-content: center; }
+  .reg .reg-page.tall .ans { min-height: 90vh; min-height: 90svh; padding-top: 24px !important; }
+}
+@media (min-width: 1000px) {
+  .reg .tall { --ring: clamp(200px, 100svh - 2 * var(--seat) - 480px, 400px); --drop: clamp(120px, 100svh - 2 * var(--seat) - 640px, 260px); }
+  .reg .ask { max-width: 420px; }
+  .reg .reg-page.tall .say { padding-bottom: 0; }
+}

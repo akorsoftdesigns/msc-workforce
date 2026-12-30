@@ -556,7 +556,8 @@
    * refused it (the database doesn't say so on its own).
    */
   function save(toDatabase, onScreen) {
-    if (mode !== 'connected') { onScreen(null); return undefined; }
+    var done = function (data) { onScreen(data); document.dispatchEvent(new CustomEvent('mscw:saved')); };   // app.js keeps its badges right
+    if (mode !== 'connected') { done(null); return undefined; }
     if (isOffline()) return Promise.reject(new Error(OFF.blocked || 'You’re offline.'));
     return Promise.resolve()
       .then(function () { return toDatabase(db); })
@@ -566,7 +567,7 @@
         if (Array.isArray(data) && data.length === 0) throw { code: 'no-rows' };
         return data;
       })
-      .then(onScreen, function (err) {
+      .then(done, function (err) {
         if (window.console) console.error(err);
         throw new Error(friendly(err));
       });
@@ -635,7 +636,7 @@
   function whereNext(d) {
     var w = window.DEMO.currentWorker, I = window.MSC.install, T = APP.install || {};
     if (w.setupPending || (!w.id && !d.roles.length)) return 'register.html';
-    if (w.id && T.required && document.body.getAttribute('data-page') === 'home' && I && I.isPhone() && !I.isInstalled()) return 'register.html#install';
+    if (w.id && T.required && document.body.getAttribute('data-page') === 'home' && I && I.isPhone() && !I.ready()) return 'register.html#install';
     return '';
   }
   /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */

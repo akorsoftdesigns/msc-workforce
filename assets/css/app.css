@@ -1775,3 +1775,4 @@ details.aud-section[open] > summary { margin-bottom: 10px; }
 .photo-check-pic .icon { width: 48px; height: 48px; }
 .photo-check .btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .photo-check .btn-row .btn { margin: 0; }
+#home-notice { margin-bottom: var(--gap, 20px); }

@@ -42,6 +42,7 @@
   let reg = null;              // their registration
   let depts = [];              // open departments, each with its teams
   let photo = { url: '', saved: false, note: '' };
+  let crop = null;             // the photo being placed in the ring (null = not doing that)
   let codeAgain = false;       // the code stopped working after everything was answered
 
   /* ---- Names and words --------------------------------------------------- */
@@ -50,7 +51,7 @@
   const justName = () => d.called === 'name' && !!d.first;
   const bro = () => justName() ? d.first : title();
   const me = () => justName() ? d.first : title() + ' ' + (d.first || '');
-  const fill = t => t.replace(/\{me\}/g, me()).replace(/\{bro\}/g, bro());
+  const fill = t => t.replace(/\{me\}/g, me()).replace(/\{bro\}/g, bro()).replace(/\{name\}/g, d.first || me());
   const dept = () => depts.filter(x => x.id === d.dept)[0] || { name: '', teams: [] };
   const words = x => W.departments[x.abbr] || W.departments.other;
 
@@ -83,11 +84,39 @@
 
   /* ---- Building blocks ----------------------------------------------------- */
   const opt = o => o ? ' <small>(optional)</small>' : '';
-  const txt = (id, label, o = {}) => `<div class="f fl"><label class="l" for="${id}">${label}${opt(o.opt)}</label><input placeholder=" " class="t ${o.cls || ''}" id="${id}" type="${o.type || 'text'}" value="${esc(d[id] || '')}" autocomplete="${o.auto || 'off'}" ${o.name ? 'autocapitalize="words" spellcheck="false"' : ''} ${o.mode ? `inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}"></div>`;
+  const txt = (id, label, o = {}) => `<div class="f fl"><label class="l" for="${id}">${label}${opt(o.opt)}</label><input placeholder=" " class="t ${o.cls || ''}" id="${id}" type="${o.type || 'text'}" value="${esc(d[id] || '')}" autocomplete="${o.auto || 'off'}" ${o.name ? 'autocapitalize="words" spellcheck="false"' : ''} ${o.mode ? `inputmode="${o.mode}"` : ''} maxlength="${o.max || 80}"${o.list ? ` list="${o.list}"` : ''}></div>`;
   /* MSC- is already there and the dash comes by itself (DC.codeField): they only type the 4 letters and 4 numbers */
   const codeBox = () => `<div class="f fl codef"><label class="l" for="code">Workforce code</label><div class="codebox">${window.DC.codeField('code', d.code)}</div></div>`;
   const secretBox = auto => `<div class="f fl"><label class="l" for="pass">Password</label><div class="pw"><input placeholder=" " class="t" id="pass" type="password" autocomplete="${auto}" maxlength="72"><button type="button" data-show aria-label="Show password">${icon('eye')}</button></div></div>`;
   const sel = (id, label, list, o = {}) => `<div class="f${o.ph ? ' in' : ''}"><label class="l" for="${id}">${label}${opt(o.opt)}</label><select id="${id}"><option value="">${o.ph || 'Choose…'}</option>${list.map(x => `<option${d[id] === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+  /* Phone: the country's code, then the number. d.phone holds the whole international number; d.dial and d.number what the two boxes show. */
+  const PH = window.MSCPhone;
+  function phoneBox() {
+    if (!d.dial) { const s = d.phone ? PH.split(d.phone) : { iso: PH.first, national: '' }; d.dial = s.iso; d.number = s.national; }
+    return `<div class="tel"><div class="dial"><span aria-hidden="true">+${PH.dial(d.dial)}</span><select id="dial" aria-label="Country code" autocomplete="tel-country-code">${PH.countries().map((c, i) => `<option value="${c.iso}"${c.iso === d.dial ? ' selected' : ''}>${esc(c.name)} (+${c.dial})</option>${i === 4 ? '<option disabled>──────────</option>' : ''}`).join('')}</select></div>${txt('number', 'Phone number', { type: 'tel', auto: 'tel-national', mode: 'tel', max: 25 })}</div>`;
+  }
+  /** Sets the two boxes tidily and keeps the international number; returns whether it is a real one. */
+  function readPhone(tidy) {
+    const c = PH.check(val('dial'), val('number'));
+    d.phone = c.full;
+    if (tidy && c.ok) { $('dial').value = c.iso; $('number').value = c.national; }
+    d.dial = val('dial'); d.number = val('number');
+    root.querySelector('.dial span').textContent = '+' + PH.dial(d.dial);
+    return c.ok;
+  }
+  /* A United States address, all of it */
+  const ZIP = /^\d{5}(-\d{4})?$/;
+  const homeLine = () => !d.street ? '' : S.addressLine({ address: [d.street, d.apt].filter(Boolean).join(', '), city: d.city, state: d.state, zip: d.zip });
+  /** Cities of the chosen state, suggested while they type; any other city can still be typed. */
+  function suggestCities() {
+    const st = val('state');
+    $('cities').innerHTML = '';
+    if (st) fetch('assets/data/cities/' + st + '.json').then(r => r.ok ? r.json() : []).then(l => {
+      if ($('cities') && val('state') === st) $('cities').innerHTML = l.map(c => `<option value="${esc(c)}">`).join('');
+    }).catch(() => { /* offline: they type it in full */ });
+  }
+  const addressBoxes = () => txt('street', 'Street address', { auto: 'address-line1', max: 100 }) + txt('apt', 'Apartment, suite or unit', { opt: 1, auto: 'address-line2', max: 40 }) + txt('city', 'City', { auto: 'address-level2', max: 60, list: 'cities' }) + '<datalist id="cities"></datalist>' +
+    `<div class="two st"><div class="f in"><label class="l" for="state">State</label><select id="state" autocomplete="address-level1"><option value="">State</option>${APP.usStates.map(x => `<option value="${x[0]}"${(d.state || APP.homeState) === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></div>${txt('zip', 'ZIP code', { auto: 'postal-code', mode: 'numeric', max: 10 })}</div>`;
   const picks = (id, list) => `<div class="picks">${list.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<button type="button" class="pick${d[id] === v ? ' on' : ''}" data-pick="${id}" data-v="${esc(v)}">${esc(t)}${icon('arrow-right')}</button>`; }).join('')}</div>`;
   const ck = (id, t, s, on) => `<label class="ck" for="${id}"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></label>`;
   const val = id => { const e = $(id); return !e ? '' : e.type === 'checkbox' ? e.checked : e.value.trim(); };
@@ -131,11 +160,14 @@
   S.keepGreeting(() => { const h = (at === 'hello' || at === 'welcome') && root.querySelector('h1'); if (h && h.textContent !== hello()) h.textContent = hello(); });
   const door = (key, t) => `<button type="button" class="door ${key}" data-door="${key}">${t}${icon('arrow-right')}</button>`;
   const SAMPLES = () => `<div class="eg">${[['', 'Like this'], ['shades', 'No sunglasses'], ['group', 'Just you'], ['far', 'Not dark or far']].map(([k, t]) => `<figure${k ? '' : ' class="yes"'}><div>${face(k)}</div><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
+  const pickBtn = (id, look, ic, words, cam) => `<input type="file" id="${id}" accept="image/*"${cam ? ' capture="user"' : ''} aria-describedby="photo-note"><label for="${id}" class="${look}">${icon(ic)}${words}</label>`;
   function photoArea() {
-    return `<div class="face">${photo.url ? `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>` : SAMPLES()}
-      <input type="file" id="photo" accept="image/*" aria-describedby="photo-note"><label for="photo" class="${photo.url ? 'pick' : 'go'}">${photo.url ? 'Choose another photo' : 'Take or choose a photo'}</label></div>
-      ${photo.url ? '' : '<ul class="rules"><li>Face the camera, with your whole face showing</li><li>Good light and a plain background</li><li>Dress as you would for church</li><li>No filters, and a recent picture</li></ul>'}
-      <p class="safe" id="photo-note">${icon('info')}<span>The Workers’ Directorate checks every photo. If yours doesn’t follow the rules, they can take it down and ask you for a new one.</span></p>`;
+    if (crop) return cropArea();
+    return `<div class="face">${photo.url ? `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>`   : `<label for="photo" class="drop" aria-hidden="true">${icon('camera')}<b>Add photo</b></label>`}
+      ${photo.url ? '<div class="two"><button type="button" class="pick" data-adjust>' + icon('turn-right') + 'Adjust</button>' + pickBtn('photo', 'pick', 'upload', 'Change') + '</div>'
+        : pickBtn('photo', 'go', 'upload', 'Upload a photo') + (I.isPhone() ? pickBtn('snap', 'pick', 'camera', 'Take a photo', 1) : '')}</div>
+      ${photo.url ? '' : SAMPLES() + '<ul class="rules"><li>Plain background, dressed as for church</li><li>A recent picture, with no filters</li></ul>'}
+      <p class="${photo.url ? 'sr-only' : 'safe'}" id="photo-note">${icon('info')}<span>The Workers’ Directorate checks every photo. If yours doesn’t follow the rules, they can take it down and ask you for a new one.</span></p>`;
   }
   const FACE = () => d.gender === 'Female' ? 'beautiful' : 'handsome';
 
@@ -153,7 +185,7 @@
     if (m === 'installed') return '';
     if (m === 'done') return safe('check-circle', '<b>Installed!</b> Close this page, then open MSC Workforce from your home screen.');
     if (m === 'prompt') return `<button type="button" class="go" data-install-go>${esc(APP.install.button)}</button>`;
-    const steps = m === 'ios' ? APP.install.iosSteps : I.isPhone() ? APP.install.androidSteps : [];
+    const steps = I.steps();
     return steps.length ? '<ol class="steps">' + steps.map(s => '<li>' + esc(s).replace('{share}', icon('share')).replace('{menu}', '<b>⋮</b>') + '</li>').join('') + '</ol>' + safe('info', esc(APP.install.afterwards))
       : '<p class="hint">' + esc(APP.install.otherBrowser) + '</p>';
   }
@@ -161,7 +193,9 @@
   /** Answers as [label, answer, page to change it on]; without "change" they are only to read. */
   const plainRows = (l, change) => change ? l : l.map(r => r.slice(0, 2));
   const person = change => plainRows([['Name', [d.first, d.middle, d.last].filter(Boolean).join(' '), 'first'], ['We call you', me(), 'called'], ['Marital status', d.marital || '', 'marital'], ['Date of birth', [d.day, d.month, d.year].join(' '), 'dob'], serving() ? ['Became a worker', d.tyear || 'Not given', 'since'] : ['Finished training', trainedOn() || 'Not given', 'trained']], change);
-  const details = change => plainRows([['Photo', photo.saved ? 'Added' : 'Not added yet', 'photo'], ['Phone', d.phone, 'phone'], ['Home address', [d.street, d.city].filter(Boolean).join(', ') || 'Not given', 'street'], ['Department', dept().name + (d.team ? ', ' + d.team : ''), 'dept'], ['Also serving in', d.also.map(nameOf).filter(Boolean).join(', ') || 'Nowhere else', 'also'], ['Work', [d.work, d.job].filter(Boolean).join(', ') || 'Not given', 'work']], change);
+  const details = change => plainRows([['Phone', d.phone, 'phone'], ['Home address', homeLine() || 'Not given', 'street'], ['Department', dept().name + (d.team ? ', ' + d.team : ''), 'dept'], ['Also serving in', d.also.map(nameOf).filter(Boolean).join(', ') || 'Nowhere else', 'also'], ['Work', [d.work, d.job].filter(Boolean).join(', ') || 'Not given', 'work']], change);
+  /** Their photo on the last check, to keep or change; "change" left out = only to look at */
+  const photoRow = change => !photo.url ? '' : `<div class="mine"><img src="${esc(photo.url)}" alt="Your photo"><div><b>${!change ? 'Your photo' : photo.kept ? 'Lovely, we’re keeping it!' : 'Keep this photo?'}</b>${!change ? '' : `<div class="two"><button type="button" class="pick${photo.kept ? ' on' : ''}" data-keep aria-pressed="${!!photo.kept}">${photo.kept ? icon('check') : ''}Keep it</button><button type="button" class="pick" data-edit="photo">Change it</button></div>`}</div></div>`;
   const stage2 = () => !!worker;      // approved, so the second half
 
   /* ---- THE PAGES ------------------------------------------------------------ */
@@ -201,30 +235,35 @@
 
     /* In between */
     back: { big: 1, foot: () => safe('lock', 'Your answers are kept on this device until you send them.'), back: () => user ? null : () => go('join', 'hello'), icon: 'heart', h: () => d.first ? `Welcome back, ${d.gender ? me() : d.first}!` : 'Welcome back!', p: () => 'We kept your answers, so you can carry on from where you stopped.', next: 'Carry on', act: () => { const s = d._back; delete d._back; stage = s.stage; at = s.at; return 'stay'; }, skip: () => 'That’s not me: start again', onskip: startAgain },
-    waiting: { big: 1, foot: () => safe('info', APP.connection.emails.approvals ? 'We’ll email you once you’re approved.' : 'Come back here any time to see if you’ve been approved.'), back: () => () => go('single', 'sent'), icon: 'check', h: () => `Well done, ${me()}! You’re registered.`, p: () => 'The Workers’ Directorate will look at it and approve your enrollment.', next: !APP.demoMode ? 'Check again' : 'Demo: pretend I’m approved', act: () => LIVE ? start().then(() => { if (at === 'waiting') $('err').textContent = 'Not yet, but they’ll get to you soon.'; return 'gone'; }) : (worker = { id: 'demo' }, go('more', 'approved'), 'stay'), skip: () => LIVE ? 'Sign out' : '', onskip: signOut },
+    waiting: { big: 1, foot: () => safe('info', APP.connection.emails.approvals ? 'We’ll email you once you’re approved.' : 'Come back here any time to see if you’ve been approved.'), back: () => () => go('single', 'sent'), icon: 'check', h: () => `Well done, ${me()}! You’re registered.`, p: () => 'The Workers’ Directorate will look at it and approve your enrollment.', next: !APP.demoMode ? 'Check again' : 'Demo: pretend I’m approved', act: () => LIVE ? start().then(() => { if (at === 'waiting') $('err').textContent = 'Not yet, but they’ll get to you soon.'; return 'gone'; }) : (worker = { id: 'demo' }, go('more', 'goodnews'), 'stay'), skip: () => LIVE ? 'Sign out' : '', onskip: signOut },
     /* What they sent, to read again: Back from the waiting and the all-done pages */
     sent: { h: () => 'Here’s what you told us.', p: () => 'We have it all safely. Need to change something? Please tell the Workers’ Directorate.', back: () => () => go('single', stage2() ? 'done' : 'waiting'),
-      a: () => rows(stage2() ? details() : person()), next: 'Okay', act: () => { go('single', stage2() ? 'done' : 'waiting'); return 'gone'; } },
+      a: () => stage2() ? photoRow() + rows(details()) : rows(person()), next: 'Okay', act: () => { go('single', stage2() ? 'done' : 'waiting'); return 'gone'; } },
     rejected: { big: 1, icon: 'message-circle', h: () => `We’re sorry, ${me()}.`, p: () => 'Your registration wasn’t approved this time.' + (reg && reg.reason ? ' The Directorate said: “' + reg.reason + '”' : '') + ' Please speak to the Workers’ Directorate. You can also register again.', next: 'Register again', act: () => { reg = null; go('join', 'first'); return 'stay'; }, skip: () => 'Sign out', onskip: signOut },
     info: { big: 1, foot: () => safe('info', 'Change only what they asked about, then send it back.'), icon: 'message-circle', h: () => `One small thing, ${me()}.`, p: () => 'The Workers’ Directorate asked: “' + ((reg && reg.info_request) || '') + '” Let’s go through your answers together. They’re all still here.', next: 'Let’s fix it' },
     resend: { h: () => 'Is everything right now?', p: () => `Thank you, ${bro()}. Have a quick look, then send it back.`, a: () => rows(person(1)), next: 'Send it back', act: sendFixed },
 
     /* Part 2 */
-    approved: { big: 1, foot: () => safe('smartphone', 'Have a clear photo of your face ready, or take one with your phone.'), icon: 'heart', h: () => `Welcome in, ${me()}! You’ve been approved.`, p: () => 'We’re so glad you’re here. Just a few more details, then your homepage opens.', next: 'Let’s finish up' },
-    photo: { h: () => photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], next: 'Yes, that’s me!', hide: () => !photo.url },
-    phone: { foot: () => verse('Bear ye one another’s burdens.', 'Galatians 6:2'), h: () => 'What’s your phone number?', p: () => 'We’d love to be able to reach you, superstar!', a: () => txt('phone', 'Phone number', { type: 'tel', auto: 'tel', mode: 'tel', max: 25 }), ok: () => val('phone').replace(/\D/g, '').length < 7 ? ['phone', 'Enter a phone number we can call.'] : '' },
-    street: { h: () => 'Where do you live?', p: () => `Thanks, ${bro()}. Only the Workers’ Directorate will see this.`, a: () => txt('street', 'Home address', { opt: 1, auto: 'street-address', max: 160 }) + txt('city', 'City and state', { opt: 1 }), skip: () => 'I’d rather not say', onskip: () => { d.street = d.city = ''; onward(); } },
+    /* The good news, once: the first thing they see after the Directorate approves them */
+    goodnews: { big: 1, full: 1, icon: 'check-circle', conf: 1, h: () => `Congratulations, ${me()}!`, p: () => 'The Workers’ Directorate has approved you. Welcome to the MSC Workforce!', next: 'Thank you!',
+      act: () => { const then = d._then; d.cheered = true; delete d._then; if (then) { at = then; return 'stay'; } } },
+    approved: { big: 1, foot: () => safe('smartphone', 'Have a clear photo of your face ready, or take one with your phone.'), icon: 'heart', h: () => `Let’s finish up, ${me()}.`, p: () => 'Just a few more details, then your homepage opens.', next: 'Let’s go' },
+    photo: { tall: 1, h: () => crop ? 'Make it fit the ring.' : photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => crop ? 'Move, zoom or turn it until your face fills the ring.' : photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => crop || photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], get next() { return crop ? 'Use this photo' : 'Yes, that’s me!'; }, hide: () => !photo.url && !crop, act: () => { if (crop) return savePhoto(); } },
+    phone: { foot: () => verse('Bear ye one another’s burdens.', 'Galatians 6:2'), h: () => 'What’s your phone number?', p: () => 'We’d love to be able to reach you, superstar!', a: phoneBox, save: () => readPhone(), ok: () => readPhone(true) ? '' : ['number', val('number') ? 'That number doesn’t look right. Check the country and the digits.' : 'Enter a phone number we can call.'] },
+    street: { h: () => 'Where do you live?', p: () => `Thanks, ${bro()}. Only the Workers’ Directorate will see this.`, a: addressBoxes,
+      ok: () => need('street', 'Enter your street address, or tap “I’d rather not say”.') || need('city', 'Enter your city.') || need('state', 'Choose your state.') || (ZIP.test(val('zip')) ? '' : ['zip', 'Enter your ZIP code, such as 20877.']),
+      skip: () => 'I’d rather not say', onskip: () => { d.street = d.apt = d.city = d.state = d.zip = ''; onward(); } },
     dept: { h: () => 'Choose your department.', p: () => `Where will you shine, ${me()}? Tap one to see what they do, and how you could help them thrive.`, a: deptCards },
     team: { when: () => dept().teams.length > 0, h: () => 'Choose your team.', p: () => fill(words(dept()).yay) + ` Which team in ${dept().name}?`, a: () => picks('team', dept().teams), skip: () => 'I’m not sure yet', onskip: () => { d.team = ''; onward(); } },
-    also: { h: () => 'Do you serve anywhere else?', p: () => (dept().teams.length ? '' : fill(words(dept()).yay) + ' ') + 'Tick any that apply.', a: () => '<div>' + others().map((x, i) => ck('also' + i, esc(x.name), '', d.also.indexOf(x.id) >= 0)).join('') + '</div>', save: () => { d.also = others().filter((x, i) => val('also' + i)).map(x => x.id); }, tick: 1,
-      ok: () => ticked() ? '' : ['', 'Tick a department, or tap “No, just the one”.'], skip: () => 'No, just the one', onskip: () => { d.also = []; onward(); } },
+    also: { h: () => 'Do you serve anywhere else?', p: () => (dept().teams.length ? '' : fill(words(dept()).yay) + ' ') + 'Tick any that apply.', a: () => '<div>' + others().map((x, i) => ck('also' + i, esc(x.name), '', d.also.indexOf(x.id) >= 0)).join('') + ck('nowhere', 'Nowhere else', '', d.nowhere) + '</div>', save: () => { d.also = others().filter((x, i) => val('also' + i)).map(x => x.id); d.nowhere = val('nowhere'); }, tick: 1,
+      ok: () => ticked() ? '' : ['', 'Tick a department, or “Nowhere else”.'] },
     work: { h: () => 'What work do you do?', p: () => `Tell us a little about you, ${bro()}. Your skills could be a blessing here.`, a: () => sel('work', 'Kind of work', CFG.professionCategories, { opt: 1 }) + txt('job', 'Job title', { opt: 1 }), skip: () => 'Skip this', onskip: () => { d.work = d.job = ''; onward(); } },
-    check: { h: () => `Did we get everything right, ${me()}?`, p: () => 'Have a quick look, then we’re done.', a: () => rows(details(1)), next: 'Yes, all correct!', act: finish },
+    check: { h: () => `Did we get everything right, ${me()}?`, p: () => 'Have a quick look, then we’re done.', a: () => photoRow(1) + rows(details(1)), next: 'Yes, all correct!', act: finish },
     done: { big: 1, foot: () => verse('And whatsoever ye do, do it heartily, as to the Lord.', 'Colossians 3:23'), back: () => () => go('single', 'sent'), icon: 'check', face: 1, h: () => `You’re all set, ${me()}!`, p: () => 'The Workers’ Directorate will take a last look and release your Worker ID.', next: 'One last thing', act: () => { go('single', 'install'); return 'stay'; } },
 
     /* On their own */
-    install: { big: 1, back: () => cameFrom === 'done' ? () => go('single', 'done') : blocked() ? null : home, icon: 'smartphone', h: () => 'Now, take us with you!', p: () => 'Install the MSC Workforce app on your phone, so your Worker ID, duties and news are one tap away.' + (blocked() ? ' You need it to carry on.' : ''), a: installArea, next: 'Carry on to my homepage', hide: () => blocked() || I.mode() === 'prompt', act: home, skip: () => !blocked() && I.mode() === 'prompt' ? 'Carry on here instead' : '', onskip: home },
-    newphoto: { back: () => () => { location.href = 'profile.html'; }, h: () => PAGES.photo.h(), p: () => PAGES.photo.p(), a: photoArea, ok: () => PAGES.photo.ok(), next: 'Yes, that’s me!', hide: () => !photo.url, act: home },
+    install: { big: 1, back: () => cameFrom === 'done' ? () => go('single', 'done') : blocked() ? null : home, icon: 'smartphone', h: () => 'Now, take us with you!', p: () => 'Install the MSC Workforce app on your phone, so your Worker ID, duties and news are one tap away.' + (blocked() ? ' You need it to carry on.' : ''), a: installArea, get next() { return canSay() ? APP.install.added : 'Carry on to my homepage'; }, hide: () => (blocked() && !canSay()) || I.mode() === 'prompt', act: () => { if (canSay()) I.sayAdded(); return home(); }, skip: () => !blocked() && I.mode() === 'prompt' ? 'Carry on here instead' : '', onskip: home },
+    newphoto: { tall: 1, back: () => () => { location.href = 'profile.html'; }, h: () => PAGES.photo.h(), p: () => PAGES.photo.p(), a: photoArea, ok: () => PAGES.photo.ok(), get next() { return PAGES.photo.next; }, hide: () => PAGES.photo.hide(), act: () => crop ? savePhoto() : home() },
     trouble: { big: 1, icon: 'alert', h: () => 'We can’t reach the church just now.', p: () => 'Check your internet connection and try again. Your answers are safe on this device.', next: 'Try again', act: start }
   };
   /* The same pages in other words, for people who already serve. Anything not here stays as above. */
@@ -237,7 +276,8 @@
     dob: { p: () => 'Let’s bring your details up to date.' },
     email: { p: () => `That’s the right code, ${bro()}. You’ll use your email to sign in.` },
     waiting: { h: () => `Thank you, ${me()}! You’re registered.` },
-    approved: { h: () => `Welcome, ${me()}! You’ve been approved.`, p: () => 'Tell us where you serve, then your homepage opens.' },
+    goodnews: { p: () => 'The Workers’ Directorate has approved you. Thank you for serving with us!' },
+    approved: { p: () => 'Tell us where you serve, then your homepage opens.' },
     phone: { p: () => `Thank you, ${bro()}. Give us the best one to reach you on.` },
     dept: { h: () => `Where do you serve, ${me()}?`, p: () => 'Choose your main department.', a: () => picks('dept', depts.map(x => [x.id, x.name])) },
     team: { h: () => 'Which team are you in?', p: () => `Your team in ${dept().name}.`, skip: () => 'I’m not in a team' },
@@ -248,12 +288,14 @@
   const LISTS = {
     join: ['hello', 'congrats', 'trained', 'believe', 'first', 'gender', 'called', 'last', 'dob', 'marital', 'since', 'code', 'email', 'pass', 'otp', 'agree'],
     fix: ['info', 'first', 'gender', 'called', 'last', 'dob', 'marital', 'trained', 'since', 'resend'],
-    more: ['approved', 'photo', 'phone', 'street', 'dept', 'team', 'also', 'work', 'check', 'done'],
+    more: ['goodnews', 'approved', 'photo', 'phone', 'street', 'dept', 'team', 'also', 'work', 'check', 'done'],
     single: []
   };
   const CHECKPAGE = { more: 'check', fix: 'resend' };
   /** Phones must have the app before carrying on; computers may skip it. */
-  const blocked = () => LIVE && APP.install.required && I.isPhone() && I.mode() !== 'installed';
+  const blocked = () => LIVE && APP.install.required && I.isPhone() && !I.ready();
+  /** Android browsers without the install button: after following the steps, they tell us they've added it. */
+  const canSay = () => I.isPhone() && I.mode() === 'other' && I.browser() !== 'inside' && !I.ready();
   const list = () => LISTS[stage].filter(k => !PAGES[k].when || PAGES[k].when());
 
   /* ---- The church photo behind the blue --------------------------------------
@@ -262,7 +304,7 @@
     congrats: 'youth', trained: 'talk', believe: 'prayer', first: 'outreach', gender: 'outreach', called: 'handshake', last: 'handshake', marital: 'handshake',
     since: 'handshake', code: 'entercode', dob: 'handshake', email: 'inbox', pass: 'lock', otp: 'tapman', agree: 'writing',
     back: 'welcome', waiting: 'joy', sent: 'writing', rejected: 'prayer', info: 'talk', resend: 'writing',
-    approved: 'suits', photo: 'studio', phone: 'dial', street: 'house', dept: 'outreach', team: 'singers', also: 'praise', work: 'trades', check: 'writing', done: 'suits',
+    goodnews: 'suits', approved: 'suits', photo: 'studio', phone: 'dial', street: 'house', dept: 'outreach', team: 'singers', also: 'praise', work: 'trades', check: 'writing', done: 'suits',
     install: 'hands', newphoto: 'studio', trouble: 'prayer'
   };
   /* The photos: assets/images/serve-<name>.webp. [part to keep in view, 1 = it also has a -large copy for computers, 1 = full strength, no blue through it] */
@@ -323,6 +365,7 @@
   /** What Back does on this page; null on the few pages with nothing before them (welcome, approved…). */
   function goBack() {
     const p = page(), i = list().indexOf(at);
+    if (crop) return () => { crop = null; draw(true); };      // leave the photo as it was
     if (edit) return () => { edit = false; at = CHECKPAGE[stage]; draw(true); };
     if (p.back) return p.back();
     return i > 0 ? () => step(-1) : null;
@@ -335,12 +378,15 @@
     const top = p.big
       ? (arrow ? `<div class="reg-top">${arrow}</div>` : '') + (p.scene ? '' : `<div><div class="badge">${p.face && photo.url ? `<img src="${esc(photo.url)}" alt="Your photo">` : icon(p.icon)}</div></div>`)
       : `<div class="reg-top">${arrow}${i >= 0 ? `<div class="reg-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><span style="width:${pc}%"></span></div>` : ''}</div>`;
-    root.className = 'reg-page' + (p.big ? ' big' : '') + (p.full ? ' full' : '') + ' at-' + at + (fresh ? ' slide' : '');    // the sheet slides in on a new page only
+    const heading = `<h1 tabindex="-1">${esc(p.h())}</h1>${p.p() ? `<p>${esc(p.p())}</p>` : ''}`;      // tall pages: in the white sheet, which takes 90% of the screen
+    root.className = 'reg-page' + (p.big ? ' big' : '') + (p.full ? ' full' : '') + (p.tall ? ' tall' : '') + ' at-' + at + (fresh ? ' slide' : '');    // the sheet slides in on a new page only
     drawn = stage + at;
     showShot();
     document.body.classList.toggle('with-scene', !!p.scene);    // phones show the photo on these pages only
-    root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}<h1 tabindex="-1">${esc(p.h())}</h1>${p.p() ? `<p>${esc(p.p())}</p>` : ''}</header><section class="ans"><form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form>${p.foot && !edit ? `<div class="foot">${p.foot()}</div>` : ''}</section>`;
+    root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}${p.tall ? '' : heading}</header><section class="ans">${p.tall ? `<div class="ask">${heading}</div>` : ''}<form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form>${p.foot && !edit ? `<div class="foot">${p.foot()}</div>` : ''}</section>`;
     lightButton();
+    if (crop) paintCrop();
+    if ($('cities')) suggestCities();
     window.scrollTo(0, 0);
     if (focus) root.querySelector('h1').focus({ preventScroll: true });
     if (fresh) { if (p.conf) window.MSCCelebrate(); else window.MSCCelebrate.stop(); }
@@ -380,7 +426,7 @@
   function collect() {
     const p = page();
     if (p.save) p.save();
-    else root.querySelectorAll('input, select').forEach(i => { if (['pass', 'otp', 'photo'].indexOf(i.id) < 0) d[i.id] = val(i.id); });
+    else root.querySelectorAll('input, select').forEach(i => { if (['pass', 'otp', 'photo', 'snap', 'zoom'].indexOf(i.id) < 0) d[i.id] = val(i.id); });
   }
 
   root.addEventListener('submit', e => {
@@ -404,16 +450,25 @@
   });
   // Every answer is kept as it's typed or chosen
   root.addEventListener('input', e => {
-    if (['pass', 'otp', 'photo'].indexOf(e.target.id) >= 0) return;
-    e.target.removeAttribute('aria-invalid');
+    if (e.target.id === 'zoom') { zoomTo(+e.target.value); return; }
+    if (['pass', 'otp', 'photo', 'snap'].indexOf(e.target.id) >= 0) return;
+    if (e.target.hasAttribute('aria-invalid')) { e.target.removeAttribute('aria-invalid'); $('err').textContent = ''; }
+    // "Nowhere else" and the departments can't both be ticked
+    if (at === 'also' && e.target.checked) root.querySelectorAll('.ck input').forEach(i => { if ((i.id === 'nowhere') !== (e.target.id === 'nowhere')) i.checked = false; });
     collect(); keep();
     if (e.target.type === 'checkbox') { lightButton(); if (ticked()) $('err').textContent = ''; }
   });
-  root.addEventListener('change', e => { if (e.target.id === 'photo') choosePhoto(e.target); });
+  root.addEventListener('focusout', e => { if (e.target.id === 'number' && $('dial') && $('number') === e.target) { readPhone(true); keep(); } });      // written tidily once they leave the box
+  root.addEventListener('change', e => { if (e.target.id === 'state') suggestCities(); });
+  root.addEventListener('change', e => { if (e.target.id === 'photo' || e.target.id === 'snap') choosePhoto(e.target); });
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     const x = b.dataset;
+    if ('keep' in x) { photo.kept = true; draw(false); root.querySelector('[data-keep]').focus({ preventScroll: true }); return; }
+    if ('adjust' in x) { openCrop(source || photo.url, view).catch(err => complain([null, plain(err)])); return; }
+    if (x.turn) { turnBy(+x.turn); return; }
+    if (x.zoom) { zoomTo(crop.z + +x.zoom); return; }
     if (x.door) {
       // A little cheer, then on
       if (root.classList.contains('picked')) return;
@@ -504,31 +559,90 @@
   function home() { location.href = 'index.html'; return 'gone'; }
 
   /* ---- The photo --------------------------------------------------------------- */
-  /** Made smaller on the device: quick to send, and the place it was taken is left out. */
-  function shrink(file) {
+  /* Choosing a photo opens it in the ring, to move, zoom and turn. What is inside the ring's square is what
+     gets saved: small, quick to send, and the place it was taken is left out. */
+  const RING = 720, MAXZOOM = 4;                      // saved size in pixels; how far in they can zoom
+  let source = null, view = null;                     // the picture they chose and how they placed it, for "Move, zoom or turn it"
+  function openCrop(from, placed) {
     return new Promise((yes, no) => {
-      const img = new Image(), url = URL.createObjectURL(file);
+      const img = new Image(), url = typeof from === 'string' ? from : URL.createObjectURL(from);
+      const tidy = () => { if (url !== from) URL.revokeObjectURL(url); };
       img.onload = () => {
-        const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        const g = c.getContext('2d');
-        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        c.toBlob(b => b ? yes(b) : no(ours('That picture couldn’t be used. Please choose another.')), 'image/jpeg', .85);
+        // A smaller copy moves smoothly under the finger
+        const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        tidy();
+        source = from;
+        // x and y: how far it is moved, 1 = the width of the ring. A tall picture starts nearer the top, where the face is.
+        crop = Object.assign({ x: 0, y: Math.max(0, c.height / c.width - 1) * .2, z: 1, turn: 0 }, placed, { pic: c });
+        fitCrop(); draw(true); yes('gone');
       };
-      img.onerror = () => { URL.revokeObjectURL(url); no(ours('We couldn’t open that picture. Please choose a JPG or PNG.')); };
+      img.onerror = () => { tidy(); no(ours('We couldn’t open that picture. Please choose a JPG or PNG.')); };
       img.src = url;
     });
   }
+  const cropArea = () => `<div class="crop"><div class="ring"><canvas id="ring" width="${RING}" height="${RING}" tabindex="0" role="img" aria-label="Your photo in the ring. Drag to move it, or use the arrow keys."></canvas></div>
+      <div class="crop-row"><button type="button" class="tool" data-turn="-1" aria-label="Turn left">${icon('turn-left')}</button><button type="button" class="tool" data-zoom="-.25" aria-label="Zoom out">${icon('minus')}</button><input type="range" id="zoom" min="1" max="${MAXZOOM}" step="any" value="${crop.z}" aria-label="Zoom"><button type="button" class="tool" data-zoom=".25" aria-label="Zoom in">${icon('plus')}</button><button type="button" class="tool" data-turn="1" aria-label="Turn right">${icon('turn-right')}</button></div></div>`;
+  /** Never lets an empty edge into the ring. */
+  function fitCrop() {
+    const p = crop.pic, side = Math.min(p.width, p.height), on = crop.turn % 2;
+    crop.z = Math.min(MAXZOOM, Math.max(1, crop.z));
+    const w = (on ? p.height : p.width) / side * crop.z, h = (on ? p.width : p.height) / side * crop.z;
+    crop.x = Math.max(-(w - 1) / 2, Math.min((w - 1) / 2, crop.x));
+    crop.y = Math.max(-(h - 1) / 2, Math.min((h - 1) / 2, crop.y));
+  }
+  function paintCrop() {
+    const c = $('ring');
+    if (!c || !crop) return;
+    fitCrop();
+    const g = c.getContext('2d'), p = crop.pic, k = RING / Math.min(p.width, p.height) * crop.z;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, RING, RING);
+    g.translate(RING / 2 + crop.x * RING, RING / 2 + crop.y * RING);
+    g.rotate(crop.turn * Math.PI / 2); g.scale(k, k);
+    g.drawImage(p, -p.width / 2, -p.height / 2);
+    $('zoom').value = crop.z;
+  }
+  /** Zooms around the middle of the ring. */
+  function zoomTo(z) { const was = crop.z; crop.z = Math.min(MAXZOOM, Math.max(1, z)); crop.x *= crop.z / was; crop.y *= crop.z / was; paintCrop(); }
+  function turnBy(n) { const x = crop.x; crop.x = n > 0 ? -crop.y : crop.y; crop.y = n > 0 ? x : -x; crop.turn = (crop.turn + n + 4) % 4; paintCrop(); }
+  // One finger (or the mouse) moves it; two fingers zoom
+  const fingers = new Map();
+  const spread = () => { const [a, b] = Array.from(fingers.values()); return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  root.addEventListener('pointerdown', e => {
+    if (e.target.id !== 'ring') return;
+    e.target.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  });
+  root.addEventListener('pointermove', e => {
+    const f = fingers.get(e.pointerId);
+    if (!f || !crop || !$('ring')) return;
+    const size = $('ring').clientWidth, was = fingers.size === 2 ? spread() : 0;
+    crop.x += (e.clientX - f.x) / size / fingers.size; crop.y += (e.clientY - f.y) / size / fingers.size;
+    f.x = e.clientX; f.y = e.clientY;
+    if (was) zoomTo(crop.z * spread() / was); else paintCrop();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => root.addEventListener(n, e => fingers.delete(e.pointerId)));
+  root.addEventListener('wheel', e => { if (e.target.id !== 'ring' || !crop) return; e.preventDefault(); zoomTo(crop.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+  root.addEventListener('keydown', e => {
+    if (e.target.id !== 'ring' || !crop) return;
+    const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (go) { e.preventDefault(); crop.x += go[0] * .03; crop.y += go[1] * .03; paintCrop(); }
+  });
+
   function choosePhoto(input) {
     const file = input.files[0];
     if (!file) return;
     if (!/^image\//.test(file.type)) { complain([null, 'That isn’t a picture. Please choose a photo.']); input.value = ''; return; }
     $('err').textContent = '';
-    root.querySelector('.face label').textContent = 'Saving your photo…';
-    input.disabled = true;
+    openCrop(file, null).catch(err => { input.value = ''; complain([null, plain(err)]); });
+  }
+  /** "Use this photo": saves what the ring shows. */
+  function savePhoto() {
+    const placed = { x: crop.x, y: crop.y, z: crop.z, turn: crop.turn };
     let blob;
-    shrink(file).then(b => {
+    return new Promise((yes, no) => $('ring').toBlob(b => b ? yes(b) : no(ours('That picture couldn’t be used. Please choose another.')), 'image/jpeg', .88)).then(b => {
       blob = b;
       if (!LIVE) return;
       const path = worker.id + '/' + Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') + '.jpg';
@@ -538,18 +652,29 @@
         .then(old => { if (old) store.remove([old]).then(() => {}, () => {}); });
     }).then(() => {
       photo = { url: URL.createObjectURL(blob), saved: true, note: '' };
+      crop = null; view = placed;
       compliment();
-      if (at === 'photo' || at === 'newphoto') { draw(true); }
-    }).catch(err => { if (at === 'photo' || at === 'newphoto') draw(false, plain(err)); });
+      return 'stay';
+    });
   }
 
   /* ---- Part 2: finishing -------------------------------------------------------- */
   function finish() {
     if (!photo.saved) { at = 'photo'; edit = true; draw(true, 'Add your photo first.'); return 'gone'; }
-    const p = { phone: d.phone, address: d.street || '', city: d.city || '', departmentId: d.dept, team: d.team || '', secondaryDepartments: d.also,
+    const p = { phone: d.phone, address: [d.street, d.apt].filter(Boolean).join(', '), city: d.street ? d.city : '', state: d.street ? d.state : '', zip: d.street ? d.zip : '', country: d.street ? 'United States' : '', departmentId: d.dept, team: d.team || '', secondaryDepartments: d.also,
       professionCategory: d.work || '', profession: d.job || '' };
     return Promise.resolve(LIVE ? rpc('finish_my_details', { p }) : null).then(() => { forget(); stage = 'single'; at = 'done'; draw(true); return 'gone'; });
   }
+
+  /* On the waiting page, look now and then (and whenever they come back to it): approved people see the good news by themselves. */
+  const LOOK_EVERY = 20;      // seconds
+  function look() {
+    if (!LIVE || !db || !user || at !== 'waiting' || document.hidden) return;
+    first(db.from('registrations').select('status').eq('profile_id', user.id).order('submitted_at', { ascending: false }).limit(1))
+      .then(r => { if (at === 'waiting' && r && ['submitted', 'under_review', 'duplicate_review'].indexOf(r.status) < 0) return start(); }).catch(() => {});
+  }
+  setInterval(look, LOOK_EVERY * 1000);
+  document.addEventListener('visibilitychange', look);
 
   /* ---- Where this person is ------------------------------------------------------ */
   function resume(s) {
@@ -559,7 +684,7 @@
     if (joining && !d.year && i > LISTS.join.indexOf('dob')) s.at = 'dob';
     // Started before the training date was asked: ask it first, then carry on from there
     if (joining && i > 2 && !d.tyear && !serving()) { d.then = s.at; s.at = 'trained'; }
-    if (d.then || (joining ? begun(s) : i > 1)) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
+    if (d.then || (joining ? begun(s) : i > (s.stage === 'more' ? 2 : 1))) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
     else go(s.stage, joining ? 'hello' : s.at);
   }
   const first = q => q.then(r => { if (r.error) throw r.error; return (r.data || [])[0] || null; });
@@ -629,9 +754,19 @@
       return show.then(() => {
         if (wantsPhoto && !worker.setup_pending) { go('single', 'newphoto'); return; }
         const k = kept('more'), who = { first: d.first, gender: d.gender, called: d.called, serving: d.serving };
-        if (!k) { d = Object.assign({ also: [] }, who); go('more', 'approved'); return; }
+        if (!k) { d = Object.assign({ also: [] }, who); go('more', 'goodnews'); return; }
         Object.assign(k.d, who);
         if (!depts.some(x => x.id === k.d.dept)) { k.d.dept = k.d.team = ''; if (LISTS.more.indexOf(k.at) > LISTS.more.indexOf('dept')) k.at = 'dept'; }
+        // Started before the full address and the country code were asked (30 Dec 2026): ask again, with what they gave filled in
+        const past = p => LISTS.more.indexOf(k.at) > LISTS.more.indexOf(p);
+        if (k.d.street && !k.d.zip && past('street')) k.at = 'street';
+        if (k.d.phone && !k.d.dial) {
+          const s = PH.split(k.d.phone), c = PH.check(s.iso, s.national);
+          Object.assign(k.d, { dial: s.iso, number: s.national, phone: c.full });
+          if (!c.ok && past('phone')) k.at = 'phone';
+        }
+        // Approved, but they never saw the good news: show it, then carry on from where they were
+        if (!k.d.cheered) { d = k.d; if (k.at !== 'goodnews') d._then = k.at; go('more', 'goodnews'); return; }
         resume(k);
       });
     });

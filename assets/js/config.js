@@ -597,23 +597,32 @@ window.APP = {
     required: true,
     button: 'Install the app',
     iosSteps: [
-      'Open this page in Safari.',
       'Tap the Share button {share} at the bottom (or top) of the screen.',
       'Scroll down and tap “Add to Home Screen”, then “Add”.'
     ],
-    // Android browsers that don't offer the button; {menu} becomes the ⋮ sign
-    androidSteps: [
-      'Open this page in Chrome.',
-      'Tap the menu {menu} at the top right.',
-      'Tap “Install app” or “Add to Home screen”.'
-    ],
+    // Android browsers that don't let a page show the button: the steps for the
+    // browser the person is using. {menu} becomes the ⋮ sign
+    androidSteps: {
+      opera:   ['Open Opera’s menu: {menu}', 'Tap “Add to…”, then “Home screen”.', 'Tap “Add”.'],
+      samsung: ['Tap the menu ☰ at the bottom of the screen.', 'Tap “Add page to” (or “Add to”), then “Home screen”.', 'Tap “Add”.'],
+      firefox: ['Tap Firefox’s menu: {menu}', 'Tap “Install” or “Add to Home screen”.', 'Tap “Add”.'],
+      inside:  ['This page is open inside another app, such as WhatsApp or Facebook.', 'Tap the menu {menu} at the top, then “Open in browser”.', 'The page opens there. Then add it to your home screen.'],
+      other:   ['Open your browser’s menu: {menu}', 'Tap “Install app” or “Add to Home screen”.', 'Tap “Add”.']
+    },
+    // Some browsers open the icon as an ordinary page, so the app can't tell it was added: they say so themselves
+    added: 'I’ve added it',
     afterwards: 'Then open MSC Workforce from your home screen and sign in with your email and password. Already installed? Just open it from there.',
     installed: 'You’re using the installed app.',
-    otherBrowser: 'To install it, open the app in Chrome or Edge (Android or a computer) or in Safari (iPhone or iPad), then use “Install app” or “Add to Home Screen”.',
+    otherBrowser: 'To install it, open the app in Chrome or Edge on this computer, then use “Install app”.',
     localFile: 'Installing works once the app is opened from its web address. It isn’t available when the app is opened as a file on this computer.',
     dismiss: 'Not now',
     done: 'Installed. You’ll find MSC Workforce on your home screen.'
   },
+
+  // United States address (registration). homeState is chosen to begin with; cities are suggested from assets/data/cities (US Census Bureau)
+  homeState: 'MD',
+  usStates: 'AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|PR Puerto Rico|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming'
+    .split('|').map(function (s) { return [s.slice(0, 2), s.slice(3)]; }),
 
   // Offline (Step 5.2: sw.js, assets/js/offline.js and data.js). Without a
   // signal the app still opens. In connected mode it shows the worker's own

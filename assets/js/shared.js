@@ -65,6 +65,10 @@
     else if (cc && d.charAt(0) === '0') d = cc + d.slice(1);
     return d;
   }
+  /** An address on one line: 12 Main Street, Apt 4, Greensboro, NC 27401, United States */
+  function addressLine(a) {
+    return [a.address, a.city, [a.state, a.zip].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ');
+  }
   /** Name: lower-case, accents and full stops removed, single spaces. */
   function normName(v) {
     return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -96,5 +100,5 @@
   }
 
   window.MSC = { greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
-    normEmail: normEmail, normPhone: normPhone, normName: normName };
+    normEmail: normEmail, normPhone: normPhone, normName: normName, addressLine: addressLine };
 })();
