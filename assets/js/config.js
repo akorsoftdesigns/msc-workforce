@@ -230,8 +230,8 @@ window.APP = {
     viewContact:   { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // Home address, birthday and privacy choices: the Directorate only.
     viewPrivate:   ['directorate'],
-    // Change a worker's status. Only the Directorate can mark someone a former worker.
-    changeStatus:  { directorate: 'all', dept_head: 'dept' },
+    // Change a worker's status (on leave, suspended, former…): the Directorate only.
+    changeStatus:  { directorate: 'all' },
     setFormer:     ['directorate'],
 
     // Events and meetings (Step 2.1). 'all' = any event, including church-wide;
