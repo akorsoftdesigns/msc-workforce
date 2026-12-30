@@ -17,7 +17,10 @@
      3. puts it into the same shape as the demo data (window.DEMO), so the
         page scripts work unchanged;
      4. loads the page.
-   Nothing read here is stored in the browser.
+   Nothing read here is written to the device. So that moving between screens
+   doesn't wait for the database each time, the last answer is held in the
+   memory of the offline helper (sw.js) while the app is open: see "Held in
+   memory" below.
 
    Trying connected mode without changing config.js (while
    APP.connection.allowModeSwitch is true): add ?mode=connected to a page
@@ -62,9 +65,8 @@
       document.body.appendChild(s);
     });
   }
-  function loadAll(list) {
-    return list.reduce(function (p, src) { return p.then(function () { return load(src); }); }, Promise.resolve());
-  }
+  /** All asked for at once (they still run in the listed order). */
+  function loadAll(list) { return Promise.all(list.map(load)); }
 
   /* ======================================================================== */
   /* Connected mode helpers                                                    */
@@ -95,6 +97,7 @@
 
   /** Shown if the data can't be read; the page itself isn't loaded. */
   function showProblem(message) {
+    window.MSC.drawn();
     document.documentElement.classList.remove('is-loading');
     var main = document.getElementById('main');
     if (!main) return;
@@ -503,6 +506,7 @@
 
   /** Offline, in connected mode: the saved copy of this page, or a short note. */
   function showOffline() {
+    window.MSC.drawn();
     document.documentElement.classList.remove('is-loading');
     var main = document.getElementById('main');
     if (!main) return;
@@ -573,12 +577,14 @@
     var done = function (data) { onScreen(data); document.dispatchEvent(new CustomEvent('mscw:saved')); };   // app.js keeps its badges right
     if (mode !== 'connected') { done(null); return undefined; }
     if (isOffline()) return Promise.reject(new Error(OFF.blocked || 'You’re offline.'));
+    forget();                                  // the next screen must show the change
     return Promise.resolve()
       .then(function () { return toDatabase(db); })
       .then(function (r) {
         if (r && r.error) throw r.error;
         var data = r ? r.data : null;
         if (Array.isArray(data) && data.length === 0) throw { code: 'no-rows' };
+        readAgain();
         return data;
       })
       .then(done, function (err) {
@@ -638,6 +644,7 @@
         var answer = Promise.resolve({ data: null, error: { code: 'P0001', message: OFF.blocked || 'You’re offline.' } });
         return answer;
       }
+      if (arguments[0] === 'mark_notifications') forget();   // the bell's number changes
       return rpc.apply(null, arguments);
     };
     return client;
@@ -675,23 +682,77 @@
     }).catch(function () {});                  // no picture: the initials show
   }
   /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */
-  function ownPhoto() {
+  function ownPhoto(kept) {
     var w = window.DEMO.currentWorker;
-    if (!w.photoPath || ['id', 'profile'].indexOf(document.body.getAttribute('data-page')) < 0) return Promise.resolve();
-    return db.storage.from('worker-photos').download(w.photoPath).then(function (r) {
+    if (!w.photoPath) return Promise.resolve();
+    if (kept && kept.photo && kept.photo.path === w.photoPath) { w.photo = kept.photo.img; return Promise.resolve(); }
+    var ready = db.storage.from('worker-photos').download(w.photoPath).then(function (r) {
       if (!r.data) return null;
       return new Promise(function (done) {
-        var f = new FileReader();
-        f.onload = function () { w.photo = f.result; done(); };
+        var f = new FileReader(), path = w.photoPath;
+        f.onload = function () { w.photo = f.result; tellHelper({ type: 'hold-photo', photo: { path: path, img: f.result } }); done(); };
         f.onerror = function () { done(); };
         f.readAsDataURL(r.data);
       });
     }).catch(function () {});                  // no picture: the initials show
+    // Other pages don't wait for it: it's only made ready for My Profile and My Worker ID
+    return ['id', 'profile'].indexOf(document.body.getAttribute('data-page')) < 0 ? Promise.resolve() : ready;
+  }
+
+  /* ---- Held in memory (30 Dec 2026) -------------------------------------------
+     The last answer from the database, kept only in the memory of the offline
+     helper: never written to the device, for the same person only, at most
+     HOLD_FOR old, gone when the app is closed, on signing out and as soon as a
+     change is saved. A screen opens with it at once, then reads the database
+     again in the background. If something has changed and the person hasn't
+     touched the screen yet, it is drawn again with the new information;
+     otherwise the next screen has it. The access rules still decide everything:
+     this only repeats what the database already gave this person. */
+  var HOLD_FOR = 10 * 60 * 1000, STILL_FRESH = 10 * 1000;   // milliseconds
+  var userId = '', touched = false;
+  ['pointerdown', 'keydown', 'input', 'wheel'].forEach(function (n) {
+    window.addEventListener(n, function () { touched = true; }, { passive: true, capture: true });
+  });
+  function tellHelper(message, ports) {
+    var helper = 'serviceWorker' in navigator && navigator.serviceWorker.controller;
+    if (helper) helper.postMessage(Object.assign({ user: userId }, message), ports || []);
+    return !!helper;
+  }
+  function askHelper() {
+    return new Promise(function (resolve) {
+      var line = new MessageChannel();
+      line.port1.onmessage = function (e) {
+        var kept = e.data;
+        resolve(kept && kept.data && Date.now() - kept.at < HOLD_FOR ? kept : null);
+      };
+      if (!tellHelper({ type: 'held' }, [line.port2])) resolve(null);
+      setTimeout(function () { resolve(null); }, 300);
+    });
+  }
+  function hold(d) { tellHelper({ type: 'hold', data: d, at: Date.now() }); }
+  var saves = 0;
+  function forget() { saves += 1; tellHelper({ type: 'forget' }); }
+  /** The same rows in any order count as the same. */
+  function fingerprint(d) {
+    return JSON.stringify(Object.keys(d).map(function (k) {
+      return Array.isArray(d[k]) ? d[k].map(function (x) { return JSON.stringify(x); }).sort() : d[k];
+    }));
+  }
+  function readAgain(before) {
+    var at = saves;
+    return fetchAll(db, userId).then(function (d) {
+      if (at !== saves) return;                                // a change was saved meanwhile
+      hold(d);
+      if (before && !touched && !document.querySelector('dialog[open]') && !location.hash && fingerprint(d) !== before) location.replace(location.href);
+    }).catch(function () {});                                  // no connection: try on the next screen
+  }
+  function keepHelperAwake() {                                 // a helper left alone is closed after half a minute
+    setInterval(function () { if (document.visibilityState === 'visible') tellHelper({ type: 'awake' }); }, 20000);
   }
 
   /* ---- Start ---------------------------------------------------------------- */
   if (mode === 'demo') {
-    loadAll(['assets/js/demo-data.js'].concat(pageScripts));
+    loadAll(['assets/js/demo-data.js'].concat(pageScripts)).then(window.MSC.drawn, window.MSC.drawn);
     return;
   }
 
@@ -702,7 +763,7 @@
   // for what it needs, through MSCAuth.
   if (me && me.hasAttribute('data-public')) {
     window.DEMO = { departments: [], ministries: [], trainingBatches: [], trainees: [], invitations: [], workers: [] };
-    loadAll(['assets/vendor/supabase-2.121.0.js', 'assets/js/auth.js'].concat(pageScripts)).catch(function (err) {
+    loadAll(['assets/vendor/supabase-2.121.0.js', 'assets/js/auth.js'].concat(pageScripts)).then(window.MSC.drawn).catch(function (err) {
       showProblem('We can’t reach the workforce database. Check your internet connection and try again.');
       if (window.console) console.error(err);
     });
@@ -722,26 +783,38 @@
         // Opening the app signed out: the welcome screen, with its two choices
         if (document.body.getAttribute('data-page') === 'home') location.replace(C.welcomePage || 'register.html'); else toSignIn();
         return null; }
-      var user = s.session.user;
+      var user = s.session.user, kept = null;
+      userId = user.id;
       db = offlineGuard(A.db());
-      return Promise.all([fetchAll(db, user.id), A.twoStepStatus()]).then(function (res) {
+      return Promise.all([askHelper().then(function (k) {
+        kept = k;
+        if (!kept) window.MSC.drawn();                          // a real wait: show the loading frame
+        return kept ? kept.data : fetchAll(db, user.id);
+      }), A.twoStepStatus()]).then(function (res) {
         var d = res[0], st = res[1];
         // A role that needs two-step sign-in only counts after the code: finish signing in first
         var needs = d.roles.some(function (r) {
           return d.roleList.some(function (x) { return x.key === r.role_key && x.requires_mfa; });
         });
         if (needs && (!st.ok || st.level !== 'aal2')) { toSignIn(); return null; }
+        var before = kept && fingerprint(d), fresh = !kept && JSON.parse(JSON.stringify(d));   // as read, before the page works on it
         window.DEMO = shape(d, user);
         var next = whereNext(d);
         if (next) { location.replace(next); return null; }
         // First sign-in after approval ("activated"); does nothing otherwise
         db.rpc('mark_activated').then(function () {}, function () {});
+        if (fresh) hold(fresh);
         smallPhoto(user.id);
-        return ownPhoto().then(function () { return loadAll(pageScripts); }).then(function () { keepCopy(user.id); });
+        return ownPhoto(kept).then(function () { return loadAll(pageScripts); }).then(function () {
+          keepCopy(user.id);
+          keepHelperAwake();
+          if (kept && Date.now() - kept.at > STILL_FRESH) setTimeout(function () { readAgain(before); }, 300);
+        });
       });
     });
   }).then(function () {
     document.documentElement.classList.remove('is-loading');
+    window.MSC.drawn();
   }).catch(function (err) {
     if (isOffline() || (err && /fetch|network/i.test(err.message) && offlineName && readCopy(offlineName))) {
       showOffline(); return;

@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="MSC Workforce">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>@view-transition { navigation: auto; }</style>   <!-- the screen before stays up until this one is drawn (app.css) -->
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <!-- Workers' Directory: list (directory.html) and one worker (directory.html?w=w05).
@@ -41,8 +42,10 @@
             <div class="filter-row filter-row-wide">
               <div class="field">
                 <label class="label" for="f-search">Name, number, email or phone</label>
-                <input class="input" id="f-search" type="search" autocomplete="off">
+                <input class="input" id="f-search" type="search" autocomplete="off" placeholder="Start typing a name" enterkeyhint="search">
               </div>
+              <!-- Phones: the other choices stay behind this button, so the names sit right under the search -->
+              <button class="btn btn-outline dir-more" type="button" id="f-more" aria-expanded="false">Filters</button>
               <div class="field" id="f-dept-field">
                 <label class="label" for="f-dept">Department</label>
                 <select class="select" id="f-dept"></select>

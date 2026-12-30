@@ -71,6 +71,12 @@
     team: document.getElementById('f-team'), status: document.getElementById('f-status'), ministry: document.getElementById('f-ministry')
   };
 
+  var more = document.getElementById('f-more');
+  more.addEventListener('click', function () {
+    var open = document.getElementById('list-view').classList.toggle('is-filtering');
+    more.setAttribute('aria-expanded', String(open));
+  });
+
   function setupFilters() {
     var list = workers();
     var depts = (DEMO.departments || []).filter(function (d) {
@@ -98,15 +104,53 @@
     F.team.closest('.field').hidden = scope === 'team';
   }
 
-  function matches(w) {
-    var q = F.search.value.trim().toLowerCase();
-    if (q) {
-      var text = [w.title, w.firstName, w.middleName, w.lastName, w.preferredName, w.regNo].join(' ').toLowerCase();
-      // Email and phone are searched only where this role may see them
-      if (canContact(w)) text += ' ' + (w.email || '').toLowerCase() + ' ' + (w.phone || '').replace(/\D/g, '');
-      var digits = q.replace(/\D/g, '');
-      if (text.indexOf(q) === -1 && !(digits.length >= 4 && text.indexOf(digits) !== -1)) return false;
+  /* Search as you type. Every word typed must begin a word of the name (any order,
+     accents and capitals ignored). Best first: first name, then last name, then the rest.
+     0 = no match. */
+  function plain(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().trim(); }
+  function words(s) { return plain(s).split(/[\s-]+/).filter(Boolean); }
+  function rank(w, contact) {
+    var q = plain(F.search.value), typed = words(q);
+    if (!typed.length) return 1;
+    var first = plain(w.firstName), last = plain(w.lastName);
+    var name = words([w.firstName, w.middleName, w.lastName, w.preferredName].join(' '));
+    if (typed.every(function (t) { return t === plain(w.title) || name.some(function (n) { return n.indexOf(t) === 0; }); })) {
+      return first.indexOf(q) === 0 || (first + ' ' + last).indexOf(q) === 0 ? 5 : plain(w.preferredName).indexOf(q) === 0 ? 4 : last.indexOf(q) === 0 ? 3 : 2;
     }
+    if (w.regNo && q.length >= 3 && plain(w.regNo).indexOf(q) !== -1) return 1;
+    // Email and phone are searched only where this role may see them
+    if (contact) {
+      var raw = F.search.value.trim().toLowerCase(), digits = raw.replace(/\D/g, '');
+      if ((w.email || '').toLowerCase().indexOf(raw) === 0) return 1;
+      if (/^[\d\s()+.-]+$/.test(raw) && digits.length >= 4 && (w.phone || '').replace(/\D/g, '').indexOf(digits) !== -1) return 1;
+    }
+    return 0;
+  }
+  function byRank(list, contact) {
+    return list.map(function (w, i) { return { w: w, i: i, r: rank(w, contact(w)) }; })
+      .sort(function (a, b) { return b.r - a.r || a.i - b.i; }).map(function (x) { return x.w; });
+  }
+  /** The name with the letters typed so far in coral. */
+  function marked(name) {
+    var typed = words(F.search.value);
+    return esc(name).replace(/[^\s-]+/g, function (word) {
+      var hit = typed.filter(function (t) { return plain(word).indexOf(t) === 0; }).sort(function (a, b) { return b.length - a.length; })[0];
+      return hit && word.slice(0, hit.length).toLowerCase() === hit ? '<mark>' + word.slice(0, hit.length) + '</mark>' + word.slice(hit.length) : word;
+    });
+  }
+
+  /** People who registered but aren't approved yet have no worker record. The office
+      still finds them here by name, with a link to their registration. */
+  var WAITING = ['submitted', 'under_review', 'duplicate_review', 'info_needed'];
+  function waiting() {
+    if (!F.search.value.trim() || !WF.can(role, 'reviewRegistrations') || F.dept.value || F.team.value || F.status.value || F.ministry.value) return [];
+    return byRank((DEMO.registrations || []).filter(function (r) { return !r.workerId && WAITING.indexOf(r.status) !== -1 && r.answers; })
+      .map(function (r) { return Object.assign({}, r.answers, { id: r.id, regNo: '' }); })
+      .filter(function (a) { return rank(a, true); }), function () { return true; });
+  }
+
+  function matches(w) {
+    if (!rank(w, canContact(w))) return false;
     if (F.dept.value && w.departmentId !== F.dept.value && (w.secondaryDepartments || []).indexOf(F.dept.value) === -1) return false;
     if (F.team.value && w.team !== F.team.value) return false;
     if (F.status.value === 'official' && !WF.isOfficial(w)) return false;
@@ -117,19 +161,30 @@
 
   function renderList() {
     var all = workers();
-    var list = all.filter(matches);
+    var typing = !!F.search.value.trim();
+    var list = byRank(all.filter(matches), canContact), extra = waiting();
     var official = list.filter(WF.isOfficial).length;
-    document.getElementById('dir-count').textContent = 'Showing ' + list.length + ' of ' + all.length + ' worker records · ' +
+    // While searching, the names come straight under the box; the other choices step aside on phones
+    document.getElementById('list-view').classList.toggle('is-searching', typing);
+    document.getElementById('dir-count').textContent = typing ? (list.length + extra.length) + (list.length + extra.length === 1 ? ' person' : ' people') + ' found' : 'Showing ' + list.length + ' of ' + all.length + ' worker records · ' +
       official + ' approved and active (each person counted once).';
-    document.getElementById('dir-list').innerHTML = list.map(function (w) {
+    document.getElementById('dir-list').innerHTML = extra.map(function (a) {
+      return '<li class="member-row dir-row"><span class="avatar" aria-hidden="true">' + esc(initials(a)) + '</span>' +
+        '<span class="member-name"><a href="registrations.html?r=' + encodeURIComponent(a.id) + '">' + marked(WF.displayName(a)) + '</a>' +
+        '<span class="member-sub">' + esc([deptName(a.departmentId), a.email].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="pill status-pill status-pending">Waiting for approval</span></span></li>';
+    }).join('') + list.map(function (w) {
       var secondary = F.dept.value && w.departmentId !== F.dept.value ? 'Also serves in ' + deptName(F.dept.value) : '';
       var contact = canContact(w) ? [w.email, (w.phone || '').replace(/ /g, '\u00a0')].filter(Boolean).join(' · ') : '';
       return '<li class="member-row dir-row">' + WF.face(w) +
-        '<span class="member-name"><a href="directory.html?w=' + encodeURIComponent(w.id) + '">' + esc(WF.displayName(w)) + '</a>' +
+        '<span class="member-name"><a href="directory.html?w=' + encodeURIComponent(w.id) + '">' + marked(WF.displayName(w)) + '</a>' +
         '<span class="member-sub">' + esc([w.regNo, deptName(w.departmentId), w.team, secondary].filter(Boolean).join(' · ')) + '</span>' +
         (contact ? '<span class="member-sub">' + esc(contact) + '</span>' : '') + '</span>' +
         (statusKey(w) === 'active' ? '' : statusPill(w)) + '</li>';
-    }).join('') || '<li class="hint">No workers match. Try clearing the filters.</li>';
+    }).join('') || '<li class="hint">' + (typing ? 'Nobody with that name' + (F.dept.value || F.team.value || F.status.value || F.ministry.value ? ' in these filters' : '') + '. Check the spelling.' : 'No workers match. Try clearing the filters.') + '</li>';
+    var on = [F.dept, F.team, F.status, F.ministry].filter(function (el) { return el.value; }).length;
+    document.getElementById('f-clear').hidden = !on && !typing;
+    more.textContent = on ? 'Filters (' + on + ')' : 'Filters';
     WF.showFaces();
   }
 
@@ -263,7 +318,11 @@
     ['dept', 'ministry'].forEach(function (k) { var v = qs.get(k); if (v !== null) F[k].value = v; });
     if (qs.get('dept') !== null) fillTeams();
     if (qs.get('team') !== null) F.team.value = qs.get('team');
-    F.search.addEventListener('input', renderList);
+    F.search.addEventListener('input', function () {
+      renderList();
+      // On a phone the keyboard covers half the screen: bring the box to the top so the names show above it
+      if (F.search.value.length === 1 && window.matchMedia('(max-width: 599.98px)').matches) F.search.closest('.field').scrollIntoView({ block: 'start' });
+    });
     F.dept.addEventListener('change', function () { fillTeams(); renderList(); });
     [F.team, F.status, F.ministry].forEach(function (el) { el.addEventListener('change', renderList); });
     document.getElementById('f-clear').addEventListener('click', function () {

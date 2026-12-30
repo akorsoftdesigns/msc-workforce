@@ -83,7 +83,13 @@
         if (k.indexOf('mscw.offline.') === 0) localStorage.removeItem(k);
       });
     } catch (e) { /* storage blocked: nothing was saved */ }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'clear' });   // and what data.js holds in memory
   }
+
+  /** The page is complete: the screen before it can go (app.css: is-drawn). data.js says when;
+      a page without data.js is complete as soon as it's read. */
+  function drawn() { document.documentElement.classList.add('is-drawn'); }
+  document.addEventListener('DOMContentLoaded', function () { if (!document.querySelector('script[src*="js/data.js"]')) drawn(); });
 
   /** The greeting for the time on this phone or computer, used by every page:
       12:00am-11:59am morning, 12:00pm-3:59pm afternoon, 4:00pm-11:59pm evening. */
@@ -99,6 +105,6 @@
     window.addEventListener('pageshow', show);
   }
 
-  window.MSC = { greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
+  window.MSC = { drawn: drawn, greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
     normEmail: normEmail, normPhone: normPhone, normName: normName, addressLine: addressLine };
 })();

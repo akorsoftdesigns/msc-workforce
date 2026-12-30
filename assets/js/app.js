@@ -274,13 +274,19 @@
     var startAt = (!reduceMotion && lastTab >= 0 && lastTab < tabCount) ? lastTab : markIndex;
     indicator.style.setProperty('--tab', startAt);
     var settle = function () { bottom.classList.add('is-settled'); };   // icon rises into the circle
+    var land = function () {                                            // the circle has arrived: rise and bounce
+      if (bottom.classList.contains('is-settled')) return;
+      settle();
+      bottom.classList.add('is-landing');
+      setTimeout(function () { bottom.classList.remove('is-landing'); }, 800);
+    };
     if (startAt !== markIndex) {
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           bottom.classList.add('is-sliding');
           indicator.style.setProperty('--tab', markIndex);
-          indicator.addEventListener('transitionend', settle, { once: true });
-          setTimeout(settle, 450);                                       // in case no transitionend
+          indicator.addEventListener('transitionend', land, { once: true });
+          setTimeout(land, 450);                                       // in case no transitionend
         });
       });
     } else {
@@ -300,6 +306,7 @@
 
   function bounce(tab) {
     [tab].concat(tab.matches('[aria-current="page"], .is-active') ? [bottom] : []).forEach(function (el) {
+      bottom.classList.remove('is-landing');
       el.classList.remove('is-bouncing'); void el.offsetWidth; el.classList.add('is-bouncing');
     });
   }
