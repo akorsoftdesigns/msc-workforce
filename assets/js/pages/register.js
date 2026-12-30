@@ -106,7 +106,13 @@
   const trainedOn = () => (d.tonly ? [d.tyear] : [d.tday, d.tmonth, d.tyear]).filter(Boolean).join(' ');
   const rows = l => '<dl>' + l.map(([k, x, p]) => `<div><span><dt>${k}</dt><dd>${esc(x)}</dd></span>${p ? `<button type="button" data-edit="${p}" aria-label="Change ${k}">Change</button>` : ''}</div>`).join('') + '</dl>';
   const safe = (ic, t) => `<p class="safe">${icon(ic)}<span>${t}</span></p>`;
-  const AGREE = () => ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church purposes and updates, by email and in the app.', d.agree);
+  const AGREE = () => { d.agree = false; return ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church purposes and updates, by email and in the app.', false); };   // always starts empty: they tick it themselves each time
+  /* Pages with boxes to tick (tick: 1): the button stays grey until one is ticked. A tap on the grey button says what's missing. */
+  const ticked = () => !!root.querySelector('.ck :checked');
+  function lightButton() {
+    const b = root.querySelector('button.go:not([type])'), off = !!page().tick && !ticked();
+    if (b) { b.classList.toggle('off', off); if (off) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
+  }
   const NOTAGREED = ['agree', 'Please tick the box, so we can register you.'];
 
   // The drawn sample faces: the good one, and three that won't be accepted
@@ -182,16 +188,16 @@
     gender: { foot: () => verse('So God created man in his own image.', 'Genesis 1:27'), h: () => 'Are you male or female?', p: () => `Nice to meet you, ${d.first}!`, a: () => picks('gender', ['Male', 'Female']) },
     called: { foot: () => verse('A good name is rather to be chosen than great riches.', 'Proverbs 22:1'), h: () => `Do you like the name ${title()} ${d.first}?`, p: () => `Or are you okay with just ${d.first}? Pick the one you’d like us to call you.`, a: () => picks('called', [['title', `${title()} ${d.first}`], ['name', `Just ${d.first}`]]) },
     last: { foot: () => verse('One generation shall praise thy works to another.', 'Psalm 145:4'), h: () => 'What’s your surname?', p: () => `Lovely, ${me()} it is! Now let’s complete your name.`, a: () => txt('middle', 'Middle name', { opt: 1, auto: 'additional-name', name: 1 }) + txt('last', 'Surname', { auto: 'family-name', name: 1 }), ok: () => nameOk('middle') || nameOk('last', 'We need your surname too.') },
-    marital: { h: () => 'What’s your marital status?', p: () => `${d.first} ${d.last}. What a lovely name!`, a: () => picks('marital', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']) },
+    marital: { h: () => 'What’s your marital status?', p: () => `Thank you, ${bro()}. This one’s quick.`, a: () => picks('marital', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']) },
     /* Only people who already serve; new workers have "trained" instead */
     since: { when: serving, foot: () => verse('Be ye stedfast, unmoveable, always abounding in the work of the Lord.', '1 Corinthians 15:58'), h: () => 'What year did you become a worker here?', p: () => 'If you did the workers’ training, choose the year you finished it.', a: () => sel('tyear', 'Year', TRAINYEARS(), { ph: 'Choose the year' }), ok: () => need('tyear', 'Choose the year, or tap “I’m not sure of the year”.'), skip: () => 'I’m not sure of the year', onskip: () => { d.tyear = ''; onward(); } },
     code: { foot: () => safe('lock', '<b>Only for MSC workers.</b> Without this code, a registration can’t be sent to the Workers’ Directorate.'), h: () => 'Enter your workforce code.', p: () => `You’re doing great, ${bro()}. Just type the 4 letters and 4 numbers the Workers’ Directorate gave you.`, a: () => codeBox() + `<p class="hint">No code yet? Ask the Workers’ Directorate, then come back. We’ll keep your answers on this device.${!APP.demoMode ? '' : ' For this demo, use <b>MSC-HOPE-2027</b>.'}</p>`, ok: () => { const i = $('code'), n = (i.value = window.DC.codePart(i.value)).length; return n === 8 ? '' : ['code', n ? 'Your code isn’t complete. It has 4 letters, then 4 numbers.' : 'Enter your workforce code to carry on.']; }, act: checkCode, next: 'Check my code' },
-    dob: { h: () => 'What’s your date of birth?', p: () => stage === 'fix' ? `Nearly there, ${bro()}.` : `You’re in, ${me()}! Welcome to the family.`, a: () => `<div class="three">${sel('day', 'Day', DAYS, { ph: 'Day' })}${sel('month', 'Month', MONTHS, { ph: 'Month' })}${sel('year', 'Year', Array.from({ length: 90 }, (_, i) => String(new Date().getFullYear() - 10 - i)), { ph: 'Year' })}</div>` + safe('lock', '<b>This is for the Workers’ Directorate.</b> No one else will see your year of birth or your age.'),
+    dob: { h: () => 'What’s your date of birth?', p: () => `${d.first} ${d.last}. What a lovely name!`, a: () => `<div class="three">${sel('day', 'Day', DAYS, { ph: 'Day' })}${sel('month', 'Month', MONTHS, { ph: 'Month' })}${sel('year', 'Year', Array.from({ length: 90 }, (_, i) => String(new Date().getFullYear() - 10 - i)), { ph: 'Year' })}</div>` + safe('lock', '<b>This is for the Workers’ Directorate.</b> No one else will see your year of birth or your age.'),
       ok: () => need('day', 'Choose the day you were born.') || need('month', 'Choose the month too.') || need('year', 'Choose the year too.') || badDate('day', 'month', 'year') },
-    email: { when: () => !user, foot: () => safe('message-circle', 'We’ll send a code to this address next, so use one you can open now.'), h: () => 'What’s your email address?', p: () => `Thank you, ${bro()}. That’s safe with us. You’ll use your email to sign in.`, a: () => txt('email', 'Email address', { type: 'email', auto: 'email', mode: 'email', max: 120 }), ok: () => /^\S+@\S+\.\S{2,}$/.test(val('email')) ? '' : ['email', 'That doesn’t look like an email address. Try something like name@example.com.'], skip: () => 'Already have an account? <b>Sign in</b>', onskip: () => go('single', 'signin') },
-    pass: { when: () => !user, h: () => 'Choose your password.', p: () => 'Let’s keep your account safe. Pick one only you know.', a: () => secretBox('new-password') + `<p class="hint">At least ${CFG.passwordMinLength} characters. A short sentence you’ll remember works well.${!APP.demoMode ? '' : ' This is a demo: please don’t use a real password.'}</p>` + AGREE(), ok: () => val('pass').length < CFG.passwordMinLength ? ['pass', `Make it a little longer: at least ${CFG.passwordMinLength} characters.`] : val('agree') ? '' : NOTAGREED, act: makeAccount },
+    email: { when: () => !user, foot: () => safe('message-circle', 'We’ll send a code to this address next, so use one you can open now.'), h: () => 'What’s your email address?', p: () => `You’re in, ${me()}! Welcome to the family. You’ll use your email to sign in.`, a: () => txt('email', 'Email address', { type: 'email', auto: 'email', mode: 'email', max: 120 }), ok: () => /^\S+@\S+\.\S{2,}$/.test(val('email')) ? '' : ['email', 'That doesn’t look like an email address. Try something like name@example.com.'], skip: () => 'Already have an account? <b>Sign in</b>', onskip: () => go('single', 'signin') },
+    pass: { when: () => !user, h: () => 'Choose your password.', p: () => 'Let’s keep your account safe. Pick one only you know.', a: () => secretBox('new-password') + `<p class="hint">At least ${CFG.passwordMinLength} characters. A short sentence you’ll remember works well.${!APP.demoMode ? '' : ' This is a demo: please don’t use a real password.'}</p>` + AGREE(), ok: () => val('pass').length < CFG.passwordMinLength ? ['pass', `Make it a little longer: at least ${CFG.passwordMinLength} characters.`] : val('agree') ? '' : NOTAGREED, tick: 1, act: makeAccount },
     otp: { when: () => !user, h: () => 'Enter the code from your email.', p: () => `Nearly there, ${me()}. We’ve sent it to ${d.email}.`, a: () => txt('otp', 'Code from your email', { cls: 'code', mode: 'numeric', max: 10, auto: 'one-time-code' }) + `<p class="hint">Nothing there? Look in your spam folder. If you already have an account with this email, <a href="signin.html?next=register.html">sign in</a> instead.${!APP.demoMode ? '' : ' For this demo, use <b>123456</b>.'}</p>`, ok: () => /^\d{6,10}$/.test(val('otp').replace(/\s/g, '')) ? '' : ['otp', 'Type the numbers from the newest email we sent you.'], act: confirmEmail, next: 'Confirm my email', skip: () => 'Send me a new code', onskip: resend },
-    agree: { when: () => !!user, h: () => 'May we keep your details?', p: () => `Nearly there, ${bro()}. You’re signed in as ${user.email}, so there’s just one thing left.`, a: AGREE, ok: () => val('agree') ? '' : NOTAGREED, act: send, next: 'Send my registration' },
+    agree: { when: () => !!user, h: () => 'May we keep your details?', p: () => `Nearly there, ${bro()}. You’re signed in as ${user.email}, so there’s just one thing left.`, a: AGREE, ok: () => val('agree') ? '' : NOTAGREED, tick: 1, act: send, next: 'Send my registration' },
 
     /* In between */
     back: { big: 1, foot: () => safe('lock', 'Your answers are kept on this device until you send them.'), back: () => user ? null : () => go('join', 'hello'), icon: 'heart', h: () => d.first ? `Welcome back, ${d.gender ? me() : d.first}!` : 'Welcome back!', p: () => 'We kept your answers, so you can carry on from where you stopped.', next: 'Carry on', act: () => { const s = d._back; delete d._back; stage = s.stage; at = s.at; return 'stay'; }, skip: () => 'That’s not me: start again', onskip: startAgain },
@@ -210,7 +216,8 @@
     street: { h: () => 'Where do you live?', p: () => `Thanks, ${bro()}. Only the Workers’ Directorate will see this.`, a: () => txt('street', 'Home address', { opt: 1, auto: 'street-address', max: 160 }) + txt('city', 'City and state', { opt: 1 }), skip: () => 'I’d rather not say', onskip: () => { d.street = d.city = ''; onward(); } },
     dept: { h: () => 'Choose your department.', p: () => `Where will you shine, ${me()}? Tap one to see what they do, and how you could help them thrive.`, a: deptCards },
     team: { when: () => dept().teams.length > 0, h: () => 'Choose your team.', p: () => fill(words(dept()).yay) + ` Which team in ${dept().name}?`, a: () => picks('team', dept().teams), skip: () => 'I’m not sure yet', onskip: () => { d.team = ''; onward(); } },
-    also: { h: () => 'Do you serve anywhere else?', p: () => (dept().teams.length ? '' : fill(words(dept()).yay) + ' ') + 'Tick any that apply. If it’s just the one, that’s perfectly fine.', a: () => '<div>' + others().map((x, i) => ck('also' + i, esc(x.name), '', d.also.indexOf(x.id) >= 0)).join('') + '</div>', save: () => { d.also = others().filter((x, i) => val('also' + i)).map(x => x.id); } },
+    also: { h: () => 'Do you serve anywhere else?', p: () => (dept().teams.length ? '' : fill(words(dept()).yay) + ' ') + 'Tick any that apply.', a: () => '<div>' + others().map((x, i) => ck('also' + i, esc(x.name), '', d.also.indexOf(x.id) >= 0)).join('') + '</div>', save: () => { d.also = others().filter((x, i) => val('also' + i)).map(x => x.id); }, tick: 1,
+      ok: () => ticked() ? '' : ['', 'Tick a department, or tap “No, just the one”.'], skip: () => 'No, just the one', onskip: () => { d.also = []; onward(); } },
     work: { h: () => 'What work do you do?', p: () => `Tell us a little about you, ${bro()}. Your skills could be a blessing here.`, a: () => sel('work', 'Kind of work', CFG.professionCategories, { opt: 1 }) + txt('job', 'Job title', { opt: 1 }), skip: () => 'Skip this', onskip: () => { d.work = d.job = ''; onward(); } },
     check: { h: () => `Did we get everything right, ${me()}?`, p: () => 'Have a quick look, then we’re done.', a: () => rows(details(1)), next: 'Yes, all correct!', act: finish },
     done: { big: 1, foot: () => verse('And whatsoever ye do, do it heartily, as to the Lord.', 'Colossians 3:23'), back: () => () => go('single', 'sent'), icon: 'check', face: 1, h: () => `You’re all set, ${me()}!`, p: () => 'The Workers’ Directorate will take a last look and release your Worker ID.', next: 'One last thing', act: () => { go('single', 'install'); return 'stay'; } },
@@ -226,22 +233,21 @@
     gender: { p: () => `Good to have you here, ${d.first}.` },
     called: { h: () => 'What would you like us to call you?', p: () => 'Pick the one you like to hear.' },
     last: { p: () => `Thank you, ${me()}. Now let’s complete your name.` },
-    marital: { p: () => 'Let’s bring your details up to date.' },
     code: { p: () => 'Just type the 4 letters and 4 numbers the Workers’ Directorate gave you.' },
-    dob: { p: () => stage === 'fix' ? PAGES.dob.p() : `That’s the right code, ${bro()}. Thank you.` },
-    email: { p: () => 'You’ll use it to sign in, so it’s your username.' },
+    dob: { p: () => 'Let’s bring your details up to date.' },
+    email: { p: () => `That’s the right code, ${bro()}. You’ll use your email to sign in.` },
     waiting: { h: () => `Thank you, ${me()}! You’re registered.` },
     approved: { h: () => `Welcome, ${me()}! You’ve been approved.`, p: () => 'Tell us where you serve, then your homepage opens.' },
     phone: { p: () => `Thank you, ${bro()}. Give us the best one to reach you on.` },
     dept: { h: () => `Where do you serve, ${me()}?`, p: () => 'Choose your main department.', a: () => picks('dept', depts.map(x => [x.id, x.name])) },
     team: { h: () => 'Which team are you in?', p: () => `Your team in ${dept().name}.`, skip: () => 'I’m not in a team' },
-    also: { h: () => 'Do you serve anywhere else?', p: () => 'Tick any that apply. If it’s just the one, that’s perfectly fine.' }
+    also: { h: () => 'Do you serve anywhere else?', p: () => 'Tick any that apply.' }
   };
   /** The page showing now, in the right words */
   const page = () => Object.assign({}, PAGES[at], serving() ? SERVING[at] : null);
   const LISTS = {
-    join: ['hello', 'congrats', 'trained', 'believe', 'first', 'gender', 'called', 'last', 'marital', 'since', 'code', 'dob', 'email', 'pass', 'otp', 'agree'],
-    fix: ['info', 'first', 'gender', 'called', 'last', 'marital', 'dob', 'trained', 'since', 'resend'],
+    join: ['hello', 'congrats', 'trained', 'believe', 'first', 'gender', 'called', 'last', 'dob', 'marital', 'since', 'code', 'email', 'pass', 'otp', 'agree'],
+    fix: ['info', 'first', 'gender', 'called', 'last', 'dob', 'marital', 'trained', 'since', 'resend'],
     more: ['approved', 'photo', 'phone', 'street', 'dept', 'team', 'also', 'work', 'check', 'done'],
     single: []
   };
@@ -334,6 +340,7 @@
     showShot();
     document.body.classList.toggle('with-scene', !!p.scene);    // phones show the photo on these pages only
     root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}<h1 tabindex="-1">${esc(p.h())}</h1>${p.p() ? `<p>${esc(p.p())}</p>` : ''}</header><section class="ans"><form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form>${p.foot && !edit ? `<div class="foot">${p.foot()}</div>` : ''}</section>`;
+    lightButton();
     window.scrollTo(0, 0);
     if (focus) root.querySelector('h1').focus({ preventScroll: true });
     if (fresh) { if (p.conf) window.MSCCelebrate(); else window.MSCCelebrate.stop(); }
@@ -400,6 +407,7 @@
     if (['pass', 'otp', 'photo'].indexOf(e.target.id) >= 0) return;
     e.target.removeAttribute('aria-invalid');
     collect(); keep();
+    if (e.target.type === 'checkbox') { lightButton(); if (ticked()) $('err').textContent = ''; }
   });
   root.addEventListener('change', e => { if (e.target.id === 'photo') choosePhoto(e.target); });
   root.addEventListener('click', e => {
@@ -547,6 +555,8 @@
   function resume(s) {
     d = Object.assign({ also: [] }, s.d);
     const joining = s.stage === 'join', i = LISTS[s.stage].indexOf(s.at);
+    // Date of birth moved to just after the surname (30 Dec 2026): someone already past it hasn't answered it yet
+    if (joining && !d.year && i > LISTS.join.indexOf('dob')) s.at = 'dob';
     // Started before the training date was asked: ask it first, then carry on from there
     if (joining && i > 2 && !d.tyear && !serving()) { d.then = s.at; s.at = 'trained'; }
     if (d.then || (joining ? begun(s) : i > 1)) { d._back = { stage: s.stage, at: s.at }; stage = 'single'; at = 'back'; draw(); }
