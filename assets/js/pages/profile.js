@@ -1,7 +1,7 @@
 /* ==========================================================================
    MSC Workforce — My Profile (profile.html)
    Fills each <dd data-profile="…"> and <dd data-consent="…"> from the
-   worker's record. Read only for now, except notification choices (2.8).
+   worker's record. Read only for now, except the photo and how to be notified.
    ========================================================================== */
 (function () {
   'use strict';
@@ -45,8 +45,21 @@
         (key === 'location' && w.id ? ' <button class="btn btn-outline btn-sm consent-change" type="button" id="location-change" data-location-change>' +
           (yes ? 'Turn off' : 'Turn on') + '<span class="sr-only">: Allow location check-in</span></button>' : '');
     });
+    // "Show my photo": the worker's to change any time (set_photo_visible)
+    var pic = document.querySelector('[data-consent="photo"]');
+    if (pic) pic.innerHTML = '<label class="switch"><input type="checkbox" role="switch" id="photo-visible"' + (consents.photo !== false ? ' checked' : '') + ' aria-label="Show my photo to workers in my department"></label>';
   }
   showConsents();
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'photo-visible') return;
+    var i = e.target, on = i.checked, Save = window.MSCSave, UI = window.MSCAdmin;
+    i.disabled = true;
+    Promise.resolve(Save.save(function (db) { return db.rpc('set_photo_visible', { p_given: on }); }, function () {
+      consents.photo = on;
+      UI.toast((on ? 'Your department can see your photo' : 'Your photo is hidden from your department') + Save.note + '.');
+    })).catch(function (err) { i.checked = !on; UI.toast((err && err.message) || 'That couldn’t be saved. Try again.'); })
+      .then(function () { i.disabled = false; i.focus(); });
+  });
 
   // Saved by set_location_checkin, which only changes the signed-in worker's
   // own choice and keeps a record of each change (Step 5.3).
@@ -67,29 +80,43 @@
     });
   });
 
-  // Notification choices (Step 2.8): one tick box per kind, from
-  // APP.notifications.kinds. Connected: saved by set_notification_choices,
-  // which only changes the signed-in worker's own choices.
-  var kinds = (window.APP.notifications || {}).kinds || {}, notify = w.notify || {};
-  var listEl = document.getElementById('notify-list'), form = document.getElementById('notify-form');
-  if (listEl && form) {
-    listEl.innerHTML = Object.keys(kinds).filter(function (k) { return kinds[k].choice; }).map(function (k) {
-      return '<label class="check"><input type="checkbox" name="' + k + '"' + (notify[k] !== false ? ' checked' : '') + '>' +
-        '<span><span class="check-title">' + window.MSC.esc(kinds[k].choice) + '</span></span></label>';
+  // App or email, for each notification (30 Dec 2026): one row per kind, from
+  // APP.notifications.kinds. A switch saves as soon as it's tapped.
+  // Connected: set_notification_choices only changes the signed-in person's own.
+  var kinds = (window.APP.notifications || {}).kinds || {}, listEl = document.getElementById('notify-list');
+  var ways = { app: Object.assign({}, w.notify), email: Object.assign({}, w.notifyEmail) };
+  var reviews = M.canSee(M.findModule('registrations') || { roles: [] });
+  if (listEl) {
+    listEl.innerHTML = Object.keys(kinds).filter(function (k) {
+      return kinds[k].choice && (kinds[k].office ? reviews : !w.office);
+    }).map(function (k) {
+      var t = window.MSC.esc(kinds[k].choice), box = function (way, word) {
+        return '<td><label class="switch"><input type="checkbox" role="switch" data-way="' + way + '" data-kind="' + k + '"' + (ways[way][k] !== false ? ' checked' : '') +
+          ' aria-label="' + t + ': ' + word + '"></label></td>';
+      };
+      return '<tr><th scope="row">' + t + '</th>' + box('app', 'in the app') + box('email', 'by email') + '</tr>';
     }).join('');
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var choices = {}, Save = window.MSCSave, UI = window.MSCAdmin, db = Save && Save.client();
-      Object.keys(kinds).forEach(function (k) { if (form.elements[k]) choices[k] = form.elements[k].checked; });
-      var done = function () { w.notify = choices; UI.toast('Notification choices saved' + Save.note + '.'); };
+    listEl.addEventListener('change', function (e) {
+      var i = e.target, way = i.getAttribute('data-way'), kind = i.getAttribute('data-kind'), on = i.checked, one = {};
+      var Save = window.MSCSave, UI = window.MSCAdmin, db = Save.client();
+      one[way] = {}; one[way][kind] = on;
+      var done = function () {
+        ways[way][kind] = on;
+        UI.toast((way === 'app' ? 'App' : 'Email') + (on ? ' turned on' : ' turned off') + Save.note + '.');
+      };
       if (!db) { done(); return; }
-      db.rpc('set_notification_choices', { p: choices }).then(function (r) {
-        if (r.error) throw r.error;
-        done();
-      }).catch(function (err) {
+      i.disabled = true;
+      db.rpc('set_notification_choices', { p: one }).then(function (r) { if (r.error) throw r.error; done(); }).catch(function (err) {
+        i.checked = !on;
         UI.toast(/fetch|network/i.test((err && err.message) || '') ? 'No connection. Check the internet and try again.' : 'Couldn’t save: ' + ((err && err.message) || 'try again') + '.');
-      });
+      }).then(function () { i.disabled = false; i.focus(); });
     });
+  }
+
+  // An office account has no worker record: only its photo, notifications and sign-in
+  if (w.office) {
+    document.querySelectorAll('[data-worker-only]').forEach(function (el) { el.hidden = true; });
+    document.getElementById('profile-who').textContent = info.roleName;
   }
 
   // Coming from "My Departments" or Notifications: move focus to that section

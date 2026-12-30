@@ -43,7 +43,7 @@
     if (!canManage) $('list-lead').textContent = 'Your department, its leaders and how many workers serve in it. Only the Workers’ Directorate can change departments.';
 
     // Church-wide figures: Directorate only
-    var showSummary = role === 'directorate';
+    var showSummary = role === 'directorate' || role === 'pastor';
     $('summary-section').hidden = !showSummary;
     if (showSummary) {
       var s = WF.summary();
@@ -86,7 +86,7 @@
     $('edit-department').hidden = !canManage;
     // Statistics (Step 3.7): the Directorate for any department, a Department Head for their own
     var stats = WF.scopeOf(M.role, 'viewStatistics'), me = DEMO.currentWorker || {};
-    $('department-statistics').hidden = !(stats === 'all' || (stats === 'dept' && d.id === me.departmentId));
+    $('department-statistics').hidden = !(stats === 'all' || (stats === 'dept' && d.id === (me.leads || me.departmentId)));
     $('department-statistics').href = 'statistics.html?d=' + encodeURIComponent(d.id);
 
     var m = WF.departmentMembers(d.id);

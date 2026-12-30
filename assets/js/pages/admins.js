@@ -1,0 +1,145 @@
+/* ==========================================================================
+   MSC Workforce — Admins and Access (admins.html), the Directorate only
+   - Whole church: give_access / remove_access. Kinds and words: APP.access.
+   - Departments: choosing a Minister-in-Charge, Head or Assistant Head
+     (set_department_leaders) gives that person access to that department, and
+     takes it from whoever held it (the database does both).
+   admins.html?give=<worker id> opens the form with that person chosen.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var M = window.MSCW, WF = window.WF, UI = window.MSCAdmin, Save = window.MSCSave;
+  if (!M || !WF || M.denied) return;
+  var APP = window.APP, DEMO = window.DEMO, KINDS = APP.access, esc = M.esc, icon = window.icon;
+  var me = DEMO.currentWorker || {}, connected = APP.dataMode === 'connected', $ = function (id) { return document.getElementById(id); };
+  var list = [];     // [{ profileId, workerId, role, me }]
+
+  function registered(w) { return !connected || !!w.profileId; }
+  function byName(a, b) { return (a.firstName + a.lastName).localeCompare(b.firstName + b.lastName); }
+
+  function faceOf(w, isMe) {
+    if (w) return WF.face(w);
+    return '<span class="avatar" aria-hidden="true">' + (isMe ? '<img src="' + esc(me.photoSmall || me.photo || APP.officePhoto) + '" alt="">' : icon('user')) + '</span>';
+  }
+  function churchHTML() {
+    return Object.keys(KINDS).map(function (role) {
+      return list.filter(function (x) { return x.role === role; }).map(function (x) {
+        var w = x.workerId ? WF.byId(x.workerId) : null, name = w ? WF.displayName(w) : 'Workers’ Directorate';
+        return '<li class="access-row">' + faceOf(w, x.me) + '<div class="access-who"><b>' + esc(name) + (x.me ? ' (you)' : '') + '</b>' +
+          '<span>' + esc(KINDS[role].name) + '</span></div>' +
+          (x.me && role === 'directorate' ? '' : '<button class="btn-link" type="button" data-act="remove|' + esc(x.profileId + '|' + role) + '">Remove<span class="sr-only"> ' + esc(KINDS[role].name + ' access from ' + name) + '</span></button>') + '</li>';
+      }).join('');
+    }).join('');
+  }
+  function departmentsHTML() {
+    return (DEMO.departments || []).filter(function (d) { return d.active !== false; }).map(function (d) {
+      return '<section class="card page-section" aria-labelledby="d-' + esc(d.id) + '"><h3 class="card-title" id="d-' + esc(d.id) + '">' + esc(d.name) + '</h3><ul class="access-list" role="list">' +
+        WF.leadership(d).map(function (l) {
+          var w = l.worker;
+          return '<li class="access-row">' + (w ? WF.face(w) : '<span class="avatar is-empty" aria-hidden="true">' + icon('user') + '</span>') +
+            '<div class="access-who"><b>' + esc(w ? WF.displayName(w) : 'Nobody yet') + '</b><span>' + esc(l.position.label) + (w && !registered(w) ? ' · starts when they register' : '') + '</span></div>' +
+            '<button class="btn-link" type="button" data-act="lead|' + esc(d.id + '|' + l.position.key) + '">' + (w ? 'Change' : 'Choose') + '<span class="sr-only"> ' + esc(l.position.label + ', ' + d.name) + '</span></button></li>';
+        }).join('') + '</ul></section>';
+    }).join('');
+  }
+  function render() { $('church-list').innerHTML = churchHTML(); $('departments').innerHTML = departmentsHTML(); WF.showFaces(); }
+
+  function reload() {
+    if (!connected) return Promise.resolve();
+    return Save.client().rpc('access_list').then(function (r) {
+      if (r.error) throw r.error;
+      list = (r.data || []).map(function (x) { return { profileId: x.profile_id, workerId: x.worker_id, role: x.role_key, me: x.is_me }; });
+    });
+  }
+
+  function give(chosen) {
+    var people = WF.officialWorkers().filter(registered).sort(byName);
+    if (!people.length) { UI.confirm({ title: 'Nobody to choose yet', message: 'People can be given access once they have registered in the app.', confirmLabel: 'OK', onConfirm: function () {} }); return; }
+    UI.openForm({
+      title: 'Give access', submitLabel: 'Give access',
+      intro: 'For the whole church. For one department, choose its leaders on the page instead.',
+      fields: [
+        { name: 'who', label: 'Who', type: 'select', required: true, value: chosen || '',
+          hint: connected ? 'Only people who have registered in the app are listed.' : '',
+          options: [{ value: '', label: 'Choose a person' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) + ' (' + ((WF.department(w.departmentId) || {}).abbr || '') + ')' }; })) },
+        { name: 'role', label: 'Access', type: 'custom', html: Object.keys(KINDS).map(function (k) {
+          return '<label class="check"><input type="radio" name="kind" value="' + k + '"><span><span class="check-title">' + esc(KINDS[k].name) + '</span><span class="check-desc">' + esc(KINDS[k].does) + '</span></span></label>'; }).join('') }
+      ],
+      onReady: function (form) {               // the button lights up once both are chosen
+        var go = form.querySelector('[type="submit"]'), check = function () { go.disabled = !(form.elements.who.value && form.querySelector('[name="kind"]:checked')); };
+        form.addEventListener('change', check); check();
+      },
+      collect: function (form) { var r = form.querySelector('[name="kind"]:checked'); return { role: r ? r.value : '' }; },
+      validate: function (v) {
+        var e = {};
+        if (!v.who) e.who = 'Choose a person.';
+        if (!v.role) e.role = 'Choose the kind of access.';
+        else if (list.some(function (x) { return x.workerId === v.who && x.role === v.role; })) e.role = 'They already have this access.';
+        return e;
+      },
+      onSave: function (v) {
+        return Save.save(function (db) { return db.rpc('give_access', { p_worker: v.who, p_role: v.role }); }, function () {
+          var w = WF.byId(v.who);
+          if (!connected) list.push({ profileId: v.who, workerId: v.who, role: v.role });
+          else reload().then(render, function () {});
+          render();
+          UI.toast(WF.displayName(w) + ' now has ' + KINDS[v.role].name + ' access' + Save.note + '.');
+        });
+      }
+    });
+  }
+
+  function remove(profileId, role) {
+    var x = list.filter(function (y) { return y.profileId === profileId && y.role === role; })[0];
+    if (!x) return;
+    var w = x.workerId ? WF.byId(x.workerId) : null, name = w ? WF.displayName(w) : 'this account';
+    UI.confirm({
+      title: 'Remove ' + KINDS[role].name + ' access?', message: name.charAt(0).toUpperCase() + name.slice(1) + ' will no longer have it. Anything else they do in the app stays the same.', confirmLabel: 'Remove',
+      onConfirm: function () {
+        return Save.save(function (db) { return db.rpc('remove_access', { p_profile: profileId, p_role: role }); }, function () {
+          list = list.filter(function (y) { return y !== x; });
+          render();
+          UI.toast('Access removed' + Save.note + '.');
+        });
+      }
+    });
+  }
+
+  function lead(deptId, key) {
+    var d = WF.department(deptId), pos = APP.positions.filter(function (p) { return p.key === key; })[0], now = (d.leaders || {})[key] || '';
+    var others = APP.positions.filter(function (p) { return p.key !== key; }).map(function (p) { return (d.leaders || {})[p.key]; });
+    var people = WF.departmentMembers(deptId).unique.filter(function (w) { return others.indexOf(w.id) === -1; }).sort(byName);
+    UI.openForm({
+      title: pos.label, submitLabel: 'Save', intro: d.name,
+      fields: [{ name: 'who', label: 'Who', type: 'select', required: true, value: now, hint: 'Active members of this department who don’t hold another position in it.',
+        options: [{ value: '', label: 'Nobody' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) }; })) }],
+      onSave: function (v) {
+        var leaders = {}; leaders[key] = v.who || null;
+        return Save.save(function (db) { return db.rpc('set_department_leaders', { p_department: deptId, p_leaders: leaders }); }, function () {
+          d.leaders[key] = v.who || null;
+          render();
+          UI.toast((v.who ? WF.displayName(WF.byId(v.who)) + ' is now ' + pos.label : pos.label + ' is now empty') + Save.note + '.');
+        });
+      }
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.getAttribute('data-act').split('|');
+    if (a[0] === 'remove') remove(a[1], a[2]);
+    if (a[0] === 'lead') lead(a[1], a[2]);
+  });
+  $('give').addEventListener('click', function () { give(); });
+
+  // Demo: this account, a pastor and an attendance officer
+  if (!connected) list = [{ profileId: 'office', workerId: '', role: 'directorate', me: true }, { profileId: 'w09', workerId: 'w09', role: 'pastor' }, { profileId: 'w16', workerId: 'w16', role: 'attendance_officer' }];
+  reload().then(function () {
+    render();
+    var ask = new URLSearchParams(location.search).get('give');
+    if (ask && WF.byId(ask)) give(ask);
+  }).catch(function () {
+    $('church-list').innerHTML = '<li class="hint">We couldn’t load this list. Check your internet and open the page again.</li>';
+    $('departments').innerHTML = departmentsHTML(); WF.showFaces();
+  });
+})();

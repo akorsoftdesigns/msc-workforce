@@ -161,13 +161,15 @@
   const door = (key, t) => `<button type="button" class="door ${key}" data-door="${key}">${t}${icon('arrow-right')}</button>`;
   const SAMPLES = () => `<div class="eg">${[['', 'Like this'], ['shades', 'No sunglasses'], ['group', 'Just you'], ['far', 'Not dark or far']].map(([k, t]) => `<figure${k ? '' : ' class="yes"'}><div>${face(k)}</div><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
   const pickBtn = (id, look, ic, words, cam) => `<input type="file" id="${id}" accept="image/*"${cam ? ' capture="user"' : ''} aria-describedby="photo-note"><label for="${id}" class="${look}">${icon(ic)}${words}</label>`;
+  /** An office account (a role, no worker record) adding its own photo: nobody checks it, and there's no Worker ID */
+  const office = () => !!(worker && worker.office);
   function photoArea() {
     if (crop) return cropArea();
     return `<div class="face">${photo.url ? `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>`   : `<label for="photo" class="drop" aria-hidden="true">${icon('camera')}<b>Add photo</b></label>`}
       ${photo.url ? '<div class="two"><button type="button" class="pick" data-adjust>' + icon('turn-right') + 'Adjust</button>' + pickBtn('photo', 'pick', 'upload', 'Change') + '</div>'
         : pickBtn('photo', 'go', 'upload', 'Upload a photo') + (I.isPhone() ? pickBtn('snap', 'pick', 'camera', 'Take a photo', 1) : '')}</div>
-      ${photo.url ? '' : SAMPLES() + '<ul class="rules"><li>Plain background, dressed as for church</li><li>A recent picture, with no filters</li></ul>'}
-      <p class="${photo.url ? 'sr-only' : 'safe'}" id="photo-note">${icon('info')}<span>The Workers’ Directorate checks every photo. If yours doesn’t follow the rules, they can take it down and ask you for a new one.</span></p>`;
+      ${photo.url ? '' : SAMPLES() + '<ul class="rules"><li>Plain background, dressed as for church</li><li>A recent picture, with no filters</li>' + (office() ? '' : '<li>Workers in your department will see it with your name</li>') + '</ul>'}
+      <p class="${photo.url || office() ? 'sr-only' : 'safe'}" id="photo-note">${icon('info')}<span>${office() ? 'A clear picture of your face.' : 'The Workers’ Directorate checks every photo. If yours doesn’t follow the rules, they can take it down and ask you for a new one.'}</span></p>`;
   }
   const FACE = () => d.gender === 'Female' ? 'beautiful' : 'handsome';
 
@@ -248,7 +250,7 @@
     goodnews: { big: 1, full: 1, icon: 'check-circle', conf: 1, h: () => `Congratulations, ${me()}!`, p: () => 'The Workers’ Directorate has approved you. Welcome to the MSC Workforce!', next: 'Thank you!',
       act: () => { const then = d._then; d.cheered = true; delete d._then; if (then) { at = then; return 'stay'; } } },
     approved: { big: 1, foot: () => safe('smartphone', 'Have a clear photo of your face ready, or take one with your phone.'), icon: 'heart', h: () => `Let’s finish up, ${me()}.`, p: () => 'Just a few more details, then your homepage opens.', next: 'Let’s go' },
-    photo: { tall: 1, h: () => crop ? 'Make it fit the ring.' : photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => crop ? 'Move, zoom or turn it until your face fills the ring.' : photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => crop || photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], get next() { return crop ? 'Use this photo' : 'Yes, that’s me!'; }, hide: () => !photo.url && !crop, act: () => { if (crop) return savePhoto(); } },
+    photo: { tall: 1, h: () => crop ? 'Make it fit the ring.' : photo.url && office() ? 'Looking good!' : photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => crop ? 'Move, zoom or turn it until your face fills the ring.' : photo.url && office() ? 'Your new photo is saved.' : photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : office() ? 'It shows at the top of every screen.' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => crop || photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], get next() { return crop ? 'Use this photo' : 'Yes, that’s me!'; }, hide: () => !photo.url && !crop, act: () => { if (crop) return savePhoto(); } },
     phone: { foot: () => verse('Bear ye one another’s burdens.', 'Galatians 6:2'), h: () => 'What’s your phone number?', p: () => 'We’d love to be able to reach you, superstar!', a: phoneBox, save: () => readPhone(), ok: () => readPhone(true) ? '' : ['number', val('number') ? 'That number doesn’t look right. Check the country and the digits.' : 'Enter a phone number we can call.'] },
     street: { h: () => 'Where do you live?', p: () => `Thanks, ${bro()}. Only the Workers’ Directorate will see this.`, a: addressBoxes,
       ok: () => need('street', 'Enter your street address, or tap “I’d rather not say”.') || need('city', 'Enter your city.') || need('state', 'Choose your state.') || (ZIP.test(val('zip')) ? '' : ['zip', 'Enter your ZIP code, such as 20877.']),
@@ -648,7 +650,7 @@
       const path = worker.id + '/' + Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') + '.jpg';
       const store = db.storage.from('worker-photos');
       return store.upload(path, blob, { contentType: 'image/jpeg' }).then(r => { if (r.error) throw r.error; })
-        .then(() => rpc('set_my_photo', { p_path: path }))
+        .then(() => rpc(office() ? 'set_office_photo' : 'set_my_photo', { p_path: path }))
         .then(old => { if (old) store.remove([old]).then(() => {}, () => {}); });
     }).then(() => {
       photo = { url: URL.createObjectURL(blob), saved: true, note: '' };
@@ -710,7 +712,12 @@
       ]).then(r => {
         worker = r[0]; reg = r[1];
         if (worker) return part2();
-        if (r[2]) { home(); return; }                 // a role holder who isn't a worker
+        if (r[2]) {                                   // a role holder who isn't a worker
+          if (location.hash !== '#photo') { home(); return; }
+          worker = { id: user.id, office: true };
+          go('single', 'newphoto');
+          return;
+        }
         const x = reg && reg.answers;
         if (x && reg.status !== 'approved' && reg.status !== 'linked') {
           d = { also: [], serving: x.workerKind === 'serving', first: x.firstName, middle: x.middleName, last: x.lastName, gender: x.gender, called: x.callMe === 'name' ? 'name' : 'title', marital: x.maritalStatus, agree: true,

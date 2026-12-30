@@ -26,20 +26,25 @@
       <div class="page page-narrow">
 
         <div class="page-head profile-head">
-          <span class="avatar avatar-xl" aria-hidden="true" data-worker="initials"></span>
+          <a class="photo-edit" href="register.html#photo" tabindex="-1" aria-hidden="true">
+            <span class="avatar avatar-xl" data-worker="initials"></span>
+            <span class="photo-edit-mark" data-icon="camera"></span>
+          </a>
           <div>
             <p class="eyebrow">Workspace</p>
             <h1 class="page-title">My Profile</h1>
-            <p class="lead"><span data-worker="fullName"></span> · <span class="nowrap" data-worker="regNo"></span></p>
+            <p class="lead" id="profile-who"><span data-worker="fullName"></span> · <span class="nowrap" data-worker="regNo"></span></p>
+            <a class="btn btn-outline btn-sm" href="register.html#photo">Change photo</a>
           </div>
         </div>
 
-        <p class="note profile-note">
+        <!-- data-worker-only: hidden for an office account, which has no worker record -->
+        <p class="note profile-note" data-worker-only>
           <span data-icon="help"></span>
           <span>You can’t edit these details here yet. Please ask the Workers’ Directorate to correct anything that’s wrong.</span>
         </p>
 
-        <section class="card page-section" aria-labelledby="personal-title">
+        <section class="card page-section" aria-labelledby="personal-title" data-worker-only>
           <h2 class="card-title" id="personal-title">Personal details</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Title</dt><dd data-profile="title"></dd></div>
@@ -51,10 +56,9 @@
             <div class="detail-row"><dt>Marital status</dt><dd data-profile="maritalStatus"></dd></div>
           </dl>
           <p class="hint detail-hint">Only the Workers’ Directorate can see your year of birth and marital status. Other workers see your birthday (day and month), so we can celebrate you.</p>
-          <a class="card-link" href="register.html#photo">Change my photo <span data-icon="arrow-right"></span></a>
         </section>
 
-        <section class="card page-section" aria-labelledby="contact-title">
+        <section class="card page-section" aria-labelledby="contact-title" data-worker-only>
           <h2 class="card-title" id="contact-title">Contact details</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Email</dt><dd data-profile="email"></dd></div>
@@ -64,7 +68,7 @@
           <p class="hint detail-hint">Only the Workers’ Directorate can see your home address.</p>
         </section>
 
-        <section class="card page-section" id="service" aria-labelledby="service-title" tabindex="-1">
+        <section class="card page-section" id="service" aria-labelledby="service-title" tabindex="-1" data-worker-only>
           <h2 class="card-title" id="service-title">Where I serve</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Registration no.</dt><dd data-profile="regNo"></dd></div>
@@ -78,26 +82,23 @@
           </dl>
         </section>
 
-        <section class="card page-section" id="privacy" aria-labelledby="privacy-title" tabindex="-1">
+        <section class="card page-section" id="privacy" aria-labelledby="privacy-title" tabindex="-1" data-worker-only>
           <h2 class="card-title" id="privacy-title">My privacy choices</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Agreed to the privacy notice</dt><dd data-consent="processing"></dd></div>
-            <div class="detail-row"><dt>Show my photo to other workers</dt><dd data-consent="photo"></dd></div>
-            <div class="detail-row"><dt>Email me reminders and announcements</dt><dd data-consent="email"></dd></div>
+            <div class="detail-row"><dt>Show my photo to workers in my department</dt><dd data-consent="photo"></dd></div>
             <div class="detail-row"><dt>Allow location check-in at meetings</dt><dd data-consent="location"></dd></div>
           </dl>
         </section>
 
         <section class="card page-section" id="notify" aria-labelledby="notify-title" tabindex="-1">
-          <h2 class="card-title" id="notify-title">Notifications</h2>
-          <form id="notify-form" novalidate>
-            <fieldset class="notify-choices">
-              <legend>Tell me in the app</legend>
-              <div id="notify-list"></div>
-            </fieldset>
-            <p class="hint">Notifications stay inside the app. No emails are sent for now; email copies can be added later, and you’ll be able to choose them here.</p>
-            <button class="btn btn-primary btn-sm" type="submit">Save my choices</button>
-          </form>
+          <!-- One row per kind, saved as soon as a switch is tapped (profile.js; words: APP.notifications) -->
+          <h2 class="card-title" id="notify-title">How should we tell you?</h2>
+          <table class="ways" aria-labelledby="notify-title">
+            <thead><tr><th scope="col"><span class="sr-only">Notification</span></th><th scope="col">App</th><th scope="col">Email</th></tr></thead>
+            <tbody id="notify-list"></tbody>
+          </table>
+          <p class="hint detail-hint">For a pop-up on your phone too, <a href="notifications.html#alerts">turn on phone alerts</a>.</p>
         </section>
 
         <section class="card page-section install-card" id="install-app" aria-labelledby="install-title" tabindex="-1" data-install-panel>

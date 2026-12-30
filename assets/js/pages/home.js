@@ -36,6 +36,16 @@
     statusEl.className = 'pill pill-on-blue status-' + info.status;
   }
 
+  // An office account has no worker record, so no number or Worker ID: its role, and its first job
+  if (w.office) {
+    statusEl.textContent = 'Administrator';
+    document.getElementById('id-banner-name').textContent = info.roleName;
+    document.getElementById('id-banner-number').hidden = true;
+    var link = document.getElementById('id-banner-link'), regs = M.findModule('registrations');
+    link.hidden = !regs || !M.canSee(regs);
+    if (!link.hidden) { link.href = M.hrefFor(regs); link.innerHTML = window.icon('clipboard') + ' Open Registrations'; }
+  }
+
   // "My service" card
   var service = document.getElementById('my-service');
   if (service) {

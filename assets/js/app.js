@@ -88,6 +88,7 @@
       regNo: w.status === 'pending' ? 'Given once approved' : w.idPending ? 'On its way' : (w.regNo || ''),
       unit: [w.department, w.team].filter(Boolean).join(' · '),
       roleLabel: roleObj.label || '',
+      roleName: (roleObj.label || '').replace(/ \(.*\)$/, '').replace(/'/g, '’'),
       status: w.status || 'pending',
       birthday: birthday,
       // For the worker and the Directorate only
@@ -285,7 +286,22 @@
     } else {
       settle();
     }
+    // A tab bounces when touched. The one you're on stays put: it bounces and goes back to the top.
+    bottom.addEventListener('pointerdown', function (e) { var tab = e.target.closest('.bottom-link'); if (tab) bounce(tab); });
+    bottom.addEventListener('click', function (e) {
+      var tab = e.target.closest('a[aria-current="page"]');
+      if (!tab || isInner) return;
+      e.preventDefault();
+      if (e.detail === 0) bounce(tab);                                   // keyboard: no touch came first
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
     try { if (tabIndex !== -1) sessionStorage.setItem(STORE_TAB, String(tabIndex)); } catch (err) { /* blocked */ }
+  }
+
+  function bounce(tab) {
+    [tab].concat(tab.matches('[aria-current="page"], .is-active') ? [bottom] : []).forEach(function (el) {
+      el.classList.remove('is-bouncing'); void el.offsetWidth; el.classList.add('is-bouncing');
+    });
   }
 
   // "More" sheet (native <dialog>: handles focus and the Esc key)
@@ -405,7 +421,7 @@
   // Their photo in place of their initials: in the top bar, on Home and on My Profile.
   // Connected, a small copy arrives just after the page (data.js: mscw:photo).
   function showMyPhoto() {
-    var pic = worker.photoSmall || worker.photo;
+    var pic = worker.photoSmall || worker.photo || (worker.office && !worker.photoPath && APP.officePhoto);
     if (!pic && worker.firstName) return;                    // the initials stay
     document.querySelectorAll('.avatar[data-worker="initials"]:not(#card-photo)').forEach(function (el) {
       el.innerHTML = !pic ? icon('user') : '<img src="' + esc(el.classList.contains('avatar-xl') && worker.photo || pic) + '" alt="">';

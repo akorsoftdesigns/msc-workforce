@@ -83,7 +83,7 @@
   function canExcuse(e, w) {
     var role = M.role;
     if (role === 'directorate') return true;
-    if (role === 'dept_head' && w && (w.departmentId === me.departmentId || (w.secondaryDepartments || []).indexOf(me.departmentId) !== -1)) return true;
+    if (role === 'dept_head' && w && (w.departmentId === (me.leads || me.departmentId) || (w.secondaryDepartments || []).indexOf((me.leads || me.departmentId)) !== -1)) return true;
     if (role === 'attendance_officer') return false;
     return EV.canManage(role, e.departmentId, e.teamId) || (!!e.organiserId && e.organiserId === me.id);
   }

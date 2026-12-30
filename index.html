@@ -34,16 +34,14 @@
 
         <!-- Worker summary -->
         <section class="id-banner" aria-labelledby="id-banner-name">
-          <div class="id-banner-person">
-            <span class="avatar avatar-lg" aria-hidden="true" data-worker="initials"></span>
-            <div>
-              <p><span id="worker-status" class="pill pill-on-blue"></span></p>
-              <h2 class="id-banner-name" id="id-banner-name" data-worker="fullName"></h2>
-              <p>Registration no. <strong data-worker="regNo"></strong></p>
-              <p data-worker="unit"></p>
-            </div>
+          <!-- No photo here: it's already in the top bar -->
+          <div>
+            <p><span id="worker-status" class="pill pill-on-blue"></span></p>
+            <h2 class="id-banner-name" id="id-banner-name" data-worker="fullName"></h2>
+            <p id="id-banner-number">Registration no. <strong data-worker="regNo"></strong></p>
+            <p data-worker="unit"></p>
           </div>
-          <a class="btn btn-primary" data-module="id" href="id.html">
+          <a class="btn btn-primary" id="id-banner-link" data-module="id" href="id.html">
             <span data-icon="id-card"></span> Show my Worker ID
           </a>
         </section>

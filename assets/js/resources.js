@@ -27,7 +27,7 @@
   function reaches(perm, deptId) {
     var sc = WF.scopeOf(M.role, perm);
     if (sc === 'all') return true;
-    return (sc === 'dept' || sc === 'team') && !!deptId && deptId === me().departmentId;
+    return (sc === 'dept' || sc === 'team') && !!deptId && deptId === (me().leads || me().departmentId);
   }
   function canManage(deptId) { return reaches('manageResources', deptId); }
   function isLeader(deptId) { return reaches('readLeaderResources', deptId); }

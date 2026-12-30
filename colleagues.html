@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Colleagues · MSC Workforce</title>
+  <meta name="theme-color" content="#FFFFFF">
+  <!-- Demo: keep out of search engines until the church approves going public -->
+  <meta name="robots" content="noindex, nofollow">
+  <!-- App icons (Step 5.1). The manifest is added by install.js on https only. -->
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="MSC Workforce">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<!-- My Colleagues (30 Dec 2026): the active workers in the signed-in worker's own
+     departments. Name, photo, team and position only: the database action
+     my_colleagues gives nothing else. Script: assets/js/pages/colleagues.js -->
+<body data-page="colleagues">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="app" id="app">
+    <main id="main" class="app-main" tabindex="-1">
+      <div class="page">
+        <div class="page-head">
+          <h1 class="page-title">My Colleagues</h1>
+          <p class="lead">The people you serve with. Tap a photo to see it larger.</p>
+        </div>
+        <div class="field page-section" id="find-field" hidden>
+          <label class="label" for="find">Find someone</label>
+          <input class="input" id="find" type="search" autocomplete="off">
+        </div>
+        <div id="groups" aria-live="polite"></div>
+      </div>
+    </main>
+  </div>
+
+  <noscript><p style="padding:24px">Please turn on JavaScript to use MSC Workforce.</p></noscript>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/icons.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/install.js"></script>
+  <script src="assets/js/offline.js"></script>
+  <!-- data.js loads the demo data or the database, then these (in order) -->
+  <script src="assets/js/data.js"
+          data-then="assets/js/workforce.js
+                     assets/js/app.js
+                     assets/js/admin-ui.js
+                     assets/js/pages/colleagues.js"></script>
+</body>
+</html>

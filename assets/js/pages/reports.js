@@ -37,12 +37,12 @@
   /* ---- Reading ---------------------------------------------------------------- */
   function demoEvents(from, to) {
     var role = M.role, me = DEMO.currentWorker || {};
-    var mine = function (w) { return w.departmentId === me.departmentId || (w.secondaryDepartments || []).indexOf(me.departmentId) !== -1; };
+    var mine = function (w) { return w.departmentId === (me.leads || me.departmentId) || (w.secondaryDepartments || []).indexOf((me.leads || me.departmentId)) !== -1; };
     return (DEMO.events || []).filter(function (e) {
       if (e.status !== 'scheduled') return false;
       var inRange = (e.sessions || []).some(function (s) { var d = EV.fromISO(s.startsAt).date; return d >= from && d <= to; });
       if (!inRange) return false;
-      if (ATT.canRecord(e) || role === 'directorate') return true;
+      if (ATT.canRecord(e) || role === 'directorate' || role === 'pastor') return true;
       return role === 'dept_head' && WF.allWorkers().some(function (w) { return mine(w) && EV.isInvited(e, w); });
     }).map(function (e) {
       var list = EV.sessions(e), c = EV.category(e.categoryId);

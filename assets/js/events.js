@@ -105,8 +105,8 @@
       (d.teams || []).forEach(function (t) { if (me.id && t.leaderId === me.id) found = found || t; });
     });
     if (found) return found;
-    var dept = WF.department(me.departmentId);
-    return dept ? (dept.teams || []).filter(function (t) { return t.name === me.team; })[0] || null : null;
+    var dept = WF.department((me.leads || me.departmentId));
+    return dept ? (dept.teams || []).filter(function (t) { return t.name === (me.leadsTeam || me.team); })[0] || null : null;
   }
   /* perm: the permission in APP.permissions; events by default. Announcements
      (Step 3.2) use the same reach rules with 'postAnnouncements'. */
@@ -116,8 +116,8 @@
     var sc = scope(role, perm), me = DEMO.currentWorker || {};
     if (sc === 'all') return true;
     if (sc === 'dept') {
-      if (teamId) { var t = team(teamId); return !!t && t.department.id === me.departmentId; }
-      return !!deptId && deptId === me.departmentId;
+      if (teamId) { var t = team(teamId); return !!t && t.department.id === (me.leads || me.departmentId); }
+      return !!deptId && deptId === (me.leads || me.departmentId);
     }
     if (sc === 'team') { var mine = myTeam(); return !!teamId && !!mine && mine.id === teamId; }
     return false;
@@ -128,7 +128,7 @@
     var active = function (x) { return x.active !== false; };
     if (sc === 'all') out.push({ value: 'church', label: 'Church-wide (all workers)' });
     (DEMO.departments || []).filter(active).forEach(function (d) {
-      var deptOk = sc === 'all' || (sc === 'dept' && d.id === me.departmentId);
+      var deptOk = sc === 'all' || (sc === 'dept' && d.id === (me.leads || me.departmentId));
       if (deptOk) out.push({ value: 'd:' + d.id, label: d.name });
       (d.teams || []).filter(active).forEach(function (t) {
         if (canManage(role, d.id, t.id, perm)) out.push({ value: 't:' + t.id, label: 'Team: ' + t.name + ' (' + d.name + ')' });

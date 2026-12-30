@@ -23,8 +23,7 @@
   function memberListHTML(dept, team) {
     var members = WF.teamMembers(dept.id, team.name);
     return '<ul class="member-list" role="list">' + (members.length ? members.map(function (w) {
-      return '<li class="member-row"><span class="avatar" aria-hidden="true">' +
-        esc((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)) + '</span>' +
+      return '<li class="member-row">' + WF.face(w) +
         '<span class="member-name">' + esc(WF.displayName(w)) +
         (w.id === team.leaderId ? '<span class="member-sub">Team leader</span>' : '') + '</span></li>';
     }).join('') : '<li class="hint">No active members yet.</li>') + '</ul>';
@@ -33,8 +32,8 @@
   function render() {
     // Team leaders see only their own team
     if (role === 'team_leader') {
-      var dept = WF.department(me.departmentId);
-      var team = dept && dept.teams.filter(function (t) { return t.name === me.team; })[0];
+      var dept = WF.department((me.leads || me.departmentId));
+      var team = dept && dept.teams.filter(function (t) { return t.name === (me.leadsTeam || me.team); })[0];
       document.getElementById('teams-lead').textContent = 'Your team and its members. Ask your department head to change the team.';
       groups.innerHTML = team
         ? '<section class="card page-section" aria-labelledby="my-team"><h2 class="card-title" id="my-team">' + esc(team.name) +

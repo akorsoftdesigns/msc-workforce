@@ -154,6 +154,9 @@
 
     var actions = '';
     if (canChangeStatus(w)) actions += '<button class="btn btn-outline" type="button" id="change-status" data-act="status|' + esc(w.id) + '">' + icon('pencil') + 'Change status</button>';
+    if (WF.can(role, 'manageAccess') && w.registration === 'approved' && w.status === 'active') {
+      actions += '<a class="btn btn-outline" href="admins.html?give=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Give access</a>';
+    }
     document.getElementById('w-actions').innerHTML = actions;
 
     var notices = '';
@@ -186,7 +189,7 @@
         ['Date of birth', w.birthMonth ? w.birthDay + ' ' + MONTHS[w.birthMonth - 1] + (w.birthYear ? ' ' + w.birthYear : '') : ''],
         ['Became a worker', M.trainedOn(w)], ['Male or female', w.gender], ['Marital status', w.maritalStatus],
         ['Home address', window.MSC.addressLine(w)],
-        ['Privacy choices', c ? ['Photo shown to workers: ' + (c.photo ? 'Yes' : 'No'),
+        ['Privacy choices', c ? ['Photo shown to workers: ' + (c.photo !== false ? 'Yes' : 'No'),
           'Email reminders: ' + (c.email ? 'Yes' : 'No'), 'Location check-in: ' + (c.location ? 'Yes' : 'No')].join(' · ') : '']
       ]);
     }

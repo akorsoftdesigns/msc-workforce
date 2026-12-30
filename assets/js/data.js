@@ -85,7 +85,7 @@
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   // When someone holds several roles, the app shows the one highest in this list
-  var ROLE_ORDER = ['directorate', 'it_admin', 'dept_head', 'asst_dept_head', 'team_leader', 'attendance_officer', 'worker'];
+  var ROLE_ORDER = ['directorate', 'pastor', 'it_admin', 'dept_head', 'asst_dept_head', 'team_leader', 'attendance_officer', 'worker'];
 
   /** Sends the person to sign in, then back to this page. */
   function toSignIn() {
@@ -158,7 +158,7 @@
       rows(db.rpc('event_places')),
       // Step 2.8: own notification choices, and the unread count (the database
       // also makes any reminders that are due when this is asked)
-      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, birthday_public')),
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, notify_registration, email_notifications, email_choices, birthday_public, photo_visible')),
       db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; }),
       // Step 3.2: the announcements for me now, and those posters may manage
       // (their group's, including ended and withdrawn; the access rules decide)
@@ -174,13 +174,15 @@
       // Step 3.4: the signed-in worker's own action items (none for role holders who aren't workers)
       db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; }),
       // 27 Dec 2026: photos (their own; the Directorate: everyone's). The picture itself is fetched only where it's shown.
-      list('worker_photos', 'worker_id, path, status, note, uploaded_at')
+      list('worker_photos', 'worker_id, path, status, note, uploaded_at'),
+      // An office account (a role, no worker record) keeps its photo and notification choices here
+      rows(db.from('profiles').select('id, photo_path, notify_choices').eq('id', userId))
     ]).then(function (r) {
       return { roles: r[0], roleList: r[1], departments: r[2], teams: r[3], ministries: r[4], workers: r[5],
         contacts: r[6], private: r[7], consents: r[8], tokens: r[9], batches: r[10], trainees: r[11],
         invitations: r[12], registrations: r[13], alerts: r[14], merges: r[15], statusEvents: r[16],
         eventCategories: r[17], events: r[18], invitedTo: r[19], eventSeries: r[20], responses: r[21], places: r[22],
-        preferences: r[23], unread: r[24], myAnnouncements: r[25], announcements: r[26], birthdays: r[27], settings: r[28], myActionItems: r[29], photos: r[30] };
+        preferences: r[23], unread: r[24], myAnnouncements: r[25], announcements: r[26], birthdays: r[27], settings: r[28], myActionItems: r[29], photos: r[30], profile: r[31][0] || {} };
     });
   }
 
@@ -289,17 +291,22 @@
         reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false,
         announcement: pref.notify_announcement !== false, birthday: pref.notify_birthday !== false,
         action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false,
-        volunteer: pref.notify_volunteer !== false };
+        volunteer: pref.notify_volunteer !== false, registration: pref.notify_registration !== false };
+      currentWorker.notifyEmail = Object.assign({}, pref.email_choices);
+      if (pref.email_notifications === false) Object.keys(currentWorker.notify).forEach(function (k) { currentWorker.notifyEmail[k] = false; });
       // The current birthday choice (My Profile can change it): kept with the preferences
+      currentWorker.consents.photo = pref.photo_visible !== false;
       if ('birthday_public' in pref) currentWorker.consents.birthday = !!pref.birthday_public;
       var token = d.tokens.filter(function (t) { return t.worker_id === mine.id && t.active; })[0];
       currentWorker.idToken = token ? token.token : '';
       currentWorker.photo = '';
     } else {
       // Not a worker (yet): an applicant waiting for review, or a role holder such as the IT admin
-      var a = (ownReg && ownReg.answers) || {};
+      var a = (ownReg && ownReg.answers) || {}, chosen = d.profile.notify_choices || {};
       currentWorker = {
         id: null,
+        office: roleKeys.length > 0, photoPath: roleKeys.length ? d.profile.photo_path || '' : '',
+        notify: chosen.app || {}, notifyEmail: chosen.email || {},
         title: a.title || '', firstName: a.firstName || '', lastName: a.lastName || '', preferredName: a.preferredName || '',
         email: user.email, departmentId: deptId(a.departmentId),
         department: (dept[deptId(a.departmentId)] || {}).name || '',
@@ -311,6 +318,13 @@
         regNo: '', idToken: '', photo: ''
       };
     }
+
+    // The department or team they lead, which may not be their main one
+    d.roles.forEach(function (r) {
+      if (r.role_key !== role) return;
+      if (r.department_id) currentWorker.leads = r.department_id;
+      if (r.team_id && team[r.team_id]) { currentWorker.leads = team[r.team_id].department_id; currentWorker.leadsTeam = team[r.team_id].name; }
+    });
 
     return {
       connectedRole: role,

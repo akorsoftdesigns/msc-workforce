@@ -51,12 +51,12 @@
     var whole = scope === 'all';
     var active = (DEMO.departments || []).filter(function (d) { return d.active !== false; })
       .sort(function (x, y) { return x.name.localeCompare(y.name); });
-    var allowed = whole ? active : active.filter(function (d) { return d.id === me.departmentId; });
+    var allowed = whole ? active : active.filter(function (d) { return d.id === (me.leads || me.departmentId); });
     var dept = a.p_department || null;
     if (!dept && !whole) { if (!allowed.length) deny(); dept = allowed[0].id; }
     if (dept) {
       if (!WF.department(dept)) throw new Error('This department wasn’t found.');
-      if (!whole && dept !== me.departmentId) deny('You can’t see statistics for this department.');
+      if (!whole && dept !== (me.leads || me.departmentId)) deny('You can’t see statistics for this department.');
     }
     var today = churchDate(), list = monthsBack(today, months), first = list[0] + '-01';
     var people = WF.allWorkers().filter(function (w) {

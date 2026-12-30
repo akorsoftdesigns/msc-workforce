@@ -112,8 +112,18 @@ window.APP = {
     { key: 'dept_head',          label: 'Minister-in-Charge / Department Head' },
     { key: 'attendance_officer', label: 'Attendance Officer' },
     { key: 'directorate',        label: "Workers' Directorate (Super Admin)" },
+    { key: 'pastor',             label: 'Pastor' },
     { key: 'it_admin',           label: 'IT System Administrator' }
   ],
+
+  // Church-wide access the Directorate gives on Admins and Access. Department access
+  // comes from the positions below. What each may do is in permissions (and the database).
+  access: {
+    directorate:        { name: 'Directorate',        does: 'Super admin: sees and manages everything, and gives access.' },
+    pastor:             { name: 'Pastor',             does: 'For the pastor and wife. Sees every worker and all figures, posts announcements and runs events.' },
+    attendance_officer: { name: 'Attendance officer', does: 'Checks people in at any meeting and sees the reports.' },
+    it_admin:           { name: 'IT administrator',   does: 'Looks after the technical settings. Sees no workers.' }
+  },
 
   navGroups: [
     { key: 'workspace',  label: 'My workspace' },
@@ -133,6 +143,8 @@ window.APP = {
     { key: 'payments',      label: 'Payments',         icon: 'wallet',         group: 'workspace', roles: 'all', href: 'payments.html' },
     // Merchandise (Step 4.7): order church and event merchandise, and the shops this person runs
     { key: 'merchandise',   label: 'Merchandise',      icon: 'shirt',          group: 'workspace', roles: 'all', href: 'merchandise.html' },
+    // The people in my own departments: name, photo, team and position only (the database gives nothing else)
+    { key: 'colleagues',    label: 'My Colleagues',    icon: 'users',          group: 'workspace', roles: ['worker', 'team_leader', 'asst_dept_head', 'dept_head', 'attendance_officer', 'pastor'], href: 'colleagues.html' },
     { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
     { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', href: 'announcements.html' },
     { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', href: 'birthdays.html' },
@@ -142,22 +154,24 @@ window.APP = {
     { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'workspace', roles: 'all', href: 'profile.html' },
 
     // Leadership — department, team and attendance roles
-    { key: 'directory',   label: "Workers' Directory", icon: 'users',        group: 'leadership', groupFor: { directorate: 'admin' }, roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'directory.html' },
-    { key: 'departments', label: 'Departments',        icon: 'building',     group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'departments.html' },
-    { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'directorate'], href: 'ministries.html' },
-    { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'teams.html' },
+    { key: 'directory',   label: "Workers' Directory", icon: 'users',        group: 'leadership', groupFor: { directorate: 'admin' }, roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'directory.html' },
+    { key: 'departments', label: 'Departments',        icon: 'building',     group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'departments.html' },
+    { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'ministries.html' },
+    { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'teams.html' },
     { key: 'duties',      label: 'Duty rosters',       icon: 'list-checks',  group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'duties.html' },
-    { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'leadership', roles: ['team_leader', 'dept_head', 'directorate'], href: 'events.html' },
+    { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'leadership', roles: ['team_leader', 'dept_head', 'pastor', 'directorate'], href: 'events.html' },
     // Attendance (Step 2.6): statuses per session; excuse, confirm or mark not applicable. The database decides which sessions and people each sees.
     { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'leadership', roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'attendance.html' },
-    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['attendance_officer', 'dept_head', 'directorate'], href: 'reports.html' },
-    { key: 'statistics',  label: 'Statistics',         icon: 'trending-up',  group: 'leadership', roles: ['dept_head', 'directorate'], href: 'statistics.html' },
+    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['attendance_officer', 'dept_head', 'pastor', 'directorate'], href: 'reports.html' },
+    { key: 'statistics',  label: 'Statistics',         icon: 'trending-up',  group: 'leadership', roles: ['dept_head', 'pastor', 'directorate'], href: 'statistics.html' },
 
     // Administration — Workers' Directorate and IT
     { key: 'datacall',       label: 'Data Call',      icon: 'send',     group: 'admin', roles: ['directorate'], href: 'datacall.html' },
     { key: 'registrations',  label: 'Registrations to review', icon: 'clipboard', group: 'admin', roles: ['directorate'], href: 'registrations.html' },
     { key: 'duplicates',     label: 'Duplicate Records', icon: 'copy',     group: 'admin', roles: ['directorate'], href: 'duplicates.html' },
     { key: 'administration', label: 'Admin dashboard', icon: 'bar-chart', group: 'admin', roles: ['directorate'], href: 'admin.html' },
+    // Who helps to run the app: church-wide access, and each department's leaders
+    { key: 'admins',         label: 'Admins and Access', icon: 'shield', group: 'admin', roles: ['directorate'], href: 'admins.html' },
     { key: 'settings',       label: 'Settings',       icon: 'settings', group: 'admin', roles: ['directorate', 'it_admin'], href: 'settings.html' }
   ],
 
@@ -193,6 +207,8 @@ window.APP = {
   // 'own' = only their own department. In the live app the database enforces
   // this; here it only decides which buttons the demo shows.
   permissions: {
+    // Give and remove access: the Directorate is the super admin (database: roles.manage)
+    manageAccess:      ['directorate'],
     manageDepartments: ['directorate'],
     manageMinistries:  ['directorate'],
     manageTeams:       { directorate: 'all', dept_head: 'own' },
@@ -208,10 +224,10 @@ window.APP = {
     // Workers' Directory (phase-1 plan, section 5).
     // 'all' = every worker · 'dept' = their own department (primary and
     // secondary members) · 'team' = their own team. Leave a role out = no access.
-    viewWorkers:   { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    viewWorkers:   { directorate: 'all', pastor: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
     // Phone and email. Assistant heads only if the department head delegates it:
     // add asst_dept_head: 'dept' here to allow it.
-    viewContact:   { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    viewContact:   { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // Home address, birthday and privacy choices: the Directorate only.
     viewPrivate:   ['directorate'],
     // Change a worker's status. Only the Directorate can mark someone a former worker.
@@ -221,7 +237,7 @@ window.APP = {
     // Events and meetings (Step 2.1). 'all' = any event, including church-wide;
     // 'dept' = their own department's events and its teams' events;
     // 'team' = their own team's events. The database applies the same rule.
-    manageEvents:          { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    manageEvents:          { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // The list of event categories
     manageEventCategories: ['directorate'],
     // Settings page (Step 3.1): church settings and profession categories, and
@@ -233,7 +249,7 @@ window.APP = {
     // own department and its teams; 'team' = their own team. Posters can also
     // edit and withdraw their group's announcements. The database applies the
     // same rule in save_announcement / withdraw_announcement.
-    postAnnouncements:       { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    postAnnouncements:       { directorate: 'all', pastor: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
     // Duty rosters (Step 3.5): build rosters and approve swaps for their own
     // group, with the same reach words. The database applies the same rule
     // (permission duties.manage).
@@ -241,15 +257,15 @@ window.APP = {
     // Volunteer slots on events (Step 4.1): the same reach as managing events.
     // The worker named as an event's organiser also manages its volunteers.
     // The database applies the same rule (permission volunteers.manage).
-    manageVolunteers:        { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    manageVolunteers:        { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // Breakout groups on events (Step 4.4): the same reach as managing events,
     // plus the event's organiser. The database applies the same rule
     // (permission breakouts.manage).
-    manageBreakouts:         { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    manageBreakouts:         { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // Meal options and the catering list (Step 4.5): the same reach as
     // managing events, plus the event's organiser. The database applies the
     // same rule (permission meals.manage).
-    manageMeals:             { directorate: 'all', dept_head: 'dept', team_leader: 'team' },
+    manageMeals:             { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
     // Payments (Step 4.6): who records payments for every event (the event's
     // organiser also records for their own event), and who sees every
     // event's payments. The database applies the same rules (permissions
@@ -265,21 +281,21 @@ window.APP = {
     // that department). Members read the rest. The database applies the same
     // rules (permissions resources.manage and resources.read_leaders).
     manageResources:         { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept' },
-    readLeaderResources:     { directorate: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    readLeaderResources:     { directorate: 'all', pastor: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
     // Department statistics (Step 3.7): 'all' = any department and the whole
     // church, 'dept' = their own department. Keep the Statistics menu item's
     // roles the same. The database applies the same rule (analytics.view).
-    viewStatistics:          { directorate: 'all', dept_head: 'dept' },
+    viewStatistics:          { directorate: 'all', pastor: 'all', dept_head: 'dept' },
     // Reports across events (Step 3.8): 'all' = every worker, 'dept' = members
     // of their department. The database applies the same rule (reports.view_all
     // and attendance.view_reports).
-    reportAcrossEvents:      { directorate: 'all', attendance_officer: 'all', dept_head: 'dept' },
+    reportAcrossEvents:      { directorate: 'all', pastor: 'all', attendance_officer: 'all', dept_head: 'dept' },
     // Who may view any event's attendance figures (permission
     // attendance.view_reports), read-only: an event's Volunteers report
     // (Step 4.3) and its breakout group lists (Step 4.4). The event's managers
     // and the people who record its attendance see them too; for outside
     // volunteers, only they see names and mark people present.
-    viewAttendanceReports:   { directorate: 'all', dept_head: 'all' }
+    viewAttendanceReports:   { directorate: 'all', pastor: 'all', dept_head: 'all' }
   },
 
   // A worker's status once approved. The keys are used in the data; change only the words.
@@ -401,6 +417,9 @@ window.APP = {
   // Notifications (Step 2.8). The database makes them; these are the words
   // and icons the app shows. The reminder time (24 hours) and email copies
   // (off) are settings in the database: reminder_hours, notification_emails.
+  // The Directorate's picture until they add their own (My Profile, Change photo)
+  officePhoto: 'assets/images/people/directorate.webp',
+
   notifications: {
     show: 50,                // how many of the latest notifications the page lists
     kinds: {
@@ -415,8 +434,9 @@ window.APP = {
       action_item:  { label: 'Action item',  icon: 'check-square',   choice: 'When I’m given an action item from a meeting' },
       duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' },
       volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organise' },
-      // Always told: someone finished registering (the Directorate), or my Worker ID is ready
-      registration: { label: 'Registration', icon: 'id-card' }
+      // The choice shows only for people who review registrations. A worker is always told
+      // when their own Worker ID is ready.
+      registration: { label: 'Registration', icon: 'id-card', choice: 'When someone registers, finishes their details or sends a new photo', office: true }
     }
   },
 
