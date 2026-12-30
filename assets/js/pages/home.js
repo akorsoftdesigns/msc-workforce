@@ -1,6 +1,6 @@
 /* ==========================================================================
    MSC Workforce — Home page
-   Fills in the greeting, status, quick-action tiles, "My service", the
+   Fills in the status, quick-action tiles, "My service", the
    profile checklist, the next meetings (Step 2.2, from events.js) and the
    latest announcements (Step 3.2), this week's birthdays (Step 3.3) and my
    open action items (Step 3.4), and "Volunteers needed" (Step 4.1).
@@ -12,10 +12,6 @@
   if (!M) return;
   var w = M.worker;
   var info = M.info;
-
-  // Greeting by time of day (the times are in greeting(), shared.js)
-  var greetEl = document.querySelector('[data-greeting]');
-  if (greetEl) window.MSC.keepGreeting(function () { greetEl.textContent = window.MSC.greeting(); });
 
   // (Name, registration number etc. marked data-worker are filled by app.js.)
 

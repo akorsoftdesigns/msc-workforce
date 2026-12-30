@@ -18,7 +18,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-20';
+var VERSION = 'mscw-ui-22';
 var NETWORK_WAIT = 4000;   // milliseconds to wait for the website before using the copy
 
 var CORE_FILES = [

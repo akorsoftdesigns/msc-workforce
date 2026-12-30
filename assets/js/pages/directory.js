@@ -123,13 +123,14 @@
       official + ' approved and active (each person counted once).';
     document.getElementById('dir-list').innerHTML = list.map(function (w) {
       var secondary = F.dept.value && w.departmentId !== F.dept.value ? 'Also serves in ' + deptName(F.dept.value) : '';
-      var contact = canContact(w) ? [w.email, w.phone].filter(Boolean).join(' · ') : '';
-      return '<li class="member-row dir-row"><span class="avatar" aria-hidden="true">' + esc(initials(w)) + '</span>' +
+      var contact = canContact(w) ? [w.email, (w.phone || '').replace(/ /g, '\u00a0')].filter(Boolean).join(' · ') : '';
+      return '<li class="member-row dir-row">' + WF.face(w) +
         '<span class="member-name"><a href="directory.html?w=' + encodeURIComponent(w.id) + '">' + esc(WF.displayName(w)) + '</a>' +
         '<span class="member-sub">' + esc([w.regNo, deptName(w.departmentId), w.team, secondary].filter(Boolean).join(' · ')) + '</span>' +
         (contact ? '<span class="member-sub">' + esc(contact) + '</span>' : '') + '</span>' +
         (statusKey(w) === 'active' ? '' : statusPill(w)) + '</li>';
     }).join('') || '<li class="hint">No workers match. Try clearing the filters.</li>';
+    WF.showFaces();
   }
 
   /* ---- One worker -------------------------------------------------------- */
@@ -145,6 +146,8 @@
     var w = WF.byId(workerId);
     document.title = WF.displayName(w) + ' · ' + APP.name;
     document.getElementById('w-initials').textContent = initials(w);
+    document.getElementById('w-initials').setAttribute('data-face', w.id);
+    WF.showFaces();
     document.getElementById('w-name').textContent = [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' ');
     document.getElementById('w-pills').innerHTML = statusPill(w);
     document.getElementById('w-lead').textContent = [w.regNo || 'No registration number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');

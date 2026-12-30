@@ -722,10 +722,10 @@
   // Fictional sample, including two lines with problems to show the checks
   var SAMPLE = [
     'first name, last name, email, phone, department',
-    'Bola, Martins, bola.martins@example.org, 0800 000 0201, MNC',
+    'Bola, Martins, bola.martins@example.org, 0800 000 0201, MUL',
     'Emeka, Nwankwo, emeka.nwankwo@example.org, , Choir',
-    'Halima, Yusuf, halima.yusuf@example, 0800 000 0203, USH',
-    'Ruth, Eze, joy.ekpo@example.org, , Protocol',
+    'Halima, Yusuf, halima.yusuf@example, 0800 000 0203, EVG',
+    'Idara, Udoh, uduak.ekpo@example.org, , Evangelism',
     '"Okafor, Jnr", Ade, ade.okafor@example.org, 0800 000 0205, DRM'
   ].join('\n');
 

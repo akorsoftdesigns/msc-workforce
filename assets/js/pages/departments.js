@@ -108,11 +108,11 @@
     var members = m.primary.map(function (w) { return { w: w, main: true }; })
       .concat(m.secondary.map(function (w) { return { w: w, main: false }; }));
     $('detail-members').innerHTML = members.length ? members.map(function (x) {
-      return '<li class="member-row"><span class="avatar" aria-hidden="true">' +
-        esc((x.w.firstName || '?').charAt(0) + (x.w.lastName || '').charAt(0)) + '</span>' +
+      return '<li class="member-row">' + WF.face(x.w) +
         '<span class="member-name">' + esc(WF.displayName(x.w)) +
         '<span class="member-sub">' + esc(x.main ? (x.w.team || 'No team') : 'Other department · main: ' + ((WF.department(x.w.departmentId) || {}).name || '')) + '</span></span></li>';
     }).join('') : '<li class="hint">No active members yet.</li>';
+    WF.showFaces();
   }
 
   /* ---- Add / edit / deactivate (Directorate) ---------------------------- */
@@ -134,7 +134,7 @@
       { name: 'abbr', label: 'Abbreviation', required: !locked, readonly: locked, maxlength: ABBR.maxLength, value: d ? d.abbr : '',
         hint: locked
           ? 'Can’t be changed: registration numbers using it have already been issued.'
-          : ABBR.minLength + ' to ' + ABBR.maxLength + ' capital letters, used in registration numbers, for example MSC-MNC-0001.' }
+          : ABBR.minLength + ' to ' + ABBR.maxLength + ' capital letters, used in registration numbers, for example MSC-MUL-0001.' }
     ].concat((APP.positions || []).map(function (p) {
       return { name: 'leader-' + p.key, label: p.label, type: 'select', options: leaderOptions,
         value: d && d.leaders ? d.leaders[p.key] || '' : '',

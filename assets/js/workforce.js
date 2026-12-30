@@ -37,6 +37,42 @@
     return w ? [w.title, w.firstName, w.lastName].filter(Boolean).join(' ') : '';
   }
 
+  /** A worker's face for lists: their photo, or their initials until it arrives.
+      Call showFaces() after putting the list on the page. */
+  function face(w, size) {
+    var letters = ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase();
+    return '<span class="avatar' + (size ? ' ' + size : '') + '" aria-hidden="true" data-face="' + String(w.id).replace(/"/g, '') + '">' + letters.replace(/[&<>"]/g, '') + '</span>';
+  }
+  /** Fills in the photos. Connected, the database only gives them to people who may
+      see them (the Directorate, or the worker's own); anyone else keeps seeing initials. */
+  function showFaces() {
+    var wanted = {};
+    document.querySelectorAll('[data-face]').forEach(function (el) {
+      var w = byId(el.getAttribute('data-face'));
+      if (!w || w.photoStatus === 'removed') return;
+      if (w.photo || w.photoLink) paintFace(el, w.photo || w.photoLink);
+      else if (w.photoPath) wanted[w.photoPath] = w;
+    });
+    var db = window.MSCSave && window.MSCSave.client(), paths = Object.keys(wanted);
+    if (!db || !paths.length) return;
+    db.storage.from('worker-photos').createSignedUrls(paths, 3600).then(function (r) {
+      (r.data || []).forEach(function (x) { if (x.signedUrl && wanted[x.path]) wanted[x.path].photoLink = x.signedUrl; });
+      document.querySelectorAll('[data-face]').forEach(function (el) {
+        var w = byId(el.getAttribute('data-face'));
+        if (w && w.photoLink) paintFace(el, w.photoLink);
+      });
+    }).catch(function () {});                  // no pictures: the initials stay
+  }
+  function paintFace(el, src) {
+    if (el.querySelector('img')) return;
+    var letters = el.textContent, img = new Image();
+    img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    img.onerror = function () { el.textContent = letters; };
+    img.src = src;
+    el.textContent = '';
+    el.appendChild(img);
+  }
+
   /** Members of one department, split into primary and secondary. */
   function departmentMembers(deptId) {
     var primary = [], secondary = [];
@@ -139,6 +175,8 @@
     byId: byId,
     department: department,
     displayName: displayName,
+    face: face,
+    showFaces: showFaces,
     departmentMembers: departmentMembers,
     teamMembers: teamMembers,
     ministryMembers: ministryMembers,

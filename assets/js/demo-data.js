@@ -11,30 +11,31 @@ window.DEMO = {
     id: 'w01',
     registration: 'approved',
     title: 'Sis.',
-    firstName: 'Grace',
+    firstName: 'Adaeze',
     middleName: '',
     lastName: 'Okafor',
-    preferredName: 'Grace',
-    birthMonth: 3,                 // month and day only, never the year
+    preferredName: 'Adaeze',
+    birthYear: 1997,
+    birthMonth: 3,
     birthDay: 14,
-    photo: '',                     // empty = show initials instead of a photo
+    photo: 'assets/images/people/adaeze-okafor.webp',
 
-    email: 'grace.okafor@example.org',
+    email: 'adaeze.okafor@example.org',
     phone: '0800 000 0001',
     address: '12 Example Street',
-    city: 'Lagos',
-    state: '',
-    zip: '',
-    country: 'Nigeria',
+    city: 'Gaithersburg',
+    state: 'MD',
+    zip: '20877',
+    country: 'United States',
 
-    regNo: 'MSC-MNC-0001',
+    regNo: 'MSC-MUL-0001',
     status: 'active',              // 'active', 'pending' or 'suspended'
     approvedOn: '2026-12-15',
-    departmentId: 'mnc',
-    department: 'Media and Communication',
-    team: 'Audiovisual Team',
+    departmentId: 'mul',
+    department: 'Multimedia',
+    team: 'Audiovisuals',
     secondaryDepartments: ['cho'],
-    ministries: ['Women’s Fellowship'],
+    ministries: ['Pillars of Mercy'],
     profession: 'Graphic designer',
     responsibilities: 'Camera operator at Sunday services',
 
@@ -49,63 +50,66 @@ window.DEMO = {
 
   // Shown on Home and My Worker ID with ?status=info (registration waiting for
   // more information from the worker)
-  infoRequestExample: 'Please tell us which team you serve in at Media and Communication.',
+  infoRequestExample: 'Please tell us which team you serve in at Multimedia.',
 
-  // Demo department list (the real list and abbreviations are still to be supplied).
+  // The six departments on mercyseatchapel.org (30 Dec 2026). The website doesn't list
+  // teams: these come from the work each department's page describes, to be confirmed.
   //   leaders: worker id per position key in APP.positions (null = vacant)
   //   teams:   leaderId = the worker who leads the team (null = no leader yet)
   departments: [
-    { id: 'mnc', name: 'Media and Communication', abbr: 'MNC', active: true,
+    { id: 'mul', name: 'Multimedia', abbr: 'MUL', active: true,
       leaders: { moc: 'w03', hod: 'w02', ahod: null },
       teams: [
-        { id: 'mnc-av',  name: 'Audiovisual Team',    active: true, leaderId: 'w02' },
-        { id: 'mnc-sm',  name: 'Social Media Team',   active: true, leaderId: 'w04' },
-        { id: 'mnc-inn', name: 'INN Production Team', active: true, leaderId: 'w06' },
-        { id: 'mnc-ph',  name: 'Photography Team',    active: true, leaderId: 'w05' },
-        { id: 'mnc-pr',  name: 'Media Prints Team',   active: true, leaderId: null }
+        { id: 'mul-av', name: 'Audiovisuals', active: true, leaderId: 'w02' },
+        { id: 'mul-rec', name: 'Impact News Network (INN)', active: true, leaderId: 'w06' },
+        { id: 'mul-ph', name: 'Photography', active: true, leaderId: 'w05' },
+        { id: 'mul-gr', name: 'Media Prints', active: true, leaderId: null },
+        { id: 'mul-sm', name: 'Social Media', active: true, leaderId: 'w04' }
       ] },
     { id: 'cho', name: 'Choir', abbr: 'CHO', active: true,
       leaders: { moc: 'w09', hod: 'w08', ahod: null },
       teams: [
-        { id: 'cho-sop', name: 'Sopranos',         active: true, leaderId: 'w08' },
-        { id: 'cho-alt', name: 'Altos',            active: true, leaderId: 'w10' },
-        { id: 'cho-ten', name: 'Tenors',           active: true, leaderId: 'w11' },
-        { id: 'cho-ins', name: 'Instrumentalists', active: true, leaderId: 'w12' }
-      ] },
-    { id: 'ush', name: 'Ushering', abbr: 'USH', active: true,
-      leaders: { moc: null, hod: 'w14', ahod: 'w15' },
-      teams: [
-        { id: 'ush-main', name: 'Main Hall',             active: true, leaderId: 'w14' },
-        { id: 'ush-over', name: 'Overflow and Car Park', active: true, leaderId: 'w15' }
-      ] },
-    { id: 'pro', name: 'Protocol', abbr: 'PRO', active: true,
-      leaders: { moc: null, hod: 'w18', ahod: null },
-      teams: [] },
-    { id: 'chm', name: 'Children’s Church', abbr: 'CHM', active: true,
-      leaders: { moc: 'w20', hod: null, ahod: null },
-      teams: [
-        { id: 'chm-nur', name: 'Nursery', active: true, leaderId: 'w21' },
-        { id: 'chm-jun', name: 'Juniors', active: true, leaderId: null },
-        { id: 'chm-tee', name: 'Teens',   active: true, leaderId: 'w22' }
+        { id: 'cho-pw', name: 'Praise and Worship', active: true, leaderId: 'w08' },
+        { id: 'cho-hy', name: 'Hymns', active: true, leaderId: 'w10' },
+        { id: 'cho-ins', name: 'Instruments', active: true, leaderId: 'w12' }
       ] },
     { id: 'evg', name: 'Evangelism', abbr: 'EVG', active: true,
-      leaders: { moc: null, hod: null, ahod: null },
-      teams: [] },
+      leaders: { moc: null, hod: 'w14', ahod: 'w15' },
+      teams: [
+        { id: 'evg-one', name: 'One on One Evangelism', active: true, leaderId: 'w14' },
+        { id: 'evg-out', name: 'Outdoor Events', active: true, leaderId: 'w15' },
+        { id: 'evg-tr', name: 'Tracts and Newsletters', active: true, leaderId: 'w16' },
+        { id: 'evg-vis', name: 'Visitation', active: true, leaderId: null }
+      ] },
     { id: 'drm', name: 'Drama', abbr: 'DRM', active: true,
-      leaders: { moc: null, hod: null, ahod: null },
-      teams: [] },
+      leaders: { moc: null, hod: 'w22', ahod: null },
+      teams: [
+        { id: 'drm-act', name: 'Acting', active: true, leaderId: 'w21' },
+        { id: 'drm-scr', name: 'Script Writing', active: true, leaderId: 'w22' }
+      ] },
     { id: 'itd', name: 'Information Technology', abbr: 'ITD', active: true,
-      leaders: { moc: null, hod: null, ahod: null },
-      teams: [] }
+      leaders: { moc: null, hod: 'w23', ahod: 'w19' },
+      teams: [
+        { id: 'itd-net', name: 'Networking', active: true, leaderId: null },
+        { id: 'itd-sys', name: 'Systems', active: true, leaderId: 'w23' },
+        { id: 'itd-str', name: 'Video Streaming', active: true, leaderId: 'w19' }
+      ] },
+    { id: 'mar', name: 'Marriage Counselling', abbr: 'MAR', active: true,
+      leaders: { moc: 'w18', hod: 'w20', ahod: null },
+      teams: [
+        { id: 'mar-int', name: 'Intending Couples', active: true, leaderId: 'w20' },
+        { id: 'mar-mrd', name: 'Married Couples', active: true, leaderId: null }
+      ] }
   ],
 
+  // The ministries on mercyseatchapel.org
   ministries: [
-    { id: 'men',   name: 'Men’s Fellowship',        active: true },
-    { id: 'women', name: 'Women’s Fellowship',      active: true },
-    { id: 'youth', name: 'Youth Ministry',          active: true },
-    { id: 'pray',  name: 'Prayer Ministry',         active: true },
-    { id: 'out',   name: 'Outreach and Evangelism', active: true },
-    { id: 'sanc',  name: 'Sanctuary Keepers',       active: false }
+    { id: 'kids', name: 'Children & Teenagers', active: true },
+    { id: 'youth', name: 'Revive', active: true },
+    { id: 'women', name: 'Pillars of Mercy', active: true },
+    { id: 'men', name: 'FundaMENtals', active: true },
+    { id: 'emp', name: 'Empowerment', active: true },
+    { id: 'fnd', name: 'Foundation Class', active: true }
   ],
 
   // Other fictional workers (the signed-in worker above is 'w01').
@@ -113,37 +117,85 @@ window.DEMO = {
   //   'suspended', 'inactive' or 'former' · team and ministries use names.
   // Only approved + active workers count in official figures (see workforce.js).
   workers: [
-    { id: 'w02', title: 'Bro.',     firstName: 'Daniel',  lastName: 'Adeyemi', departmentId: 'mnc', team: 'Audiovisual Team',    secondaryDepartments: [],      ministries: ['Men’s Fellowship'],   registration: 'approved', status: 'active', regNo: 'MSC-MNC-0002' },
-    { id: 'w03', title: 'Rev.',     firstName: 'Samuel',  lastName: 'Bello',   departmentId: 'mnc', team: '',                    secondaryDepartments: [],      ministries: ['Prayer Ministry'],     registration: 'approved', status: 'active', regNo: 'MSC-MNC-0003' },
-    { id: 'w04', title: 'Sis.',     firstName: 'Ruth',    lastName: 'Eze',     departmentId: 'mnc', team: 'Social Media Team',   secondaryDepartments: [],      ministries: ['Youth Ministry'],      registration: 'approved', status: 'active', regNo: 'MSC-MNC-0004' },
-    { id: 'w05', title: 'Bro.',     firstName: 'Tobi',    lastName: 'Lawal',   phone: '0800 000 0005',   departmentId: 'mnc', team: 'Photography Team',    secondaryDepartments: ['ush'], ministries: ['Youth Ministry'],      registration: 'approved', status: 'active', regNo: 'MSC-MNC-0005' },
-    { id: 'w06', title: 'Sis.',     firstName: 'Chika',   lastName: 'Nwosu',   departmentId: 'mnc', team: 'INN Production Team', secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'active', regNo: 'MSC-MNC-0006' },
-    { id: 'w07', title: 'Bro.',     firstName: 'Peter',   lastName: 'Okon',    email: 'peter.okon@example.org', phone: '0800 000 0207', birthMonth: 7, birthDay: 22,    departmentId: 'mnc', team: 'Media Prints Team',   secondaryDepartments: [],      ministries: [],                      registration: 'pending',  status: 'active' },
-    { id: 'w08', title: 'Sis.',     firstName: 'Esther',  lastName: 'Ojo',     departmentId: 'cho', team: 'Sopranos',            secondaryDepartments: [],      ministries: ['Women’s Fellowship'],  registration: 'approved', status: 'active', regNo: 'MSC-CHO-0001' },
-    { id: 'w09', title: 'Pastor',   firstName: 'John',    lastName: 'Danjuma', departmentId: 'cho', team: '',                    secondaryDepartments: [],      ministries: ['Men’s Fellowship'],    registration: 'approved', status: 'active', regNo: 'MSC-CHO-0002' },
-    { id: 'w10', title: 'Sis.',     firstName: 'Mary',    lastName: 'Akpan',   birthMonth: 6, birthDay: 2,   departmentId: 'cho', team: 'Altos',               secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0003' },
-    { id: 'w11', title: 'Bro.',     firstName: 'Joseph',  lastName: 'Udo',     departmentId: 'cho', team: 'Tenors',              secondaryDepartments: ['mnc'], ministries: ['Men’s Fellowship'],    registration: 'approved', status: 'active', regNo: 'MSC-CHO-0004' },
-    { id: 'w12', title: 'Bro.',     firstName: 'Blessing', lastName: 'Ade',    departmentId: 'cho', team: 'Instrumentalists',    secondaryDepartments: [],      ministries: ['Youth Ministry'],      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0005' },
-    { id: 'w13', title: 'Sis.',     firstName: 'Faith',   lastName: 'Musa',    departmentId: 'cho', team: 'Altos',               secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'on_leave', regNo: 'MSC-CHO-0006' },
-    { id: 'w14', title: 'Bro.',     firstName: 'Michael', lastName: 'Obi',     departmentId: 'ush', team: 'Main Hall',           secondaryDepartments: [],      ministries: ['Outreach and Evangelism'], registration: 'approved', status: 'active', regNo: 'MSC-USH-0001' },
-    { id: 'w15', title: 'Sis.',     firstName: 'Ifeoma',  lastName: 'Chukwu',  departmentId: 'ush', team: 'Overflow and Car Park', secondaryDepartments: [],    ministries: ['Women’s Fellowship'],  registration: 'approved', status: 'active', regNo: 'MSC-USH-0002' },
-    { id: 'w16', title: 'Bro.',     firstName: 'Samuel',  lastName: 'Ayo',     departmentId: 'ush', team: 'Main Hall',           secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'active', regNo: 'MSC-USH-0003' },
-    { id: 'w17', title: 'Sis.',     firstName: 'Hannah',  lastName: 'Ibe',     departmentId: 'ush', team: 'Main Hall',           secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'suspended', regNo: 'MSC-USH-0004' },
-    { id: 'w18', title: 'Deacon',   firstName: 'Paul',    lastName: 'Etim',    departmentId: 'pro', team: '',                    secondaryDepartments: [],      ministries: ['Men’s Fellowship'],    registration: 'approved', status: 'active', regNo: 'MSC-PRO-0001' },
-    { id: 'w19', title: 'Sis.',     firstName: 'Sarah',   lastName: 'Okeke',   departmentId: 'pro', team: '',                    secondaryDepartments: ['cho'], ministries: ['Prayer Ministry'],     registration: 'approved', status: 'active', regNo: 'MSC-PRO-0002' },
-    { id: 'w20', title: 'Deaconess', firstName: 'Ngozi',  lastName: 'Uche',    departmentId: 'chm', team: '',                    secondaryDepartments: [],      ministries: ['Women’s Fellowship'],  registration: 'approved', status: 'active', regNo: 'MSC-CHM-0001' },
-    { id: 'w21', title: 'Sis.',     firstName: 'Adaeze',  lastName: 'Nnamdi',  departmentId: 'chm', team: 'Nursery',             secondaryDepartments: [],      ministries: [],                      registration: 'approved', status: 'active', regNo: 'MSC-CHM-0002' },
-    { id: 'w22', title: 'Bro.',     firstName: 'David',   lastName: 'Garba',   departmentId: 'chm', team: 'Teens',               secondaryDepartments: ['mnc'], ministries: ['Youth Ministry'],      registration: 'approved', status: 'active', regNo: 'MSC-CHM-0003' },
-    // w23 is the record behind a possible duplicate registration (Emmanuel Ikechukwu Akor).
+    { id: 'w02', title: 'Bro.', firstName: 'Babatunde', lastName: 'Adeyemi', email: 'babatunde.adeyemi@example.org', phone: '0800 000 0202', birthYear: 1989, birthMonth: 10, birthDay: 8, gender: 'Male', maritalStatus: 'Married',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Audiovisuals', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MUL-0002', photo: 'assets/images/people/babatunde-adeyemi.webp' },
+    { id: 'w03', title: 'Rev.', firstName: 'Yakubu', lastName: 'Haruna', email: 'yakubu.haruna@example.org', phone: '0800 000 0203', birthYear: 1980, birthMonth: 5, birthDay: 19, gender: 'Male', maritalStatus: 'Married',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'mul', team: '', secondaryDepartments: [], ministries: ['Empowerment'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MUL-0003', photo: 'assets/images/people/yakubu-haruna.webp' },
+    { id: 'w04', title: 'Sis.', firstName: 'Idara', lastName: 'Udoh', email: 'idara.udoh@example.org', phone: '0800 000 0204', birthYear: 2002, birthMonth: 4, birthDay: 6, gender: 'Female', maritalStatus: 'Single',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Social Media', secondaryDepartments: [], ministries: ['Revive'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MUL-0004', photo: 'assets/images/people/idara-udoh.webp' },
+    { id: 'w05', title: 'Bro.', firstName: 'Tosan', lastName: 'Mogbeyi', email: 'tosan.mogbeyi@example.org', phone: '0800 000 0005', birthYear: 1997, birthMonth: 11, birthDay: 23, gender: 'Male', maritalStatus: 'Single',
+      city: 'Montgomery Village', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Photography', secondaryDepartments: ['evg'], ministries: ['Revive'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MUL-0005', photo: 'assets/images/people/tosan-mogbeyi.webp' },
+    { id: 'w06', title: 'Sis.', firstName: 'Onome', lastName: 'Akpofure', email: 'onome.akpofure@example.org', phone: '0800 000 0206', birthYear: 1995, birthMonth: 8, birthDay: 17, gender: 'Female', maritalStatus: 'Single',
+      city: 'Frederick', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Impact News Network (INN)', secondaryDepartments: [], ministries: [],
+      registration: 'approved', status: 'active', regNo: 'MSC-MUL-0006', photo: 'assets/images/people/onome-akpofure.webp' },
+    { id: 'w07', title: 'Bro.', firstName: 'Ndagi', lastName: 'Kolo', email: 'ndagi.kolo@example.org', phone: '0800 000 0207', birthYear: 1986, birthMonth: 7, birthDay: 22, gender: 'Male', maritalStatus: 'Married',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Media Prints', secondaryDepartments: [], ministries: [],
+      registration: 'pending', status: 'active', photo: 'assets/images/people/ndagi-kolo.webp' },
+    { id: 'w08', title: 'Sis.', firstName: 'Folake', lastName: 'Ojo', email: 'folake.ojo@example.org', phone: '0800 000 0208', birthYear: 1993, birthMonth: 2, birthDay: 25, gender: 'Female', maritalStatus: 'Married',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'cho', team: 'Praise and Worship', secondaryDepartments: [], ministries: ['Pillars of Mercy'],
+      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0001', photo: 'assets/images/people/folake-ojo.webp' },
+    { id: 'w09', title: 'Pastor', firstName: 'Davou', lastName: 'Gyang', email: 'davou.gyang@example.org', phone: '0800 000 0209', birthYear: 1974, birthMonth: 9, birthDay: 30, gender: 'Male', maritalStatus: 'Married',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'cho', team: '', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0002', photo: 'assets/images/people/davou-gyang.webp' },
+    { id: 'w10', title: 'Sis.', firstName: 'Mwuese', lastName: 'Iorfa', email: 'mwuese.iorfa@example.org', phone: '0800 000 0210', birthYear: 2001, birthMonth: 6, birthDay: 2, gender: 'Female', maritalStatus: 'Single',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: 'cho', team: 'Hymns', secondaryDepartments: [], ministries: ['Revive'],
+      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0003', photo: 'assets/images/people/mwuese-iorfa.webp' },
+    { id: 'w11', title: 'Bro.', firstName: 'Effiong', lastName: 'Bassey', email: 'effiong.bassey@example.org', phone: '0800 000 0211', birthYear: 1994, birthMonth: 1, birthDay: 27, gender: 'Male', maritalStatus: 'Married',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'cho', team: 'Praise and Worship', secondaryDepartments: ['mul'], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0004', photo: 'assets/images/people/effiong-bassey.webp' },
+    { id: 'w12', title: 'Bro.', firstName: 'Tonye', lastName: 'Briggs', email: 'tonye.briggs@example.org', phone: '0800 000 0212', birthYear: 1995, birthMonth: 12, birthDay: 4, gender: 'Male', maritalStatus: 'Single',
+      city: 'Montgomery Village', state: 'MD', country: 'United States', departmentId: 'cho', team: 'Instruments', secondaryDepartments: [], ministries: ['Children & Teenagers'],
+      registration: 'approved', status: 'active', regNo: 'MSC-CHO-0005', photo: 'assets/images/people/tonye-briggs.webp' },
+    { id: 'w13', title: 'Sis.', firstName: 'Ene', lastName: 'Adakole', email: 'ene.adakole@example.org', phone: '0800 000 0213', birthYear: 1995, birthMonth: 3, birthDay: 9, gender: 'Female', maritalStatus: 'Married',
+      city: 'Frederick', state: 'MD', country: 'United States', departmentId: 'mar', team: 'Married Couples', secondaryDepartments: ['cho'], ministries: [],
+      registration: 'approved', status: 'on_leave', regNo: 'MSC-MAR-0001', photo: 'assets/images/people/ene-adakole.webp' },
+    { id: 'w14', title: 'Bro.', firstName: 'Obinna', lastName: 'Eze', email: 'obinna.eze@example.org', phone: '0800 000 0214', birthYear: 1981, birthMonth: 6, birthDay: 15, gender: 'Male', maritalStatus: 'Married',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'evg', team: 'One on One Evangelism', secondaryDepartments: [], ministries: ['Foundation Class'],
+      registration: 'approved', status: 'active', regNo: 'MSC-EVG-0001', photo: 'assets/images/people/obinna-eze.webp' },
+    { id: 'w15', title: 'Sis.', firstName: 'Isoken', lastName: 'Osagie', email: 'isoken.osagie@example.org', phone: '0800 000 0215', birthYear: 1998, birthMonth: 5, birthDay: 3, gender: 'Female', maritalStatus: 'Single',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: 'evg', team: 'Outdoor Events', secondaryDepartments: [], ministries: ['Revive'],
+      registration: 'approved', status: 'active', regNo: 'MSC-EVG-0002', photo: 'assets/images/people/isoken-osagie.webp' },
+    { id: 'w16', title: 'Bro.', firstName: 'Ozovehe', lastName: 'Onimisi', email: 'ozovehe.onimisi@example.org', phone: '0800 000 0216', birthYear: 2002, birthMonth: 2, birthDay: 18, gender: 'Male', maritalStatus: 'Single',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'evg', team: 'Tracts and Newsletters', secondaryDepartments: [], ministries: [],
+      registration: 'approved', status: 'active', regNo: 'MSC-EVG-0003', photo: 'assets/images/people/ozovehe-onimisi.webp' },
+    { id: 'w17', title: 'Bro.', firstName: 'Ojonugwa', lastName: 'Ameh', email: 'ojonugwa.ameh@example.org', phone: '0800 000 0217', birthYear: 1999, birthMonth: 7, birthDay: 11, gender: 'Male', maritalStatus: 'Single',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'drm', team: 'Acting', secondaryDepartments: [], ministries: [],
+      registration: 'approved', status: 'suspended', regNo: 'MSC-DRM-0001', photo: 'assets/images/people/ojonugwa-ameh.webp' },
+    { id: 'w18', title: 'Deacon', firstName: 'Adebayo', lastName: 'Ogunleye', email: 'adebayo.ogunleye@example.org', phone: '0800 000 0218', birthYear: 1962, birthMonth: 4, birthDay: 21, gender: 'Male', maritalStatus: 'Married',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'mar', team: '', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MAR-0002', photo: 'assets/images/people/adebayo-ogunleye.webp' },
+    { id: 'w19', title: 'Sis.', firstName: 'Rifkatu', lastName: 'Garba', email: 'rifkatu.garba@example.org', phone: '0800 000 0219', birthYear: 2000, birthMonth: 8, birthDay: 29, gender: 'Female', maritalStatus: 'Single',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'itd', team: 'Video Streaming', secondaryDepartments: ['cho'], ministries: ['Empowerment'],
+      registration: 'approved', status: 'active', regNo: 'MSC-ITD-0001', photo: 'assets/images/people/rifkatu-garba.webp' },
+    { id: 'w20', title: 'Deaconess', firstName: 'Ekaette', lastName: 'Umoh', email: 'ekaette.umoh@example.org', phone: '0800 000 0220', birthYear: 1988, birthMonth: 10, birthDay: 16, gender: 'Female', maritalStatus: 'Married',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: 'mar', team: 'Intending Couples', secondaryDepartments: [], ministries: ['Pillars of Mercy'],
+      registration: 'approved', status: 'active', regNo: 'MSC-MAR-0003', photo: 'assets/images/people/ekaette-umoh.webp' },
+    { id: 'w21', title: 'Sis.', firstName: 'Chiamaka', lastName: 'Obi', email: 'chiamaka.obi@example.org', phone: '0800 000 0221', birthYear: 2001, birthMonth: 11, birthDay: 12, gender: 'Female', maritalStatus: 'Single',
+      city: 'Montgomery Village', state: 'MD', country: 'United States', departmentId: 'drm', team: 'Acting', secondaryDepartments: [], ministries: ['Children & Teenagers'],
+      registration: 'approved', status: 'active', regNo: 'MSC-DRM-0002', photo: 'assets/images/people/chiamaka-obi.webp' },
+    { id: 'w22', title: 'Bro.', firstName: 'Kayode', lastName: 'Akinwale', email: 'kayode.akinwale@example.org', phone: '0800 000 0222', birthYear: 1979, birthMonth: 1, birthDay: 8, gender: 'Male', maritalStatus: 'Married',
+      city: 'Frederick', state: 'MD', country: 'United States', departmentId: 'drm', team: 'Script Writing', secondaryDepartments: ['mul'], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-DRM-0003', photo: 'assets/images/people/kayode-akinwale.webp' },
+    // w23 is the record behind a possible duplicate registration (Bitrus Sunday Audu).
     // w24 and w25 are one person registered twice before the Data Call: try "merge".
-    { id: 'w23', title: 'Bro.',     firstName: 'Emmanuel', lastName: 'Akor',   email: 'emmanuel.akor@example.org', phone: '0800 000 0123', birthMonth: 9, birthDay: 5, departmentId: 'ush', team: 'Main Hall', secondaryDepartments: [], ministries: ['Men’s Fellowship'], registration: 'approved', status: 'active', regNo: 'MSC-USH-0005', approvedOn: '2026-12-01' },
-    { id: 'w24', title: 'Bro.',     firstName: 'Emeka',   lastName: 'Nwosu',   email: 'emeka.nwosu@example.org', phone: '0800 000 0124', birthMonth: 2, birthDay: 11, departmentId: 'pro', team: '', secondaryDepartments: [], ministries: ['Men’s Fellowship'], registration: 'approved', status: 'active', regNo: 'MSC-PRO-0003', approvedOn: '2026-12-02' },
-    { id: 'w25', title: 'Bro.',     firstName: 'Emeka',   middleName: 'C.', lastName: 'Nwosu', email: 'e.nwosu@example.org', phone: '+234 800 000 0124', birthMonth: 2, birthDay: 11, departmentId: 'ush', team: 'Overflow and Car Park', secondaryDepartments: [], ministries: ['Outreach and Evangelism'], registration: 'approved', status: 'active', regNo: 'MSC-USH-0006', approvedOn: '2026-12-09' }
+    { id: 'w23', title: 'Bro.', firstName: 'Bitrus', middleName: 'S.', lastName: 'Audu', email: 'bitrus.audu@example.org', phone: '0800 000 0123', birthYear: 1994, birthMonth: 9, birthDay: 5, gender: 'Male', maritalStatus: 'Married',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'itd', team: 'Systems', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-ITD-0002', approvedOn: '2026-12-01', photo: 'assets/images/people/bitrus-audu.webp' },
+    { id: 'w24', title: 'Bro.', firstName: 'Emeka', lastName: 'Nwosu', email: 'emeka.nwosu@example.org', phone: '0800 000 0124', birthYear: 1972, birthMonth: 2, birthDay: 11, gender: 'Male', maritalStatus: 'Married',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'itd', team: 'Networking', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-ITD-0003', approvedOn: '2026-12-02', photo: 'assets/images/people/emeka-nwosu.webp' },
+    { id: 'w25', title: 'Bro.', firstName: 'Emeka', middleName: 'C.', lastName: 'Nwosu', email: 'e.nwosu@example.org', phone: '+234 800 000 0124', birthYear: 1972, birthMonth: 2, birthDay: 11, gender: 'Male', maritalStatus: 'Married',
+      city: 'Rockville', state: 'MD', country: 'United States', departmentId: 'evg', team: 'Visitation', secondaryDepartments: [], ministries: ['FundaMENtals'],
+      registration: 'approved', status: 'active', regNo: 'MSC-EVG-0004', approvedOn: '2026-12-09', photo: 'assets/images/people/emeka-nwosu.webp' }
   ],
 
   // Emails and phone numbers that are "already registered": try one on the
   // registration form to see the "You may already be registered" message.
-  existingEmails: ['grace.okafor@example.org'],
+  existingEmails: ['adaeze.okafor@example.org'],
   existingPhones: ['0800 000 0001'],
 
   /* ---- Data Call (fictional) ---------------------------------------------
@@ -161,21 +213,21 @@ window.DEMO = {
   //   training: 'completed', 'eligible' or 'not_eligible' (labels in APP.dataCall)
   //   departmentId: the department they're expected to join (they confirm it when registering)
   trainees: [
-    { id: 't01', batchId: 'b1', firstName: 'Joy',      lastName: 'Ekpo',   email: 'joy.ekpo@example.org',      phone: '0800 000 0101', departmentId: 'mnc', training: 'eligible' },
-    { id: 't02', batchId: 'b1', firstName: 'Victor',   lastName: 'Ani',    email: 'victor.ani@example.org',    phone: '0800 000 0102', departmentId: 'cho', training: 'eligible' },
-    { id: 't03', batchId: 'b1', firstName: 'Amaka',    lastName: 'Obi',    email: 'amaka.obi@example.org',     phone: '',              departmentId: 'ush', training: 'eligible' },
-    { id: 't04', batchId: 'b1', firstName: 'Kunle',    lastName: 'Bada',   email: 'kunle.bada@example.org',    phone: '0800 000 0104', departmentId: 'pro', training: 'not_eligible' },
-    { id: 't05', batchId: 'b2', firstName: 'Ese',      lastName: 'Moses',  email: 'ese.moses@example.org',     phone: '0800 000 0105', departmentId: 'chm', training: 'eligible' },
-    { id: 't06', batchId: 'b2', firstName: 'Tunde',    lastName: 'Ojo',    email: 'tunde.ojo@example.org',     phone: '0800 000 0106', departmentId: 'mnc', training: 'eligible' },
-    { id: 't07', batchId: 'b2', firstName: 'Precious', lastName: 'Edet',   email: 'precious.edet@example.org', phone: '0800 000 0107', departmentId: 'cho', training: 'eligible' },
-    { id: 't08', batchId: 'b2', firstName: 'Ibrahim',  lastName: 'Sani',   email: 'ibrahim.sani@example.org',  phone: '0800 000 0108', departmentId: 'ush', training: 'completed' },
-    { id: 't09', batchId: 'b2', firstName: 'Zainab',   lastName: 'Lawal',  email: 'zainab.lawal@example.org',  phone: '',              departmentId: 'mnc', training: 'completed' },
+    { id: 't01', batchId: 'b1', firstName: 'Uduak',      lastName: 'Ekpo',   email: 'uduak.ekpo@example.org',      phone: '0800 000 0101', departmentId: 'mul', training: 'eligible' },
+    { id: 't02', batchId: 'b1', firstName: 'Obiora',   lastName: 'Ani',    email: 'obiora.ani@example.org',    phone: '0800 000 0102', departmentId: 'cho', training: 'eligible' },
+    { id: 't03', batchId: 'b1', firstName: 'Amaka',    lastName: 'Obi',    email: 'amaka.obi@example.org',     phone: '',              departmentId: 'evg', training: 'eligible' },
+    { id: 't04', batchId: 'b1', firstName: 'Kunle',    lastName: 'Bada',   email: 'kunle.bada@example.org',    phone: '0800 000 0104', departmentId: 'itd', training: 'not_eligible' },
+    { id: 't05', batchId: 'b2', firstName: 'Ese',      lastName: 'Ovie',  email: 'ese.ovie@example.org',     phone: '0800 000 0105', departmentId: 'drm', training: 'eligible' },
+    { id: 't06', batchId: 'b2', firstName: 'Tunde',    lastName: 'Ojo',    email: 'tunde.ojo@example.org',     phone: '0800 000 0106', departmentId: 'mul', training: 'eligible' },
+    { id: 't07', batchId: 'b2', firstName: 'Arit', lastName: 'Edet',   email: 'arit.edet@example.org', phone: '0800 000 0107', departmentId: 'cho', training: 'eligible' },
+    { id: 't08', batchId: 'b2', firstName: 'Ibrahim',  lastName: 'Sani',   email: 'ibrahim.sani@example.org',  phone: '0800 000 0108', departmentId: 'evg', training: 'completed' },
+    { id: 't09', batchId: 'b2', firstName: 'Zainab',   lastName: 'Lawal',  email: 'zainab.lawal@example.org',  phone: '',              departmentId: 'mul', training: 'completed' },
     { id: 't10', batchId: 'existing', firstName: 'Chinedu', lastName: 'Okoro', email: 'chinedu.okoro@example.org', phone: '0800 000 0110', departmentId: 'cho', training: 'eligible' },
     // These people have used their invitation: see Registrations to review
-    { id: 't11', batchId: 'existing', firstName: 'Emmanuel', lastName: 'Akor',  email: 'emmanuel.ik.akor@example.org', phone: '', departmentId: 'ush', training: 'eligible' },
-    { id: 't12', batchId: 'b1', firstName: 'Okafor',   lastName: 'Grace',  email: 'okafor.g@example.org',    phone: '', departmentId: 'mnc', training: 'eligible' },
-    { id: 't13', batchId: 'b2', firstName: 'Mary',     lastName: 'Akpan',  email: 'mary.akpan2@example.org', phone: '', departmentId: 'chm', training: 'eligible' },
-    { id: 't14', batchId: 'b2', firstName: 'Ruth',     lastName: 'Lawal',  email: 'ruth.lawal@example.org',  phone: '', departmentId: 'chm', training: 'eligible' },
+    { id: 't11', batchId: 'existing', firstName: 'Bitrus', lastName: 'Audu',  email: 'bitrus.s.audu@example.org', phone: '', departmentId: 'evg', training: 'eligible' },
+    { id: 't12', batchId: 'b1', firstName: 'Okafor',   lastName: 'Adaeze',  email: 'okafor.a@example.org',    phone: '', departmentId: 'mul', training: 'eligible' },
+    { id: 't13', batchId: 'b2', firstName: 'Mwuese',   lastName: 'Iorfa',  email: 'mwuese.iorfa2@example.org', phone: '', departmentId: 'drm', training: 'eligible' },
+    { id: 't14', batchId: 'b2', firstName: 'Yetunde',     lastName: 'Lawal',  email: 'yetunde.lawal@example.org',  phone: '', departmentId: 'drm', training: 'eligible' },
     { id: 't15', batchId: 'b1', firstName: 'Kemi',     lastName: 'Adebayo', email: 'kemi.adebayo@example.org', phone: '', departmentId: 'cho', training: 'eligible' },
     { id: 't16', batchId: 'existing', firstName: 'Uche', lastName: 'Okoro', email: 'uche.okoro@example.org', phone: '', departmentId: 'cho', training: 'eligible' }
   ],
@@ -208,29 +260,29 @@ window.DEMO = {
        answers:    what the person typed on the form */
   registrations: [
     { id: 'r01', workerId: 'w07', traineeId: null, submittedDay: -3, emailVerifiedDay: -3, status: 'submitted',
-      answers: { title: 'Bro.', firstName: 'Peter', middleName: '', lastName: 'Okon', birthMonth: 7, birthDay: 22, birthYear: 1988, gender: 'Male', maritalStatus: 'Married',
-        email: 'peter.okon@example.org',
+      answers: { title: 'Bro.', firstName: 'Ndagi', middleName: '', lastName: 'Kolo', birthMonth: 7, birthDay: 22, birthYear: 1986, gender: 'Male', maritalStatus: 'Married',
+        email: 'ndagi.kolo@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r02', traineeId: 't01', submittedDay: -44, emailVerifiedDay: -44, status: 'under_review', reviewedById: 'w01',
-      answers: { title: 'Sis.', firstName: 'Joy', middleName: '', lastName: 'Ekpo', birthMonth: 1, birthDay: 30, birthYear: 2001, gender: 'Female', maritalStatus: 'Single',
-        email: 'joy.ekpo@example.org',
+      answers: { title: 'Sis.', firstName: 'Uduak', middleName: '', lastName: 'Ekpo', birthMonth: 1, birthDay: 30, birthYear: 2001, gender: 'Female', maritalStatus: 'Single',
+        email: 'uduak.ekpo@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r03', traineeId: 't11', submittedDay: -5, emailVerifiedDay: -5, status: 'submitted',
-      answers: { title: 'Bro.', firstName: 'Emmanuel', middleName: 'Ikechukwu', lastName: 'Akor', birthMonth: 9, birthDay: 5, birthYear: 1985, gender: 'Male', maritalStatus: 'Married',
-        email: 'emmanuel.ik.akor@example.org',
+      answers: { title: 'Bro.', firstName: 'Bitrus', middleName: 'Sunday', lastName: 'Audu', birthMonth: 9, birthDay: 5, birthYear: 1994, gender: 'Male', maritalStatus: 'Married',
+        email: 'bitrus.s.audu@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r04', traineeId: 't12', submittedDay: -4, emailVerifiedDay: -4, status: 'submitted',
-      answers: { title: 'Sis.', firstName: 'Okafor', middleName: '', lastName: 'Grace', birthMonth: 3, birthDay: 14, birthYear: 1994, gender: 'Female', maritalStatus: 'Single',
-        email: 'okafor.g@example.org',
+      answers: { title: 'Sis.', firstName: 'Okafor', middleName: '', lastName: 'Adaeze', birthMonth: 3, birthDay: 14, birthYear: 1997, gender: 'Female', maritalStatus: 'Single',
+        email: 'okafor.a@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r05', traineeId: 't13', submittedDay: -7, emailVerifiedDay: -7, status: 'info_needed', reviewedById: 'w01',
-      infoRequest: 'Please tell us which team you serve in at Children’s Church.', infoRequestedDay: -6,
-      answers: { title: 'Sis.', firstName: 'Mary', middleName: '', lastName: 'Akpan', birthMonth: 6, birthDay: 2, birthYear: 1990, gender: 'Female', maritalStatus: 'Married',
-        email: 'mary.akpan2@example.org',
+      infoRequest: 'Please tell us which team you serve in at Drama.', infoRequestedDay: -6,
+      answers: { title: 'Sis.', firstName: 'Mwuese', middleName: '', lastName: 'Iorfa', birthMonth: 6, birthDay: 2, birthYear: 2001, gender: 'Female', maritalStatus: 'Single',
+        email: 'mwuese.iorfa2@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r06', traineeId: 't14', submittedDay: -2, emailVerifiedDay: -2, status: 'submitted',
-      answers: { title: 'Sis.', firstName: 'Ruth', middleName: '', lastName: 'Lawal', birthMonth: 4, birthDay: 18, birthYear: 1987, gender: 'Female', maritalStatus: 'Married', workerKind: 'serving', trainedYear: 2016,
-        email: 'ruth.lawal@example.org',
+      answers: { title: 'Sis.', firstName: 'Yetunde', middleName: '', lastName: 'Lawal', birthMonth: 4, birthDay: 18, birthYear: 1987, gender: 'Female', maritalStatus: 'Married', workerKind: 'serving', trainedYear: 2016,
+        email: 'yetunde.lawal@example.org',
         consents: { processing: true, birthday: true, email: true } } },
     { id: 'r07', traineeId: 't15', submittedDay: -30, emailVerifiedDay: -30, status: 'rejected', reviewedById: 'w01', decisionDay: -20,
       reason: 'The training record shows the workers’ training was not completed. Please join the next batch.',
@@ -243,11 +295,11 @@ window.DEMO = {
         consents: { processing: true, birthday: true, email: true } } },
     // Approved, finished their details, waiting for the Worker ID · approved, still finishing
     { id: 'r09', workerId: 'w90', invitationId: 'i00', submittedDay: -4, emailVerifiedDay: -4, status: 'approved', reviewedById: 'w01', decisionDay: -3,
-      answers: { title: '', firstName: 'Chidi', middleName: '', lastName: 'Balogun', birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married',
-        email: 'chidi.balogun@example.org', consents: { processing: true, birthday: true, email: true } } },
+      answers: { title: '', firstName: 'Tega', middleName: '', lastName: 'Umukoro', birthMonth: 8, birthDay: 12, birthYear: 2001, gender: 'Male', maritalStatus: 'Single',
+        email: 'tega.umukoro@example.org', consents: { processing: true, birthday: true, email: true } } },
     { id: 'r10', workerId: 'w91', invitationId: 'i00', submittedDay: -2, emailVerifiedDay: -2, status: 'approved', reviewedById: 'w01', decisionDay: -1,
-      answers: { title: '', firstName: 'Ada', middleName: '', lastName: 'Example', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female', maritalStatus: 'Single',
-        email: 'ada.example@example.org', consents: { processing: true, birthday: true, email: true } } }
+      answers: { title: '', firstName: 'Ebiere', middleName: '', lastName: 'Dokubo', birthMonth: 10, birthDay: 21, birthYear: 1999, gender: 'Female', maritalStatus: 'Single',
+        email: 'ebiere.dokubo@example.org', consents: { processing: true, birthday: true, email: true } } }
   ],
 
   // Merges done in Duplicate Records (each can be undone). Starts empty.
@@ -290,26 +342,26 @@ window.DEMO = {
         { id: 'e02-s1', title: 'Day 1 morning',   startsAt: '2027-01-23T09:00:00+01:00', endsAt: '2027-01-23T13:00:00+01:00' },
         { id: 'e02-s2', title: 'Day 1 afternoon', startsAt: '2027-01-23T14:00:00+01:00', endsAt: '2027-01-23T16:00:00+01:00' },
         { id: 'e02-s3', title: 'Day 2',           startsAt: '2027-01-24T09:00:00+01:00', endsAt: '2027-01-24T13:00:00+01:00' }] },
-    { id: 'e03', title: 'Media department planning meeting', description: 'Rota and equipment for the new year.',
+    { id: 'e03', title: 'Multimedia planning meeting', description: 'Rota and equipment for the new year.',
       categoryId: 'cat-department', format: 'virtual', location: '', virtualLink: 'https://meet.example.org/msc-media', organiserId: 'w02',
-      departmentId: 'mnc', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: true,
+      departmentId: 'mul', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: true,
       sessions: [{ id: 'e03-s1', title: '', startsAt: '2027-01-05T18:00:00+01:00', endsAt: '2027-01-05T19:30:00+01:00' }] },
-    { id: 'e04', title: 'Ushering team briefing', description: 'Seating plan for the new service times.',
+    { id: 'e04', title: 'One on One Evangelism briefing', description: 'Where we’re going, who goes together and what to bring.',
       categoryId: 'cat-team', format: 'in_person', location: 'Church foyer', virtualLink: '', organiserId: 'w14',
-      departmentId: 'ush', teamId: 'ush-main', status: 'draft', cancelReason: '', rescheduled: false,
+      departmentId: 'evg', teamId: 'evg-one', status: 'draft', cancelReason: '', rescheduled: false,
       sessions: [{ id: 'e04-s1', title: '', startsAt: '2027-01-17T07:30:00+01:00', endsAt: '2027-01-17T08:15:00+01:00' }] },
     { id: 'e05', title: 'Workers’ prayer meeting', description: '',
       categoryId: 'cat-prayer', format: 'in_person', location: 'Prayer Hall', virtualLink: '', organiserId: 'w01',
       departmentId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
-      audience: [{ kind: 'ministry', refId: 'pray' }, { kind: 'leaders', refId: '' }],
+      audience: [{ kind: 'ministry', refId: 'emp' }, { kind: 'leaders', refId: '' }],
       sessions: [{ id: 'e05-s1', title: '', startsAt: '2026-12-18T18:00:00+01:00', endsAt: '2026-12-18T19:30:00+01:00' }] },
     { id: 'e06', title: 'Workers’ appreciation dinner', description: 'An evening to thank every worker.',
       categoryId: 'cat-appreciation', format: 'in_person', location: 'Fellowship Hall', virtualLink: '', organiserId: 'w01',
       departmentId: '', teamId: '', status: 'cancelled', cancelReason: 'Moved to March; the new date will follow.', rescheduled: false,
       sessions: [{ id: 'e06-s1', title: '', startsAt: '2027-02-14T18:00:00+01:00', endsAt: '2027-02-14T21:00:00+01:00' }] },
-    { id: 'e07', title: 'Audiovisual team rehearsal', description: 'New camera positions before the conference.',
+    { id: 'e07', title: 'Camera and sound rehearsal', description: 'New camera positions before the conference.',
       categoryId: 'cat-team', format: 'in_person', location: 'Media room', virtualLink: '', organiserId: 'w02',
-      departmentId: 'mnc', teamId: 'mnc-av', status: 'draft', cancelReason: '', rescheduled: false,
+      departmentId: 'mul', teamId: 'mul-av', status: 'draft', cancelReason: '', rescheduled: false,
       sessions: [{ id: 'e07-s1', title: '', startsAt: '2027-01-16T16:00:00+01:00', endsAt: '2027-01-16T18:00:00+01:00' }] },
     // A repeating event (Step 2.3): one event per date, linked by seriesId
     { id: 's1-1', title: 'Monthly workers’ prayer meeting', description: 'An hour of prayer before the first service.',
@@ -401,7 +453,7 @@ window.DEMO = {
   }
   var s09 = day(14, 15), s10 = day(10, 19), s11 = day(7, 7, 30), s12 = day(21, 17);
   ev('e09', 'December general workers’ meeting', {}, s09, 120);
-  ev('e10', 'Media team prayer (online)', { format: 'virtual', location: '', virtualLink: 'https://example.invalid/media-prayer', departmentId: 'mnc' }, s10, 60);
+  ev('e10', 'Multimedia team prayer (online)', { format: 'virtual', location: '', virtualLink: 'https://example.invalid/media-prayer', departmentId: 'mul' }, s10, 60);
   ev('e11', 'Sunday workers’ briefing', { checkin: { checkout: true, opensMinutes: 60, lateMinutes: 10 } }, s11, 90);
   ev('e12', 'Choir rehearsal', { departmentId: 'cho', location: 'Choir Room' }, s12, 120);
   var rec = function (sid, w, start, inn, out) { D.attendance.push({ sessionId: sid, workerId: w, checkInAt: iso(start, inn), checkOutAt: out == null ? '' : iso(start, out), method: 'qr' }); };
@@ -421,11 +473,11 @@ window.DEMO = {
   var D = window.DEMO, ago = function (mins) { return new Date(Date.now() - mins * 60000).toISOString(); };
   D.currentWorker.notify = { invitation: true, cancellation: true, reschedule: true, reminder: true, announcement: true };
   D.notifications = [
-    { id: 'n0', kind: 'announcement', announcementId: 'a3', title: 'Announcement: Media team: camera rota for January', body: 'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.', link: 'announcements.html#a-a3', createdAt: ago(60 * 3), readAt: '' },
+    { id: 'n0', kind: 'announcement', announcementId: 'a3', title: 'Announcement: Multimedia team: camera rota for January', body: 'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.', link: 'announcements.html#a-a3', createdAt: ago(60 * 3), readAt: '' },
     { id: 'n1', kind: 'reminder', eventId: 'e08', title: 'Coming up: Workers’ briefing before service', body: 'Today · Main Auditorium', link: 'meetings.html', createdAt: ago(25), readAt: '' },
     { id: 'n2', kind: 'invitation', eventId: 'e02', title: 'You’re invited: First-quarter workers’ workshop', body: 'Sat, 23 Jan 2027, 09:00', link: 'meetings.html', createdAt: ago(60 * 5), readAt: '' },
     { id: 'n3', kind: 'cancellation', eventId: 'e06', title: 'Cancelled: Workers’ appreciation dinner', body: 'Sun, 14 Feb 2027, 18:00. The hall is being repaired; a new date will follow.', link: 'meetings.html', createdAt: ago(60 * 26), readAt: '' },
-    { id: 'n4', kind: 'reschedule', eventId: 'e03', title: 'New time: Media department planning meeting', body: 'Now Tue, 5 Jan 2027, 18:00', link: 'meetings.html', createdAt: ago(60 * 24 * 3), readAt: ago(60 * 24 * 2) },
+    { id: 'n4', kind: 'reschedule', eventId: 'e03', title: 'New time: Multimedia planning meeting', body: 'Now Tue, 5 Jan 2027, 18:00', link: 'meetings.html', createdAt: ago(60 * 24 * 3), readAt: ago(60 * 24 * 2) },
     { id: 'n5', kind: 'invitation', eventId: 'e01', title: 'You’re invited: January general workers’ meeting', body: 'Sun, 10 Jan 2027, 15:00', link: 'meetings.html', createdAt: ago(60 * 24 * 8), readAt: ago(60 * 24 * 7) }
   ];
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
@@ -441,38 +493,38 @@ window.DEMO = {
   var at = function (days) { return new Date(Date.now() + days * day).toISOString(); };
   function a(id, title, body, group, opts) {
     return Object.assign({ id: id, title: title, body: body, departmentId: group.dept || '', teamId: group.team || '',
-      pinned: false, startsAt: at(-1), endsAt: at(30), postedBy: 'Sis. Grace Okafor', withdrawnAt: '', withdrawnReason: '',
+      pinned: false, startsAt: at(-1), endsAt: at(30), postedBy: 'Sis. Adaeze Okafor', withdrawnAt: '', withdrawnReason: '',
       audience: group.team ? [{ kind: 'team', refId: group.team }] : group.dept ? [{ kind: 'department', refId: group.dept }] : [{ kind: 'all', refId: '' }] }, opts || {});
   }
   D.announcements = [
     a('a1', 'Workers’ retreat registration is open',
       'The annual workers’ retreat is on 20 February. Please register on the Meetings page by 31 January so we can plan meals and transport.\n\nBring your Bible, a notebook and comfortable shoes.',
       {}, { pinned: true, startsAt: at(-2), endsAt: at(40) }),
-    a('a2', 'New uniform for ushers and choir',
-      'From the first Sunday in January, ushers and choir members wear the navy and white uniform. Your head of department has the details.',
+    a('a2', 'New uniform for the Choir',
+      'From the first Sunday in January, Choir members wear the navy and white uniform. Your head of department has the details.',
       {}, { startsAt: at(-5), endsAt: at(25) }),
-    a('a3', 'Media team: camera rota for January',
+    a('a3', 'Multimedia team: camera rota for January',
       'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.',
-      { dept: 'mnc' }, { startsAt: at(-0.125), endsAt: at(14), postedBy: 'Bro. Daniel Adeyemi' }),
-    a('a4', 'Audiovisual: sound check moves to 7:15am',
+      { dept: 'mul' }, { startsAt: at(-0.125), endsAt: at(14), postedBy: 'Bro. Babatunde Adeyemi' }),
+    a('a4', 'Cameras and sound: sound check moves to 7:15am',
       'From this Sunday, sound check starts at 7:15am so we finish before the workers’ briefing.',
-      { team: 'mnc-av' }, { startsAt: at(-3), endsAt: at(10), postedBy: 'Bro. Daniel Adeyemi' }),
+      { team: 'mul-av' }, { startsAt: at(-3), endsAt: at(10), postedBy: 'Bro. Babatunde Adeyemi' }),
     a('a5', 'Choir: extra rehearsal on Thursday',
       'An extra rehearsal for the carol service, Thursday at 6pm in the Choir Room.',
-      { dept: 'cho' }, { startsAt: at(-4), endsAt: at(6), postedBy: 'Sis. Esther Ojo' }),
+      { dept: 'cho' }, { startsAt: at(-4), endsAt: at(6), postedBy: 'Sis. Folake Ojo' }),
     a('a6', 'Christmas carol service volunteers',
       'Thank you to everyone who served at the carol service.',
       {}, { startsAt: at(-20), endsAt: at(-2) }),
-    a('a7', 'Media meeting moved to Saturday',
-      'The Media meeting is now on Saturday at 4pm.',
-      { dept: 'mnc' }, { startsAt: at(-6), endsAt: at(8), postedBy: 'Bro. Daniel Adeyemi',
+    a('a7', 'Multimedia meeting moved to Saturday',
+      'The Multimedia meeting is now on Saturday at 4pm.',
+      { dept: 'mul' }, { startsAt: at(-6), endsAt: at(8), postedBy: 'Bro. Babatunde Adeyemi',
         withdrawnAt: at(-5), withdrawnReason: 'The meeting went back to its usual day.' })
   ];
 })();
 
 /* Step 3.3 · demo birthdays (fictional), counted from today so the
-   Birthdays page always has some: Daniel today, Ruth in 2 days, w19 in 5,
-   Tobi in 12. Chika in 3. Everyone is celebrated (27 Dec 2026). */
+   Birthdays page always has some: Babatunde today, Idara in 2 days, w19 in 5,
+   Tosan in 12. Onome in 3. Everyone is celebrated (27 Dec 2026). */
 (function () {
   var D = window.DEMO;
   var p = {};
@@ -487,15 +539,15 @@ window.DEMO = {
   set('w02', 0, true); set('w04', 2, true); set('w19', 5, true); set('w05', 12, true); set('w06', 3, false);
   D.workers.forEach(function (w) { if (w.id === 'w10' || w.id === 'w23') w.consents = Object.assign({}, w.consents, { birthday: true }); });
   D.currentWorker.notify.birthday = true;
-  D.notifications.unshift({ id: 'n-bd', kind: 'birthday_notice', title: 'Birthday today: Bro. Daniel Adeyemi',
-    body: 'Media and Communication. Wish them a happy birthday.', link: 'birthdays.html', createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
+  D.notifications.unshift({ id: 'n-bd', kind: 'birthday_notice', title: 'Birthday today: Bro. Babatunde Adeyemi',
+    body: 'Multimedia. Wish them a happy birthday.', link: 'birthdays.html', createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
 })();
 
 /* Step 3.4 · demo agenda, minutes and action items (fictional).
-   e05 prayer meeting (past): published minutes, minute-taker Samuel (w03),
-   three action items; one is Grace's and overdue. e03 Media meeting: agenda
-   and draft minutes, minute-taker Ruth (w04), one item for Grace.
+   e05 prayer meeting (past): published minutes, minute-taker Yakubu (w03),
+   three action items; one is Adaeze's and overdue. e03 Media meeting: agenda
+   and draft minutes, minute-taker Idara (w04), one item for Adaeze.
    e01 general meeting: agenda only. Due dates are counted from today. */
 (function () {
   var D = window.DEMO;
@@ -510,7 +562,7 @@ window.DEMO = {
       agenda: '1. Opening prayer\n2. Prayer points for the new year\n3. Prayer rota for January\n4. Closing prayer',
       minuteTakerId: 'w03',
       minutes: { status: 'published', publishedAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-        body: 'Present: prayer ministry members and department leaders.\n\n1. Opening prayer led by the Prayer Ministry.\n2. Prayer points agreed: unity among workers, the new building, and the retreat.\n3. Prayer rota: each department leads one Friday in January.\n4. Closed in prayer at 7:25pm.' }
+        body: 'Present: Empowerment members and department leaders.\n\n1. Opening prayer led by the Empowerment ministry.\n2. Prayer points agreed: unity among workers, the new building, and the retreat.\n3. Prayer rota: each department leads one Friday in January.\n4. Closed in prayer at 7:25pm.' }
     },
     e03: {
       agenda: '1. Review of December services\n2. January camera and sound rota\n3. Equipment needs: new microphone stands\n4. Any other business',
@@ -529,7 +581,7 @@ window.DEMO = {
     { id: 'act4', eventId: 'e03', description: 'Check which Sundays you can cover on camera in January.', assigneeId: 'w01', dueOn: day(5), status: 'open' }
   ];
   D.currentWorker.notify.action_item = true;
-  D.notifications.unshift({ id: 'n-act', kind: 'action_item', title: 'Action item: Media department planning meeting',
+  D.notifications.unshift({ id: 'n-act', kind: 'action_item', title: 'Action item: Multimedia planning meeting',
     body: 'Check which Sundays you can cover on camera in January.', link: 'meeting-notes.html?e=e03#actions',
     createdAt: new Date(Date.now() - 90 * 60000).toISOString(), readAt: '' });
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
@@ -537,13 +589,13 @@ window.DEMO = {
 
 /* Step 3.5 · fictional Sunday services and duty rosters. The next two
    Sundays (08:00 to 10:30, church time) are made each time the page opens.
-   dr0: last week's Sunday briefing (Media, published): Grace on Sound desk,
+   dr0: last week's Sunday briefing (Media, published): Adaeze on Sound desk,
         checked in, so My Schedule shows her as present.
-   dr1: next Sunday (Media, published): Camera 1 Tobi (confirmed), Camera 2
-        Chika (asked to swap), Sound desk Grace and Ruth, Projection empty.
-   dr2: next Sunday (Ushering, published): Tobi is also on door 1, so both
+   dr1: next Sunday (Media, published): Camera 1 Tosan (confirmed), Camera 2
+        Onome (asked to swap), Sound desk Adaeze and Idara, Projection empty.
+   dr2: next Sunday (Evangelism, published): Tosan is also at the welcome table, so both
         rosters warn about the clash.
-   dr3: the Sunday after (Media, draft): Camera 1 Daniel. */
+   dr3: the Sunday after (Media, draft): Camera 1 Babatunde. */
 (function () {
   var D = window.DEMO;
   var sunday = function (weeks) {
@@ -565,17 +617,17 @@ window.DEMO = {
   var person = function (id, w, status, reason) { return { id: id, workerId: w, status: status || 'assigned', swapReason: reason || '', decisionNote: '' }; };
   var pos = function (id, name, needed, sort, people) { return { id: id, name: name, needed: needed, sort: sort, people: people || [] }; };
   D.dutyRosters = [
-    { id: 'dr0', sessionId: 'e11-s1', departmentId: 'mnc', teamId: '', notes: '', status: 'published',
+    { id: 'dr0', sessionId: 'e11-s1', departmentId: 'mul', teamId: '', notes: '', status: 'published',
       positions: [pos('dr0-p1', 'Sound desk', 1, 0, [person('d0', 'w01', 'confirmed')])] },
-    { id: 'dr1', sessionId: 'svc1-s1', departmentId: 'mnc', teamId: '', notes: 'Arrive by 7:15am for the sound check.', status: 'published',
+    { id: 'dr1', sessionId: 'svc1-s1', departmentId: 'mul', teamId: '', notes: 'Arrive by 7:15am for the sound check.', status: 'published',
       positions: [pos('dr1-p1', 'Camera 1', 1, 0, [person('d1', 'w05', 'confirmed')]),
                   pos('dr1-p2', 'Camera 2', 1, 1, [person('d2', 'w06', 'swap_requested', 'Travelling that weekend.')]),
                   pos('dr1-p3', 'Sound desk', 2, 2, [person('d3', 'w01'), person('d4', 'w04')]),
                   pos('dr1-p4', 'Projection', 1, 3)] },
-    { id: 'dr2', sessionId: 'svc1-s1', departmentId: 'ush', teamId: '', notes: '', status: 'published',
-      positions: [pos('dr2-p1', 'Main Hall, door 1', 2, 0, [person('d5', 'w05'), person('d6', 'w14', 'confirmed')]),
-                  pos('dr2-p2', 'Car park', 1, 1, [person('d7', 'w15')])] },
-    { id: 'dr3', sessionId: 'svc2-s1', departmentId: 'mnc', teamId: '', notes: '', status: 'draft',
+    { id: 'dr2', sessionId: 'svc1-s1', departmentId: 'evg', teamId: '', notes: '', status: 'published',
+      positions: [pos('dr2-p1', 'Welcome table', 2, 0, [person('d5', 'w05'), person('d6', 'w14', 'confirmed')]),
+                  pos('dr2-p2', 'Handing out flyers', 1, 1, [person('d7', 'w15')])] },
+    { id: 'dr3', sessionId: 'svc2-s1', departmentId: 'mul', teamId: '', notes: '', status: 'draft',
       positions: [pos('dr3-p1', 'Camera 1', 1, 0, [person('d8', 'w02')])] }
   ];
   D.currentWorker.notify.duty = true;
@@ -588,7 +640,7 @@ window.DEMO = {
 
 /* Step 3.6 · fictional department resources and SOPs (made up for testing).
    Media: a guide edited once, a link, a leaders-only guide and an archived
-   guide. Ushering: one guide. versions = every saved copy, oldest first. */
+   guide. Evangelism: one guide. versions = every saved copy, oldest first. */
 (function () {
   var D = window.DEMO, ago = function (days) { return new Date(Date.now() - days * 86400000).toISOString(); };
   var v = function (version, change, by, days, extra) { return Object.assign({ version: version, change: change, by: by, at: ago(days) }, extra); };
@@ -601,21 +653,21 @@ window.DEMO = {
     return r;
   };
   D.resources = [
-    item({ id: 'res1', departmentId: 'mnc', title: 'Sunday service sound check', kind: 'guide', url: '', audience: 'all', archived: false,
+    item({ id: 'res1', departmentId: 'mul', title: 'Sunday service sound check', kind: 'guide', url: '', audience: 'all', archived: false,
       body: '1. Arrive by 7:15am and switch on the mixer, then the amplifiers.\n2. Check every microphone with the person who will use it.\n3. Play the walk-in music at a low level from 7:45am.\n4. Tell the service coordinator when everything is ready.\n\nIf a microphone fails, swap it for a spare from the blue case and note it in the equipment book.',
-      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 30, { body: '1. Arrive by 7:30am and switch on the mixer.\n2. Check every microphone.\n3. Tell the service coordinator when ready.' }),
-                 v(2, 'edited', 'Rev. Samuel Bello', 6)] }),
-    item({ id: 'res2', departmentId: 'mnc', title: 'Camera rota spreadsheet', kind: 'link', url: 'https://example.invalid/media/camera-rota', audience: 'all', archived: false,
-      body: 'The shared rota for camera and projection volunteers.', versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 20)] }),
-    item({ id: 'res3', departmentId: 'mnc', title: 'If the live stream fails', kind: 'guide', url: '', audience: 'leaders', archived: false,
+      versions: [v(1, 'created', 'Bro. Babatunde Adeyemi', 30, { body: '1. Arrive by 7:30am and switch on the mixer.\n2. Check every microphone.\n3. Tell the service coordinator when ready.' }),
+                 v(2, 'edited', 'Rev. Yakubu Haruna', 6)] }),
+    item({ id: 'res2', departmentId: 'mul', title: 'Camera rota spreadsheet', kind: 'link', url: 'https://example.invalid/media/camera-rota', audience: 'all', archived: false,
+      body: 'The shared rota for camera and projection volunteers.', versions: [v(1, 'created', 'Bro. Babatunde Adeyemi', 20)] }),
+    item({ id: 'res3', departmentId: 'mul', title: 'If the live stream fails', kind: 'guide', url: '', audience: 'leaders', archived: false,
       body: 'For leaders on duty.\n\n1. Keep the room recording running.\n2. Restart the streaming computer once.\n3. If it still fails after five minutes, post the agreed message on the church page and tell the Directorate.',
-      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 15)] }),
-    item({ id: 'res4', departmentId: 'ush', title: 'How we usher the first service', kind: 'guide', url: '', audience: 'all', archived: false,
-      body: '1. Meet in the foyer at 7:30am for prayer.\n2. Doors open at 7:45am; two ushers per door.\n3. Fill the front rows first and keep the aisle seats free for late arrivals.\n4. The offering starts from the front left.',
-      versions: [v(1, 'created', 'Bro. Michael Obi', 10)] }),
-    item({ id: 'res5', departmentId: 'mnc', title: 'Old projector start-up steps', kind: 'guide', url: '', audience: 'all', archived: true,
+      versions: [v(1, 'created', 'Bro. Babatunde Adeyemi', 15)] }),
+    item({ id: 'res4', departmentId: 'evg', title: 'How we visit a nursing home', kind: 'guide', url: '', audience: 'all', archived: false,
+      body: '1. Meet in the foyer 30 minutes before we leave, and pray together.\n2. Go in twos and sign in at the front desk.\n3. Listen first, then share a short scripture and a song.\n4. Write down any prayer requests and give them to the head of department.',
+      versions: [v(1, 'created', 'Bro. Obinna Eze', 10)] }),
+    item({ id: 'res5', departmentId: 'mul', title: 'Old projector start-up steps', kind: 'guide', url: '', audience: 'all', archived: true,
       body: 'Switch on at the wall, wait two minutes, then press the power button twice. (Replaced by the new projector.)',
-      versions: [v(1, 'created', 'Bro. Daniel Adeyemi', 60), v(2, 'archived', 'Rev. Samuel Bello', 3)] })
+      versions: [v(1, 'created', 'Bro. Babatunde Adeyemi', 60), v(2, 'archived', 'Rev. Yakubu Haruna', 3)] })
   ];
 })();
 
@@ -632,8 +684,8 @@ window.DEMO = {
     w07: ['Business and sales', 60], w08: ['Health care', 130], w09: ['Education and training', 125],
     w10: ['Student', 40], w11: ['Building, engineering and trades', 88], w12: ['Self-employed or trader', 33],
     w13: ['', 110], w14: ['Public service', 100], w15: ['Health care', 52], w16: ['Student', 20],
-    w17: ['', 90], w18: ['Retired', 145], w19: ['Law', 65], w20: ['Education and training', 135],
-    w21: ['Health care', 12], w22: ['Student', 6], w23: ['', 80], w24: ['', 160], w25: ['', 75]
+    w17: ['', 90], w18: ['Retired', 145], w19: ['IT and technology', 65], w20: ['Education and training', 135],
+    w21: ['Health care', 12], w22: ['Arts, design and media', 6], w23: ['IT and technology', 80], w24: ['Building, engineering and trades', 160], w25: ['Building, engineering and trades', 75]
   };
   [D.currentWorker].concat(D.workers || []).forEach(function (w) {
     var f = w && facts[w.id];
@@ -641,18 +693,18 @@ window.DEMO = {
     if (w.professionCategory == null) w.professionCategory = f[0];
     if (!w.approvedOn) w.approvedOn = ago(f[1]);
     var n = +w.id.slice(1);                                       // made-up training years; every seventh isn't known
-    if (n % 7) w.trainedYear = [2026, 2024, 2025, 2022, 2026, 2019, 2024, 2015][n % 8];
+    if (n % 7) w.trainedYear = Math.max([2026, 2024, 2025, 2022, 2026, 2019, 2024, 2015][n % 8], (w.birthYear || 0) + 20);
     if (w.trainedYear && n % 2) { w.trainedMonth = 1 + n % 12; w.trainedDay = 1 + n; }
   });
 })();
 
 /* Step 4.1 · fictional volunteer slots and applications (made up for testing).
-   Workshop e02: Registration desk (3 needed: Tobi accepted, Chika and Ruth
-   waiting), Car park marshals (2 needed: Michael accepted) and Tea and
-   refreshments on Day 2 (4 needed: Grace accepted). General meeting e01:
+   Workshop e02: Registration desk (3 needed: Tosan accepted, Onome and Idara
+   waiting), Car park marshals (2 needed: Obinna accepted) and Tea and
+   refreshments on Day 2 (4 needed: Adaeze accepted). General meeting e01:
    Seating and welcome, closed (Nkem not accepted). This Sunday's service:
-   Welcome team, 07:30–08:30, while Grace is on the Sound desk (a clash).
-   Step 4.2: Mrs. Ada Nnaji, a visiting speaker's assistant, helps with Tea. */
+   Welcome team, 07:30–08:30, while Adaeze is on the Sound desk (a clash).
+   Step 4.2: Mrs. Nkechi Nnaji, a visiting speaker's assistant, helps with Tea. */
 (function () {
   var D = window.DEMO, ago = function (hours) { return new Date(Date.now() - hours * 3600000).toISOString(); };
   var app = function (id, w, status, hours, note, decision) {
@@ -674,7 +726,7 @@ window.DEMO = {
       startsAt: '2027-01-24T10:30:00+01:00', endsAt: '2027-01-24T11:30:00+01:00',
       applications: [app('va6', 'w01', 'accepted', 20)],
       // Step 4.2: a helper from outside the church (fictional; not a real number)
-      externals: [{ id: 'xv1', name: 'Mrs. Ada Nnaji', contact: '0800 000 0101', contactKind: 'phone', consentBy: 'w01', addedAt: ago(40) }] },
+      externals: [{ id: 'xv1', name: 'Mrs. Nkechi Nnaji', contact: '0800 000 0101', contactKind: 'phone', consentBy: 'w01', addedAt: ago(40) }] },
     { id: 'vo4', eventId: 'e01', sessionId: 'e01-s1', title: 'Seating and welcome', status: 'closed', needed: 2,
       description: 'Show people to their seats.', startsAt: '2027-01-10T14:15:00+01:00', endsAt: '2027-01-10T15:15:00+01:00',
       applications: [app('va5', 'w15', 'declined', 90, '', 'We have enough people. Thank you!')] },
@@ -683,9 +735,9 @@ window.DEMO = {
       startsAt: sunday + 'T07:30:00+01:00', endsAt: sunday + 'T08:30:00+01:00', applications: [] }
   ];
   // Step 4.3: last week's Sunday briefing (e11), for the Volunteers report.
-  // Chairs: Daniel checked in on time, Ruth late, Tobi didn't check in; Mr.
+  // Chairs: Babatunde checked in on time, Idara late, Tosan didn't check in; Mr.
   // Femi Ojo (from outside) was marked present, Mrs. Bola Ade was not.
-  // Car park: Grace checked in (and left early, which still counts). All fictional.
+  // Car park: Adaeze checked in (and left early, which still counts). All fictional.
   var e11 = (D.events || []).filter(function (e) { return e.id === 'e11'; })[0];
   if (e11) {
     var s11 = e11.sessions[0];
@@ -705,8 +757,8 @@ window.DEMO = {
 
 /* Step 4.4 · fictional breakout groups (made up for testing), as in the
    database seed. Workshop e02, Day 1 afternoon, workers choose: Track A
-   (Room 2, 3 places: Tobi, Ruth, Esther, so full), Track B (Main Auditorium,
-   4 places, nobody yet) and Track C (Media Room, 2 places: Daniel). Grace,
+   (Room 2, 3 places: Tosan, Idara, Folake, so full), Track B (Main Auditorium,
+   4 places, nobody yet) and Track C (Media Room, 2 places: Babatunde). Adaeze,
    the demo's signed-in worker, has registered so she can choose. */
 (function () {
   var D = window.DEMO;
@@ -719,7 +771,7 @@ window.DEMO = {
   }
   D.breakoutGroups = [
     { id: 'bg1', sessionId: 'e02-s2', name: 'Track A: Leadership', room: 'Room 2', places: 3 },
-    { id: 'bg2', sessionId: 'e02-s2', name: 'Track B: Ushering and hospitality', room: 'Main Auditorium', places: 4 },
+    { id: 'bg2', sessionId: 'e02-s2', name: 'Track B: Evangelism and visitation', room: 'Main Auditorium', places: 4 },
     { id: 'bg3', sessionId: 'e02-s2', name: 'Track C: Media and sound', room: 'Media Room', places: 2 }
   ];
   D.breakoutChoices = [
@@ -732,8 +784,8 @@ window.DEMO = {
 
 /* Step 4.5 · fictional meal options (made up for testing), as in the database
    seed. Workshop e02, Day 1 morning (lunch), choices close Wed 20 Jan 2027,
-   18:00: Jollof rice and chicken (Tobi, Daniel), Vegetarian: beans and
-   plantain (Ruth), No meal (Esther). Grace (registered in the 4.4 block above)
+   18:00: Jollof rice and chicken (Tosan, Babatunde), Vegetarian: beans and
+   plantain (Idara), No meal (Folake). Adaeze (registered in the 4.4 block above)
    hasn't chosen yet. */
 (function () {
   var D = window.DEMO;
@@ -753,10 +805,10 @@ window.DEMO = {
 
 /* Step 4.6 · fictional fee and payments (made up for testing), as in the
    database seed. Workshop e02: fee 5,000, concessions Student 2,500 and
-   Waived 0. Tobi paid 5,000 cash; Ruth (Student) paid 2,500 by transfer;
-   Daniel's 5,000 transfer was entered twice and the second entry reversed;
-   Esther is waived; Samuel Ayo and Sarah Okeke haven't paid. In the demo
-   only, Grace (the signed-in worker) has paid 2,000 of her 5,000, so her own
+   Waived 0. Tosan paid 5,000 cash; Idara (Student) paid 2,500 by transfer;
+   Babatunde's 5,000 transfer was entered twice and the second entry reversed;
+   Folake is waived; Ozovehe Onimisi and Rifkatu Garba haven't paid. In the demo
+   only, Adaeze (the signed-in worker) has paid 2,000 of her 5,000, so her own
    Payments page has something to show. */
 (function () {
   var D = window.DEMO;
@@ -774,10 +826,10 @@ window.DEMO = {
 
 /* Step 4.7 · fictional merchandise (made up for testing), as in the database
    seed. Church shop: Workers' T-shirt, 6,000, S 10, M 15, L 15, XL 8.
-   Workshop (e02): Workshop notebook, 1,500, 40 in stock. Tobi ordered a
-   T-shirt (not paid); Ruth's T-shirt is paid, to collect; Daniel's two
-   notebooks are paid and collected; Esther cancelled hers. In the demo only,
-   Grace (the signed-in worker) has a paid notebook waiting to collect. Order
+   Workshop (e02): Workshop notebook, 1,500, 40 in stock. Tosan ordered a
+   T-shirt (not paid); Idara's T-shirt is paid, to collect; Babatunde's two
+   notebooks are paid and collected; Folake cancelled hers. In the demo only,
+   Adaeze (the signed-in worker) has a paid notebook waiting to collect. Order
    payments go in DEMO.payments with orderId and no eventId. */
 (function () {
   var D = window.DEMO;
@@ -804,13 +856,13 @@ window.DEMO = {
 (function () {
   var D = window.DEMO;
   D.workers.push(
-    { id: 'w90', title: 'Bro.', firstName: 'Chidi', lastName: 'Balogun', email: 'chidi.balogun@example.org', phone: '0800 000 0390', address: '8 Palm Road', city: 'Lagos',
-      birthMonth: 8, birthDay: 12, birthYear: 1994, gender: 'Male', maritalStatus: 'Married', departmentId: 'mnc', department: 'Media and Communication', team: 'Photography Team',
-      secondaryDepartments: [], ministries: [], professionCategory: 'Education and training', profession: 'Teacher', registration: 'approved', status: 'active', regNo: '',
-      idPending: true, photoStatus: 'waiting', photo: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#C9D6EE"/><path d="M14 100c2-24 18-30 36-30s34 6 36 30z" fill="#1B3068"/><path d="M41 58h18v16c-5 7-13 7-18 0z" fill="#6B4226"/><ellipse cx="50" cy="43" rx="18" ry="22" fill="#7C4E2E"/><path d="M31 40c-2-22 10-26 19-26s21 4 19 26c-3-10-8-13-19-13s-16 3-19 13z" fill="#1C1412"/><circle cx="43" cy="43" r="2" fill="#1C1412"/><circle cx="57" cy="43" r="2" fill="#1C1412"/><path d="M42 53q8 7 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>') },
-    { id: 'w91', title: 'Sis.', firstName: 'Ada', lastName: 'Example', email: 'ada.example@example.org', birthMonth: 10, birthDay: 21, birthYear: 1997, gender: 'Female',
-      maritalStatus: 'Single', departmentId: '', secondaryDepartments: [], ministries: [], registration: 'pending', status: 'active', regNo: '', setupPending: true });
-  D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Chidi Balogun has finished registering', body: 'Check their details and photo, then release their Worker ID.',
+    { id: 'w90', title: 'Bro.', firstName: 'Tega', lastName: 'Umukoro', email: 'tega.umukoro@example.org', phone: '0800 000 0390', birthYear: 2001, birthMonth: 8, birthDay: 12, gender: 'Male', maritalStatus: 'Single',
+      city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Photography', secondaryDepartments: [], ministries: [],
+      registration: 'approved', status: 'active', regNo: '', address: '8 Palm Road', department: 'Multimedia', professionCategory: 'Education and training', profession: 'Teacher', idPending: true, photoStatus: 'waiting', photo: 'assets/images/people/tega-umukoro.webp' },
+    { id: 'w91', title: 'Sis.', firstName: 'Ebiere', lastName: 'Dokubo', email: 'ebiere.dokubo@example.org', phone: '0800 000 0291', birthYear: 1999, birthMonth: 10, birthDay: 21, gender: 'Female', maritalStatus: 'Single',
+      city: 'Germantown', state: 'MD', country: 'United States', departmentId: '', team: '', secondaryDepartments: [], ministries: [],
+      registration: 'pending', status: 'active', regNo: '', setupPending: true, photo: 'assets/images/people/ebiere-dokubo.webp' });
+  D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Tega Umukoro has finished registering', body: 'Check their details and photo, then release their Worker ID.',
     link: 'registrations.html?show=release', createdAt: new Date(Date.now() - 6e5).toISOString(), readAt: '' });
   D.unreadNotifications += 1;
 })();

@@ -31,6 +31,21 @@ window.APP = {
     phone: ''              // to be confirmed
   },
 
+  // The Help button at the top right of every screen: quick answers, each opening a
+  // screen ('module' = a key from the menu below). Under them, how to reach the
+  // Directorate: its email and phone show by themselves once filled in above.
+  help: {
+    title: 'How can we help?',
+    items: [
+      { icon: 'id-card',   text: 'Show my Worker ID',            module: 'id' },
+      { icon: 'user',      text: 'Change my photo',              module: 'profile' },
+      { icon: 'clipboard', text: 'See when I’m serving',         module: 'schedule' },
+      { icon: 'book',      text: 'Read guides and resources',    module: 'resources' }
+    ],
+    contact: 'Still need help? Please speak to the Workers’ Directorate at church.',
+    contactReach: 'Still need help? The Workers’ Directorate is happy to hear from you.'   // when an email or phone is set
+  },
+
   // Logo files (official files still to be supplied). While empty, the app
   // shows the name "MSC Workforce" in text instead of a logo.
   logo: {
@@ -80,11 +95,12 @@ window.APP = {
     //   invitations  true = Data Call offers "Send by email" (send-invitation);
     //                false = links are copied and sent by hand
     //   approvals    true = approving a registration also emails the person
-    //                their registration number (send-approval);
+    //                so they can finish, and emails again when their Worker
+    //                ID is released (send-approval);
     //                false = approve only, and tell them yourself
     emails: {
       invitations: false,
-      approvals: false
+      approvals: true    // 30 Dec 2026: mailbox settings saved in Supabase
     }
   },
 
@@ -145,8 +161,9 @@ window.APP = {
     { key: 'settings',       label: 'Settings',       icon: 'settings', group: 'admin', roles: ['directorate', 'it_admin'], href: 'settings.html' }
   ],
 
-  // Phone/tablet bottom bar: these four, then "More" for everything else.
-  mobileNav: ['home', 'meetings', 'schedule', 'notifications'],
+  // Phone/tablet bottom bar: these, then "More" for everything else.
+  // Notifications is the bell at the top right of every screen (30 Dec 2026).
+  mobileNav: ['home', 'meetings', 'schedule', 'profile'],
 
   // Actions that aren't menu items of their own ('nav' = which menu item to highlight).
   extraModules: [
@@ -169,7 +186,7 @@ window.APP = {
     { key: 'ahod', label: 'Assistant Head of Department' }
   ],
 
-  // Department abbreviations: used in registration numbers (MSC-MNC-0001)
+  // Department abbreviations: used in registration numbers (MSC-MUL-0001)
   abbreviation: { minLength: 2, maxLength: 4 },
 
   // Who may change what on the Departments, Teams and Ministries screens.

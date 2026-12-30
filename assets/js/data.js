@@ -639,6 +639,27 @@
     if (w.id && T.required && document.body.getAttribute('data-page') === 'home' && I && I.isPhone() && !I.ready()) return 'register.html#install';
     return '';
   }
+  /** A small copy of their photo for the top bar of every page. It is fetched once, kept on
+      this device with the offline copies (so it goes on sign-out), and never holds the page up. */
+  function smallPhoto(userId) {
+    var w = window.DEMO.currentWorker, kept = readCopy('photo');
+    if (!w.photoPath) return;
+    if (kept && kept.user === userId && kept.path === w.photoPath) { w.photoSmall = kept.img; return; }
+    db.storage.from('worker-photos').download(w.photoPath).then(function (r) {
+      if (!r.data) return;
+      var url = URL.createObjectURL(r.data), img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'), side = Math.min(img.naturalWidth, img.naturalHeight);
+        c.width = c.height = 168;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 168, 168);
+        URL.revokeObjectURL(url);
+        w.photoSmall = c.toDataURL('image/jpeg', 0.85);
+        try { localStorage.setItem(COPY + 'photo', JSON.stringify({ user: userId, path: w.photoPath, img: w.photoSmall })); } catch (e) { /* storage blocked: fetched again next time */ }
+        document.dispatchEvent(new CustomEvent('mscw:photo'));
+      };
+      img.src = url;
+    }).catch(function () {});                  // no picture: the initials show
+  }
   /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */
   function ownPhoto() {
     var w = window.DEMO.currentWorker;
@@ -701,6 +722,7 @@
         if (next) { location.replace(next); return null; }
         // First sign-in after approval ("activated"); does nothing otherwise
         db.rpc('mark_activated').then(function () {}, function () {});
+        smallPhoto(user.id);
         return ownPhoto().then(function () { return loadAll(pageScripts); }).then(function () { keepCopy(user.id); });
       });
     });

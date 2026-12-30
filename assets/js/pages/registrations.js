@@ -86,7 +86,7 @@
   function finishingPeople() { return WF.allWorkers().filter(function (w) { return w.setupPending && !w.mergedInto; }); }
   var LATER = { release: [REV.toRelease, 'Ready for Worker ID'], finishing: [finishingPeople, 'Still finishing'], photos: [REV.newPhotos, 'New photo'] };
   function laterRow(w, words, go) {
-    return '<li class="unit-row"><div class="unit-row-main"><span class="unit-row-name">' + esc(WF.displayName(w)) + '</span>' +
+    return '<li class="unit-row has-face">' + WF.face(w) + '<div class="unit-row-main"><span class="unit-row-name">' + esc(WF.displayName(w)) + '</span>' +
       '<span class="pill status-pill status-pending">' + esc(w.idPending && w.photoStatus === 'removed' ? 'Waiting for a new photo' : words) + '</span>' +
       '<span class="unit-row-meta">' + esc([w.department, w.team, w.approvedOn ? 'Approved ' + DC.formatDate(w.approvedOn) : ''].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="row-actions"><a class="btn ' + (go ? 'btn-primary' : 'btn-outline') + ' btn-sm" href="' + checkLink(w) + '">' + (go ? 'Check and release' : 'View') + '<span class="sr-only"> ' + esc(WF.displayName(w)) + '</span></a></div></li>';
@@ -97,6 +97,7 @@
     document.getElementById('release-card').hidden = !ready.length;
     document.getElementById('release-title').textContent = plural(ready.length, 'person has', 'people have') + ' finished registering';
     document.getElementById('release-list').innerHTML = ready.map(function (w) { return laterRow(w, 'Ready for Worker ID', true); }).join('');
+    WF.showFaces();
     document.getElementById('reg-summary').innerHTML =
       stat('waiting', count('waiting')) +
       stat('duplicate_review', count('duplicate_review')) +
@@ -113,6 +114,7 @@
       var people = LATER[f][0]().filter(function (w) { return !q || (WF.displayName(w) + ' ' + (w.email || '')).toLowerCase().indexOf(q) !== -1; });
       document.getElementById('reg-count').textContent = !people.length ? '' : 'Showing ' + plural(people.length, 'person', 'people') + '.';
       document.getElementById('reg-list').innerHTML = people.map(function (w) { return laterRow(w, LATER[f][1]); }).join('') || '<li class="hint">No one here just now.</li>';
+      WF.showFaces();
       return;
     }
     var list = REV.registrations.filter(function (r) {

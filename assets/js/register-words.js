@@ -40,7 +40,7 @@ window.REGWORDS = {
   // without an entry here still shows, with the "other" words.
   //   what = one line · hype, does, help = shown when it's opened · yay = after joining
   departments: {
-    MNC: { what: 'Cameras, sound, live stream and design', hype: 'They take the Gospel beyond the four walls!',
+    MUL: { what: 'Cameras, sound, live stream and design', hype: 'They take the Gospel beyond the four walls!',
       does: 'They run the cameras, sound and screens, stream every service live, and capture the moments we never want to forget.',
       help: 'An eye for a good shot or an ear for clean sound? With you there, {bro}, someone watching from home could meet God this Sunday.',
       yay: 'Lights, camera, {me}!' },
@@ -72,9 +72,14 @@ window.REGWORDS = {
       does: 'They keep the network, computers and systems running, and support every other department.',
       help: 'If you enjoy solving problems, {bro}, you’ll free our leaders to spend more time with people.',
       yay: 'Problem solved: {me} is here!' },
+    MAR: { what: 'Helping couples build strong, godly homes', hype: 'They help love last!',
+      does: 'They prepare couples for marriage, and stand with married couples and families, with wisdom from God’s word.',
+      help: 'If people open up to you easily, {bro}, your listening ear could help a home stay strong.',
+      yay: 'Homes are about to be blessed, {me}!' },
     other: { what: 'Serving God and His people', hype: 'There’s a place for you here!',
       does: 'They serve God and His people with a spirit of excellence.',
       help: 'They’d love your hands, your heart and your ideas, {bro}.',
       yay: 'Great choice, {bro}!' }
   }
 };
+window.REGWORDS.departments.MNC = window.REGWORDS.departments.MUL;   // its short name before 30 Dec 2026

@@ -79,6 +79,8 @@
       : '';
     return {
       displayName: w.preferredName || w.firstName || 'there',
+      // Top bar: "Sis Grace"; an office account with no worker record shows its role
+      callName: w.firstName ? [String(w.title || '').replace(/\.$/, ''), w.preferredName || w.firstName].filter(Boolean).join(' ') : (roleObj.label || 'Welcome').replace(/ \(.*\)$/, '').replace(/^Workers' /, ''),
       fullName: [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
       cardName: [w.firstName, w.lastName].filter(Boolean).join(' '),
       initials: ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase(),
@@ -162,18 +164,17 @@
   // Header
   var notifications = findModule('notifications');
   var profile = findModule('profile');
-  var initials = info.initials;
   var header = document.createElement('header');
   header.className = 'app-header';
   header.innerHTML =
-    '<a class="brand brand-mobile" href="' + esc(hrefFor(home)) + '">' + brandHTML('blue') + '<span class="sr-only"> home</span></a>' +
+    '<a class="me-link" href="' + esc(hrefFor(profile)) + '">' +
+      '<span class="avatar" aria-hidden="true" data-worker="initials"></span>' +
+      '<span class="me-words"><span class="me-greeting" data-greeting></span><span class="me-name">' + esc(info.callName) + '</span></span>' +
+      '<span class="sr-only">, my profile</span></a>' +
     '<div class="header-spacer"></div>' +
-    '<a class="icon-btn header-bell" href="' + esc(hrefFor(notifications)) + '">' + icon('bell') +
-      '<span class="sr-only">Notifications</span>' + countBadge() + '</a>' +
-    '<a class="avatar-link" href="' + esc(hrefFor(profile)) + '">' +
-      '<span class="avatar" aria-hidden="true">' + esc(initials) + '</span>' +
-      '<span class="avatar-name">' + esc((worker.preferredName || worker.firstName || '') + ' ' + (worker.lastName || '')) + '</span>' +
-      '<span class="sr-only">My profile</span></a>';
+    '<button class="icon-btn header-help" type="button" aria-haspopup="dialog" aria-controls="help-sheet">' + icon('help') + '<span class="sr-only">Help</span></button>' +
+    '<a class="icon-btn header-bell" href="' + esc(hrefFor(notifications)) + '"' + (activeKey === 'notifications' ? ' aria-current="page"' : '') + '>' + icon('bell') +
+      '<span class="sr-only">Notifications</span>' + countBadge() + '</a>';
 
   // Demo notice + role switcher
   var demo = null;
@@ -201,7 +202,7 @@
   // Bottom navigation (phone and tablet)
   var mobileKeys = APP.mobileNav || [];
   var bottomItems = mobileKeys.map(findModule).filter(function (i) { return i && canSee(i); });
-  var moreItems = visibleNav.filter(function (i) { return mobileKeys.indexOf(i.key) === -1; });
+  var moreItems = visibleNav.filter(function (i) { return mobileKeys.indexOf(i.key) === -1 && i.key !== 'notifications'; });   // the bell opens those
   var moreActive = moreItems.some(function (i) { return i.key === activeKey; });
   var bottom = document.createElement('nav');
   bottom.className = 'bottom-nav';
@@ -209,9 +210,8 @@
   bottom.innerHTML = '<div class="bottom-track"><span class="bottom-indicator" aria-hidden="true"></span><ul role="list">' +
     bottomItems.map(function (item) {
       var current = item.key === activeKey ? ' aria-current="page"' : '';
-      var badge = item.key === 'notifications' ? countBadge() : '';
       return '<li><a class="bottom-link" href="' + esc(hrefFor(item)) + '"' + current + '>' +
-        '<span class="bottom-icon">' + icon(item.icon) + badge + '</span>' +
+        '<span class="bottom-icon">' + icon(item.icon) + '</span>' +
         '<span>' + esc(item.label.replace(/^My /, '')) + '</span></a></li>';
     }).join('') +
     '<li><button class="bottom-link' + (moreActive ? ' is-active' : '') + '" type="button" aria-haspopup="dialog" aria-controls="more-sheet">' +
@@ -232,7 +232,9 @@
 
   // Back arrow: goes back to the screen you came from. If you opened this screen
   // directly (no earlier screen of this app to go back to), it goes to its parent
-  // screen instead, so it never leads nowhere.
+  // screen instead, so it never leads nowhere. On phones and tablets it is the only
+  // back button: a page's own .back-link ("← All departments") is for desktop, and
+  // the arrow uses its address when there's no earlier screen.
   if (isInner) {
     var parent = (currentModule && fileOf(currentModule.href) && fileOf(currentModule.href) !== thisFile)
       ? currentModule : home;                         // e.g. Meals → Meetings; others → Home
@@ -249,7 +251,9 @@
       var fromApp = ref && ref.origin === location.origin &&
         !/(signin|register)\.html$/.test(ref.pathname) &&   // never back into sign-in
         ref.href.split('#')[0] !== location.href.split('#')[0];
-      if (fromApp && history.length > 1) { e.preventDefault(); history.back(); }
+      if (fromApp && history.length > 1) { e.preventDefault(); history.back(); return; }
+      var own = Array.prototype.filter.call(document.querySelectorAll('.back-link'), function (a) { return !a.closest('[hidden]'); })[0];
+      if (own) { e.preventDefault(); location.href = own.href; }
     });
   }
 
@@ -294,7 +298,24 @@
       '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
     '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
 
-  // Assemble: [sidebar] [content: demo, header, main] + bottom nav + sheet
+  // "Help" sheet (words and links: APP.help)
+  var H = APP.help || {}, reach = APP.support || {};
+  var help = document.createElement('dialog');
+  help.className = 'sheet help-sheet';
+  help.id = 'help-sheet';
+  help.setAttribute('aria-labelledby', 'help-title');
+  help.innerHTML =
+    '<div class="sheet-head"><h2 id="help-title">' + esc(H.title || 'Help') + '</h2>' +
+      '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close help</span></button></div>' +
+    '<div class="sheet-body"><ul role="list">' + (H.items || []).map(function (i) {
+      var m = findModule(i.module);
+      return m && canSee(m) ? '<li><a class="nav-link" href="' + esc(hrefFor(m)) + '">' + icon(i.icon) + '<span class="nav-label">' + esc(i.text) + '</span></a></li>' : '';
+    }).join('') + '</ul>' +
+    '<p class="help-contact">' + esc((reach.email || reach.phone ? H.contactReach : H.contact) || '') + '</p>' +
+    (reach.phone ? '<a class="btn btn-primary" href="tel:' + esc(reach.phone.replace(/[^+\d]/g, '')) + '">' + icon('phone') + ' Call ' + esc(reach.phone) + '</a>' : '') +
+    (reach.email ? '<a class="btn btn-outline" href="mailto:' + esc(reach.email) + '">' + icon('mail') + ' Send an email</a>' : '') + '</div>';
+
+  // Assemble: [sidebar] [content: demo, header, main] + bottom nav + sheets
   var content = document.createElement('div');
   content.className = 'app-content';
   main.parentNode.insertBefore(content, main);
@@ -304,6 +325,7 @@
   app.insertBefore(sidebar, content);
   app.appendChild(bottom);
   app.appendChild(sheet);
+  app.appendChild(help);
 
   /* ---- Behaviour --------------------------------------------------------- */
   // Collapse / expand the sidebar (remembered between visits)
@@ -325,8 +347,10 @@
     store(STORE_COLLAPSED, collapsed ? '1' : '0');
   });
 
-  // More sheet
-  var moreBtn = bottom.querySelector('[aria-controls="more-sheet"]');
+  // The sheets: More, and Help
+  slidingSheet(sheet, bottom.querySelector('[aria-controls="more-sheet"]'));
+  slidingSheet(help, header.querySelector('.header-help'));
+  function slidingSheet(sheet, moreBtn) {
   moreBtn.addEventListener('click', function () {
     if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
   });
@@ -348,6 +372,7 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); }); // tap outside
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });      // Esc / phone back
   sheet.addEventListener('close', function () { moreBtn.focus(); });
+  }
 
   // Demo role switcher: remember the choice and redraw
   if (demo && demo.querySelector('select')) {
@@ -377,6 +402,19 @@
     var value = info[el.getAttribute('data-worker')];
     el.textContent = Array.isArray(value) ? value.join(', ') : (value || '');
   });
+  // Their photo in place of their initials: in the top bar, on Home and on My Profile.
+  // Connected, a small copy arrives just after the page (data.js: mscw:photo).
+  function showMyPhoto() {
+    var pic = worker.photoSmall || worker.photo;
+    if (!pic && worker.firstName) return;                    // the initials stay
+    document.querySelectorAll('.avatar[data-worker="initials"]:not(#card-photo)').forEach(function (el) {
+      el.innerHTML = !pic ? icon('user') : '<img src="' + esc(el.classList.contains('avatar-xl') && worker.photo || pic) + '" alt="">';
+    });
+  }
+  showMyPhoto();
+  document.addEventListener('mscw:photo', showMyPhoto);
+  // "Good morning", by the clock (shared.js), in the top bar
+  window.MSC.keepGreeting(function () { header.querySelector('[data-greeting]').textContent = window.MSC.greeting(); });
   // Page title in the browser tab
   if (currentModule) document.title = currentModule.label + ' · ' + APP.name;
 
