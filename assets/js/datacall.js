@@ -35,7 +35,7 @@
   /** "YYYY-MM-DD" (local time) from a database timestamp. */
   function fromTimestamp(ts) { return ts ? iso(new Date(ts)) : undefined; }
   function formatDate(isoDate) {
-    return isoDate ? new Date(isoDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return isoDate ? new Date(isoDate + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   }
 
   // Demo records give dates as "days from today"; turn them into real dates once.

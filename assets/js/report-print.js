@@ -31,7 +31,7 @@
   }
 
   function printedAt() {
-    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: APP.timeZone || undefined })
+    return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: APP.timeZone || undefined })
       .format(new Date());
   }
   function fillHead(o) {

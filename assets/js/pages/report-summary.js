@@ -134,7 +134,7 @@
     }
     return out;
   }
-  function monthLabel(ym) { return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-15T12:00:00Z')); }
+  function monthLabel(ym) { return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-15T12:00:00Z')); }
 
   /* ---- Drawing ----------------------------------------------------------------------- */
   function rateText(x) { return x.rate == null ? '–' : x.rate + '%'; }

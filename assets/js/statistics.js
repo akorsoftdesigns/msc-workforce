@@ -26,7 +26,7 @@
   /** 'YYYY-MM-DD' in church time */
   function churchDate(d) {
     var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
       .formatToParts(d || new Date()).forEach(function (x) { p[x.type] = x.value; });
     return p.year + '-' + p.month + '-' + p.day;
   }
@@ -145,7 +145,7 @@
   }
   /** "Dec 2026" from '2026-12' */
   function monthLabel(ym) {
-    return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-15T12:00:00Z'));
+    return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(ym + '-15T12:00:00Z'));
   }
 
   window.STX = { load: load, rate: rate, monthLabel: monthLabel, churchDate: churchDate };

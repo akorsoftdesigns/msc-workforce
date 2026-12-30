@@ -443,8 +443,8 @@ window.DEMO = {
    Attendance page have something to show. Dates are counted back from today. */
 (function () {
   var D = window.DEMO;
-  // A date n days ago at the given Lagos time (UTC+1)
-  var day = function (n, hh, mm) { var d = new Date(); d.setUTCDate(d.getUTCDate() - n); d.setUTCHours(hh - 1, mm || 0, 0, 0); return d; };
+  // A date n days ago at the given time on this device's clock
+  var day = function (n, hh, mm) { var d = new Date(); d.setDate(d.getDate() - n); d.setHours(hh, mm || 0, 0, 0); return d; };
   var iso = function (d, plus) { return new Date(d.getTime() + (plus || 0) * 60000).toISOString(); };
   var base = { categoryId: 'cat-general', virtualLink: '', organiserId: '', teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false };
   function ev(id, title, extra, start, mins) {
@@ -475,10 +475,10 @@ window.DEMO = {
   D.notifications = [
     { id: 'n0', kind: 'announcement', announcementId: 'a3', title: 'Announcement: Multimedia team: camera rota for January', body: 'The January camera rota is ready. Please check your dates and tell your team leader by Sunday if you can’t make one.', link: 'announcements.html#a-a3', createdAt: ago(60 * 3), readAt: '' },
     { id: 'n1', kind: 'reminder', eventId: 'e08', title: 'Coming up: Workers’ briefing before service', body: 'Today · Main Auditorium', link: 'meetings.html', createdAt: ago(25), readAt: '' },
-    { id: 'n2', kind: 'invitation', eventId: 'e02', title: 'You’re invited: First-quarter workers’ workshop', body: 'Sat, 23 Jan 2027, 09:00', link: 'meetings.html', createdAt: ago(60 * 5), readAt: '' },
-    { id: 'n3', kind: 'cancellation', eventId: 'e06', title: 'Cancelled: Workers’ appreciation dinner', body: 'Sun, 14 Feb 2027, 18:00. The hall is being repaired; a new date will follow.', link: 'meetings.html', createdAt: ago(60 * 26), readAt: '' },
-    { id: 'n4', kind: 'reschedule', eventId: 'e03', title: 'New time: Multimedia planning meeting', body: 'Now Tue, 5 Jan 2027, 18:00', link: 'meetings.html', createdAt: ago(60 * 24 * 3), readAt: ago(60 * 24 * 2) },
-    { id: 'n5', kind: 'invitation', eventId: 'e01', title: 'You’re invited: January general workers’ meeting', body: 'Sun, 10 Jan 2027, 15:00', link: 'meetings.html', createdAt: ago(60 * 24 * 8), readAt: ago(60 * 24 * 7) }
+    { id: 'n2', kind: 'invitation', eventId: 'e02', title: 'You’re invited: First-quarter workers’ workshop', body: 'Sat, Jan 23, 2027, 9:00 AM', link: 'meetings.html', createdAt: ago(60 * 5), readAt: '' },
+    { id: 'n3', kind: 'cancellation', eventId: 'e06', title: 'Cancelled: Workers’ appreciation dinner', body: 'Sun, Feb 14, 2027, 6:00 PM. The hall is being repaired; a new date will follow.', link: 'meetings.html', createdAt: ago(60 * 26), readAt: '' },
+    { id: 'n4', kind: 'reschedule', eventId: 'e03', title: 'New time: Multimedia planning meeting', body: 'Now Tue, Jan 5, 2027, 6:00 PM', link: 'meetings.html', createdAt: ago(60 * 24 * 3), readAt: ago(60 * 24 * 2) },
+    { id: 'n5', kind: 'invitation', eventId: 'e01', title: 'You’re invited: January general workers’ meeting', body: 'Sun, Jan 10, 2027, 3:00 PM', link: 'meetings.html', createdAt: ago(60 * 24 * 8), readAt: ago(60 * 24 * 7) }
   ];
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
 })();
@@ -498,7 +498,7 @@ window.DEMO = {
   }
   D.announcements = [
     a('a1', 'Workers’ retreat registration is open',
-      'The annual workers’ retreat is on 20 February. Please register on the Meetings page by 31 January so we can plan meals and transport.\n\nBring your Bible, a notebook and comfortable shoes.',
+      'The annual workers’ retreat is on February 20. Please register on the Meetings page by January 31 so we can plan meals and transport.\n\nBring your Bible, a notebook and comfortable shoes.',
       {}, { pinned: true, startsAt: at(-2), endsAt: at(40) }),
     a('a2', 'New uniform for the Choir',
       'From the first Sunday in January, Choir members wear the navy and white uniform. Your head of department has the details.',
@@ -528,7 +528,7 @@ window.DEMO = {
 (function () {
   var D = window.DEMO;
   var p = {};
-  new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: 'numeric', day: 'numeric' })
+  new Intl.DateTimeFormat('en-US', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: 'numeric', day: 'numeric' })
     .formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
   var on = function (n) { var d = new Date(Date.UTC(p.year, p.month - 1, p.day + n)); return { m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
   var set = function (id, n, yes) {
@@ -536,12 +536,17 @@ window.DEMO = {
     if (!w) return;
     w.birthMonth = b.m; w.birthDay = b.d; w.consents = Object.assign({}, w.consents, { birthday: yes });
   };
-  set('w02', 0, true); set('w04', 2, true); set('w19', 5, true); set('w05', 12, true); set('w06', 3, false);
+  set('w02', 0, true); set('w14', -1, true); set('w04', 2, true); set('w19', 5, true); set('w05', 12, true); set('w06', 3, false);
   D.workers.forEach(function (w) { if (w.id === 'w10' || w.id === 'w23') w.consents = Object.assign({}, w.consents, { birthday: true }); });
   D.currentWorker.notify.birthday = true;
   D.notifications.unshift({ id: 'n-bd', kind: 'birthday_notice', title: 'Birthday today: Bro. Babatunde Adeyemi',
     body: 'Multimedia. Wish them a happy birthday.', link: 'birthdays.html', createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
+  var ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+  D.birthdayComments = [
+    { id: 'bc1', workerId: 'w02', authorId: 'w04', body: 'Happy birthday, sir! Thank you for leading us so well.', at: ago(52) },
+    { id: 'bc2', workerId: 'w02', authorId: 'w03', body: 'God bless your new age!', at: ago(31) }
+  ];
 })();
 
 /* Step 3.4 · demo agenda, minutes and action items (fictional).
@@ -553,7 +558,7 @@ window.DEMO = {
   var D = window.DEMO;
   var day = function (n) {
     var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' })
       .formatToParts(new Date(Date.now() + n * 86400000)).forEach(function (x) { p[x.type] = x.value; });
     return p.year + '-' + p.month + '-' + p.day;
   };
@@ -600,7 +605,7 @@ window.DEMO = {
   var D = window.DEMO;
   var sunday = function (weeks) {
     var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
+    new Intl.DateTimeFormat('en-US', { timeZone: (window.APP || {}).timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
     var dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
     var d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + (7 - dow) + 7 * weeks));
@@ -632,8 +637,8 @@ window.DEMO = {
   ];
   D.currentWorker.notify.duty = true;
   D.notifications.unshift({ id: 'n-duty', kind: 'duty', title: 'You’re on duty',
-    body: 'Sound desk · Sunday service, ' + new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-      .format(new Date(sunday(0) + 'T12:00:00Z')) + ', 08:00.', link: 'schedule.html#d-d3',
+    body: 'Sound desk · Sunday service, ' + new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(sunday(0) + 'T12:00:00Z')) + ', 8:00 AM.', link: 'schedule.html#d-d3',
     createdAt: new Date(Date.now() - 40 * 60000).toISOString(), readAt: '' });
   D.unreadNotifications = D.notifications.filter(function (n) { return !n.readAt; }).length;
 })();
@@ -804,7 +809,7 @@ window.DEMO = {
 })();
 
 /* Step 4.6 · fictional fee and payments (made up for testing), as in the
-   database seed. Workshop e02: fee 5,000, concessions Student 2,500 and
+   database seed. Workshop e02: fee $25, concessions Student $12.50 and
    Waived 0. Tosan paid 5,000 cash; Idara (Student) paid 2,500 by transfer;
    Babatunde's 5,000 transfer was entered twice and the second entry reversed;
    Folake is waived; Ozovehe Onimisi and Rifkatu Garba haven't paid. In the demo
@@ -812,15 +817,15 @@ window.DEMO = {
    Payments page has something to show. */
 (function () {
   var D = window.DEMO;
-  D.eventFees = { e02: { amount: 5000, concessions: [{ key: 'student', name: 'Student', amount: 2500 }, { key: 'waived', name: 'Waived', amount: 0 }] } };
+  D.eventFees = { e02: { amount: 25, concessions: [{ key: 'student', name: 'Student', amount: 12.5 }, { key: 'waived', name: 'Waived', amount: 0 }] } };
   D.feeConcessions = { 'e02|w04': 'student', 'e02|w08': 'waived' };
   D.payments = [
-    { id: 'pay1', receiptNo: 1, eventId: 'e02', workerId: 'w05', kind: 'payment', amount: 5000, method: 'cash', reference: '', paidOn: '2026-12-13', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-13T10:00:00Z' },
-    { id: 'pay2', receiptNo: 2, eventId: 'e02', workerId: 'w04', kind: 'payment', amount: 2500, method: 'transfer', reference: 'TRF-118204', paidOn: '2026-12-15', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:30:00Z' },
-    { id: 'pay3', receiptNo: 3, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:10:00Z' },
-    { id: 'pay4', receiptNo: 4, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:12:00Z' },
-    { id: 'pay5', receiptNo: 5, eventId: 'e02', workerId: 'w02', kind: 'reversal', amount: -5000, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: 'pay4', reason: 'Duplicate entry', recordedBy: null, recordedAt: '2026-12-19T09:00:00Z' },
-    { id: 'pay6', receiptNo: 6, eventId: 'e02', workerId: 'w01', kind: 'payment', amount: 2000, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T12:00:00Z' }
+    { id: 'pay1', receiptNo: 1, eventId: 'e02', workerId: 'w05', kind: 'payment', amount: 25, method: 'cash', reference: '', paidOn: '2026-12-13', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-13T10:00:00Z' },
+    { id: 'pay2', receiptNo: 2, eventId: 'e02', workerId: 'w04', kind: 'payment', amount: 12.5, method: 'transfer', reference: 'TRF-118204', paidOn: '2026-12-15', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:30:00Z' },
+    { id: 'pay3', receiptNo: 3, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 25, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:10:00Z' },
+    { id: 'pay4', receiptNo: 4, eventId: 'e02', workerId: 'w02', kind: 'payment', amount: 25, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-18T16:12:00Z' },
+    { id: 'pay5', receiptNo: 5, eventId: 'e02', workerId: 'w02', kind: 'reversal', amount: -25, method: 'transfer', reference: 'TRF-120771', paidOn: '2026-12-18', corrects: 'pay4', reason: 'Duplicate entry', recordedBy: null, recordedAt: '2026-12-19T09:00:00Z' },
+    { id: 'pay6', receiptNo: 6, eventId: 'e02', workerId: 'w01', kind: 'payment', amount: 10, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T12:00:00Z' }
   ];
 })();
 
@@ -834,20 +839,25 @@ window.DEMO = {
 (function () {
   var D = window.DEMO;
   D.merchItems = [
-    { id: 'mi1', eventId: null, name: 'Workers’ T-shirt', price: 6000, sizes: [{ size: 'S', stock: 10 }, { size: 'M', stock: 15 }, { size: 'L', stock: 15 }, { size: 'XL', stock: 8 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:00:00Z' },
-    { id: 'mi2', eventId: 'e02', name: 'Workshop notebook', price: 1500, sizes: [{ size: '', stock: 40 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:05:00Z' }
+    { id: 'mi3', eventId: null, name: 'MSC cap', price: 15, photo: 'assets/images/shop/cap.svg', description: 'One size, with a strap to adjust at the back.', sizes: [{ size: '', stock: 24 }], onSaleUntil: null, closed: false, createdAt: '2026-12-11T08:00:00Z' },
+    { id: 'mi4', eventId: null, name: 'MSC mug', price: 12, photo: 'assets/images/shop/mug.svg', description: 'A white 11 oz mug for the office or home.', sizes: [{ size: '', stock: 4 }], onSaleUntil: null, closed: false, createdAt: '2026-12-11T08:05:00Z' },
+    { id: 'mi1', eventId: null, name: 'Workers’ T-shirt', price: 30, photo: 'assets/images/shop/tshirt.svg', description: 'Soft navy cotton with the MSC mark on the front. For services, outreach and rehearsals.', sizes: [{ size: 'S', stock: 10 }, { size: 'M', stock: 15 }, { size: 'L', stock: 15 }, { size: 'XL', stock: 8 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:00:00Z' },
+    { id: 'mi2', eventId: 'e02', name: 'Workshop notebook', price: 7.5, photo: 'assets/images/shop/notebook.svg', description: 'Lined, 120 pages, with a ribbon marker.', sizes: [{ size: '', stock: 40 }], onSaleUntil: null, closed: false, createdAt: '2026-12-10T08:05:00Z' },
+    // Multimedia's own shop, run by its head (30 Dec 2026)
+    { id: 'mi5', eventId: 'mul', name: 'Media crew lanyard', price: 6, photo: 'assets/images/shop/lanyard.svg', description: 'Woven navy lanyard with a clip for your Worker ID.', sizes: [{ size: '', stock: 30 }], onSaleUntil: null, closed: false, createdAt: '2026-12-12T08:00:00Z' }
   ];
   D.merchOrders = [
-    { id: 'mo1', orderNo: 1, eventId: null, workerId: 'w05', status: 'ordered', total: 6000, lines: [{ itemId: 'mi1', size: 'M', quantity: 1, unitPrice: 6000 }], placedAt: '2026-12-14T09:00:00Z' },
-    { id: 'mo2', orderNo: 2, eventId: null, workerId: 'w04', status: 'paid', total: 6000, lines: [{ itemId: 'mi1', size: 'S', quantity: 1, unitPrice: 6000 }], placedAt: '2026-12-15T10:00:00Z', paidAt: '2026-12-16T08:00:00Z' },
-    { id: 'mo3', orderNo: 3, eventId: 'e02', workerId: 'w02', status: 'collected', total: 3000, lines: [{ itemId: 'mi2', size: '', quantity: 2, unitPrice: 1500 }], placedAt: '2026-12-16T11:00:00Z', paidAt: '2026-12-17T09:00:00Z', collectedAt: '2026-12-20T11:00:00Z' },
-    { id: 'mo4', orderNo: 4, eventId: null, workerId: 'w08', status: 'cancelled', total: 12000, lines: [{ itemId: 'mi1', size: 'L', quantity: 2, unitPrice: 6000 }], placedAt: '2026-12-17T07:00:00Z', cancelledAt: '2026-12-18T07:00:00Z', cancelReason: 'Cancelled by the worker' },
-    { id: 'mo5', orderNo: 5, eventId: 'e02', workerId: 'w01', status: 'paid', total: 1500, lines: [{ itemId: 'mi2', size: '', quantity: 1, unitPrice: 1500 }], placedAt: '2026-12-19T09:00:00Z', paidAt: '2026-12-20T10:00:00Z' }
+    { id: 'mo1', orderNo: 1, eventId: null, workerId: 'w05', status: 'ordered', total: 30, lines: [{ itemId: 'mi1', size: 'M', quantity: 1, unitPrice: 30 }], placedAt: '2026-12-14T09:00:00Z' },
+    { id: 'mo2', orderNo: 2, eventId: null, workerId: 'w04', status: 'paid', total: 30, lines: [{ itemId: 'mi1', size: 'S', quantity: 1, unitPrice: 30 }], placedAt: '2026-12-15T10:00:00Z', paidAt: '2026-12-16T08:00:00Z' },
+    { id: 'mo3', orderNo: 3, eventId: 'e02', workerId: 'w02', status: 'collected', total: 15, lines: [{ itemId: 'mi2', size: '', quantity: 2, unitPrice: 7.5 }], placedAt: '2026-12-16T11:00:00Z', paidAt: '2026-12-17T09:00:00Z', collectedAt: '2026-12-20T11:00:00Z' },
+    { id: 'mo4', orderNo: 4, eventId: null, workerId: 'w08', status: 'cancelled', total: 60, lines: [{ itemId: 'mi1', size: 'L', quantity: 2, unitPrice: 30 }], placedAt: '2026-12-17T07:00:00Z', cancelledAt: '2026-12-18T07:00:00Z', cancelReason: 'Cancelled by the worker' },
+    { id: 'mo5', orderNo: 5, eventId: 'e02', workerId: 'w01', status: 'paid', total: 7.5, lines: [{ itemId: 'mi2', size: '', quantity: 1, unitPrice: 7.5 }], placedAt: '2026-12-19T09:00:00Z', paidAt: '2026-12-20T10:00:00Z' },
+    { id: 'mo6', orderNo: 6, eventId: 'mul', workerId: 'w14', status: 'ordered', total: 12, lines: [{ itemId: 'mi5', size: '', quantity: 2, unitPrice: 6 }], placedAt: '2026-12-28T09:00:00Z' }
   ];
   D.payments = (D.payments || []).concat([
-    { id: 'mpay1', receiptNo: 7, eventId: null, orderId: 'mo2', workerId: 'w04', kind: 'payment', amount: 6000, method: 'cash', reference: '', paidOn: '2026-12-16', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:00:00Z' },
-    { id: 'mpay2', receiptNo: 8, eventId: null, orderId: 'mo3', workerId: 'w02', kind: 'payment', amount: 3000, method: 'transfer', reference: 'TRF-121905', paidOn: '2026-12-17', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-17T09:00:00Z' },
-    { id: 'mpay3', receiptNo: 9, eventId: null, orderId: 'mo5', workerId: 'w01', kind: 'payment', amount: 1500, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T10:00:00Z' }
+    { id: 'mpay1', receiptNo: 7, eventId: null, orderId: 'mo2', workerId: 'w04', kind: 'payment', amount: 30, method: 'cash', reference: '', paidOn: '2026-12-16', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-16T08:00:00Z' },
+    { id: 'mpay2', receiptNo: 8, eventId: null, orderId: 'mo3', workerId: 'w02', kind: 'payment', amount: 15, method: 'transfer', reference: 'TRF-121905', paidOn: '2026-12-17', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-17T09:00:00Z' },
+    { id: 'mpay3', receiptNo: 9, eventId: null, orderId: 'mo5', workerId: 'w01', kind: 'payment', amount: 7.5, method: 'cash', reference: '', paidOn: '2026-12-20', corrects: null, reason: '', recordedBy: null, recordedAt: '2026-12-20T10:00:00Z' }
   ]);
 })();
 
@@ -865,4 +875,19 @@ window.DEMO = {
   D.notifications.unshift({ id: 'n-reg', kind: 'registration', title: 'Bro. Tega Umukoro has finished registering', body: 'Check their details and photo, then release their Worker ID.',
     link: 'registrations.html?show=release', createdAt: new Date(Date.now() - 6e5).toISOString(), readAt: '' });
   D.unreadNotifications += 1;
+})();
+
+/* 30 Dec 2026 · times follow each device's own clock. The hours above are
+   written as T09:00:00+01:00 and mean 9:00 AM wherever the demo is opened. */
+(function () {
+  var seen = [];
+  (function walk(o) {
+    if (!o || typeof o !== 'object' || seen.indexOf(o) !== -1) return;
+    seen.push(o);
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+01:00$/.test(v)) o[k] = new Date(v.slice(0, 19)).toISOString();
+      else walk(v);
+    });
+  })(window.DEMO);
 })();

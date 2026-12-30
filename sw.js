@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-26';
+var VERSION = 'mscw-ui-27';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
@@ -38,7 +38,7 @@ var CORE_FILES = [
   'manifest.webmanifest', 'assets/css/app.css', 'assets/css/register.css', 'assets/fonts/montserrat-latin.woff2',
   'assets/fonts/dm-sans-latin.woff2', 'assets/icons/icon-192.png', 'assets/icons/favicon-32.png',
   'assets/icons/apple-touch-icon.png', 'assets/images/welcome-worship.webp', 'assets/vendor/supabase-2.121.0.js',
-  'assets/js/admin-ui.js', 'assets/js/app.js', 'assets/js/attendance.js', 'assets/js/auth.js',
+  'assets/js/theme.js', 'assets/js/admin-ui.js', 'assets/js/app.js', 'assets/js/attendance.js', 'assets/js/auth.js',
   'assets/js/birthdays.js', 'assets/js/breakouts.js', 'assets/js/celebrate.js', 'assets/js/config.js',
   'assets/js/data.js', 'assets/js/datacall.js', 'assets/js/demo-data.js', 'assets/js/duties.js',
   'assets/js/events.js', 'assets/js/icons.js', 'assets/js/ics.js', 'assets/js/install.js', 'assets/js/location.js',

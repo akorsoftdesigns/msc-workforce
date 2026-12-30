@@ -53,10 +53,12 @@ window.APP = {
     blue: ''               // e.g. 'assets/img/mercy-seat-logo-blue.png'  (on light)
   },
 
-  // The church's time zone. Event dates and times are shown and typed in this
-  // zone, whatever the device is set to. (To confirm; the database keeps the
-  // same value in its settings table as time_zone.)
-  timeZone: 'Africa/Lagos',
+  // Times are shown and typed on the clock of the phone or computer being used
+  // (30 Dec 2026). churchTimeZone is only for a device that won't say; the
+  // database keeps the same value in its settings table as time_zone, for
+  // emails to people whose device isn't known yet.
+  timeZone: (function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York'; } catch (e) { return 'America/New_York'; } })(),
+  churchTimeZone: 'America/New_York',
 
   // false = the app looks like the live one everywhere: no demo notices, hints or test tools.
   // true = with the made-up data (?mode=demo), show the "Demo" bar, the "Viewing as"
@@ -272,10 +274,14 @@ window.APP = {
     // payments.record and payments.view_all).
     recordPayments:          { directorate: 'all' },
     viewAllPayments:         { directorate: 'all' },
-    // Merchandise (Step 4.7): who runs the church shop and every event's shop.
-    // An event's organiser also runs their own event's shop. The database
-    // applies the same rule (permission merchandise.manage).
+    // Merchandise (Step 4.7): who runs every shop (church, department, event),
+    // and who runs only their own department's shop. Nobody else can add or
+    // sell anything. The database applies the same rules (permissions
+    // merchandise.manage and merchandise.sell).
     manageMerchandise:       { directorate: 'all' },
+    sellMerchandise:         { dept_head: 'dept' },
+    // Reads and removes birthday wishes (permission birthdays.moderate)
+    manageBirthdays:         { directorate: 'all' },
     // Department resources and SOPs (Step 3.6): who writes and archives them,
     // and who also reads the items marked "leaders only" ('team' = a team in
     // that department). Members read the rest. The database applies the same
@@ -522,7 +528,7 @@ window.APP = {
   },
 
   payments: {
-    currency: 'NGN',
+    currency: 'USD',
     methods: { cash: 'Cash', transfer: 'Bank transfer' },
     kinds: { payment: 'Payment', refund: 'Refund', reversal: 'Reversal' },
     // The reasons a recorder can give for reversing an entry (the database
@@ -555,7 +561,9 @@ window.APP = {
   // birthday_department_notice.
   birthdays: {
     greetings: true,          // a greeting in the app on the worker's birthday
-    departmentNotice: true    // a notice to their department on the day
+    departmentNotice: true,   // a notice to everyone on the day (email: their department only)
+    // One-tap wishes under a birthday
+    quick: ['Happy birthday!', 'God bless your new age!', 'Long life and prosperity!']
   },
 
   // Announcements (Step 3.2). How long a new announcement shows unless the

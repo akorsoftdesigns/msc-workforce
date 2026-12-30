@@ -17,7 +17,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var data = { departments: [], resources: [] }, opened = {};
   var note = function () { return (Save && Save.note) || ''; };
-  var dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP.timeZone || undefined });
+  var dateFmt = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP.timeZone || undefined });
   function when(iso) { return iso ? dateFmt.format(new Date(iso)) : ''; }
 
   function problem(text) { $('rs-problem').hidden = !text; $('rs-problem').textContent = text || ''; }

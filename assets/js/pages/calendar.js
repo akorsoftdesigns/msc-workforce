@@ -7,7 +7,7 @@
    calendar" (assets/js/ics.js).
    Connected: the database already sends only the events this person may see
    (Step 2.2); this page only arranges them. Demo: the same rule from the
-   fictional data. Dates and times are in the church's time zone (APP.timeZone).
+   fictional data. Dates and times are on this device's clock (APP.timeZone).
    ========================================================================== */
 (function () {
   'use strict';
@@ -62,7 +62,7 @@
     return y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-01';
   }
   function longDay(d) { return EV.day(d + 'T12:00:00Z'); }
-  function shortDate(d) { return (+d.slice(8)) + ' ' + EV.MONTHS[+d.slice(5, 7) - 1].slice(0, 3); }
+  function shortDate(d) { return EV.MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + (+d.slice(8)); }
   function range() {
     var v = state.view, d = state.date;
     if (v === 'month') { var a = monthStart(d); return { from: a, to: EV.addDays(addMonths(a, 1), -1) }; }

@@ -87,8 +87,8 @@
       (((APP.permissions.recordPayments || {})[M.role] || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id))
         ? '<a class="btn btn-outline btn-sm" href="payments.html?e=' + encodeURIComponent(e.id) + '">' + icon('wallet') +
           'Payments<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
-      // Step 4.7: the event's merchandise, for the organiser and APP.permissions.manageMerchandise
-      (((APP.permissions.manageMerchandise || {})[M.role] || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id))
+      // Step 4.7: the event's merchandise, for APP.permissions.manageMerchandise only
+      ((APP.permissions.manageMerchandise || {})[M.role]
         ? '<a class="btn btn-outline btn-sm" href="merchandise.html?e=' + encodeURIComponent(e.id) + '">' + icon('shirt') +
           'Merchandise<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
       (st === 'completed' ? '' : '<button class="btn-link" type="button" data-act="cancel|' + esc(e.id) + '">Cancel event' +
@@ -664,7 +664,7 @@
         var r = v.reg;
         if (r && r.on) {
           if (r.cap !== '' && !(/^[0-9]+$/.test(r.cap) && +r.cap >= 1 && +r.cap <= MAX_PLACES)) {
-            err.registration = { text: 'The number of places must be a whole number from 1 to ' + MAX_PLACES.toLocaleString('en-GB') + '.', focus: '#reg-cap' };
+            err.registration = { text: 'The number of places must be a whole number from 1 to ' + MAX_PLACES.toLocaleString('en-US') + '.', focus: '#reg-cap' };
           } else if (!!r.date !== !!r.time) {
             err.registration = { text: 'Give both the date and the time registration closes, or neither.', focus: r.date ? '#reg-time' : '#reg-date' };
           } else if (r.date && !err.sessions) {

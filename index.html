@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="MSC Workforce">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="assets/js/theme.js"></script>   <!-- light or dark, before anything is drawn -->
   <style>@view-transition { navigation: auto; }</style>   <!-- the screen before stays up until this one is drawn (app.css) -->
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
@@ -29,6 +30,9 @@
 
         <!-- On the worker's own birthday (Step 3.3, home.js) -->
         <div class="bd-greeting page-section" id="home-greeting" hidden></div>
+
+        <!-- Whose birthday it is today, for everyone (home.js) -->
+        <a class="bd-today page-section" id="home-birthday-today" href="birthdays.html" hidden></a>
 
         <!-- Worker ID on its way, or a photo that was taken down (home.js) -->
         <p class="note page-section" id="home-notice" role="status" hidden></p>

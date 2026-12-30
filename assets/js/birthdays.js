@@ -18,7 +18,7 @@
   /** Today in the church's time zone: { y, m, d } */
   function today() {
     var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' })
+    new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' })
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
     return { y: p.year, m: p.month, d: p.day };
   }
@@ -33,8 +33,8 @@
     if (next < now) next = Date.UTC(t.y + 1, b.month - 1, dayIn(b, t.y + 1));
     return Math.round((next - now) / 86400000);
   }
-  /** "31 December" (no year, ever) */
-  function dateText(b, y) { return dayIn(b, y || today().y) + ' ' + MONTHS[b.month - 1]; }
+  /** "December 31" (no year, ever) */
+  function dateText(b, y) { return MONTHS[b.month - 1] + ' ' + dayIn(b, y || today().y); }
 
   function displayName(w) {
     return [w.title, w.preferredName || w.firstName, w.lastName].filter(Boolean).join(' ');
@@ -108,7 +108,60 @@
       '<p>From all of us in the workforce: thank you for serving. Have a blessed day.</p></div>';
   }
 
+  /* ---- Birthday posts and wishes (30 Dec 2026) ----------------------------
+     Everyone sees whose birthday it is, for 7 days. Only people who serve in
+     the same department (and the birthday person) read and write the wishes;
+     the Directorate (APP.permissions.manageBirthdays) can read and remove
+     them. Connected: the database decides (birthday_posts,
+     add_birthday_comment, remove_birthday_comment). */
+  var DAYS = 7, MAX = 300;
+  function client() { return window.MSCSave && window.MSCSave.client(); }
+  function moderates() { return !!((APP.permissions || {}).manageBirthdays || {})[(window.MSCW || {}).role]; }
+  function places(w) { return [w.departmentId].concat(w.secondaryDepartments || []).filter(Boolean); }
+  function together(a, b) { return places(a).some(function (d) { return places(b).indexOf(d) !== -1; }); }
+  function demoPosts() {
+    var me = DEMO.currentWorker || {}, t = today(), now = Date.UTC(t.y, t.m - 1, t.d);
+    return list().map(function (b) {
+      var on = Date.UTC(t.y, b.month - 1, dayIn(b, t.y));
+      if (on > now) on = Date.UTC(t.y - 1, b.month - 1, dayIn(b, t.y - 1));
+      return { b: b, ago: Math.round((now - on) / 86400000), on: new Date(on).toISOString().slice(0, 10) };
+    }).filter(function (x) { return x.ago < DAYS; }).sort(function (a, b) { return a.ago - b.ago; }).map(function (x) {
+      var w = window.WF.byId(x.b.workerId), mine = x.b.isMe || together(me, w);
+      return { workerId: w.id, title: w.title, firstName: w.preferredName || w.firstName, lastName: w.lastName, photo: w.photo, departmentId: w.departmentId,
+        department: x.b.department, on: x.on, isMe: x.b.isMe, canComment: mine,
+        comments: mine || moderates() ? (DEMO.birthdayComments || []).filter(function (c) { return c.workerId === w.id; }).map(function (c) {
+          var a = window.WF.byId(c.authorId) || me;
+          return { id: c.id, authorId: a.id, title: a.title, firstName: a.preferredName || a.firstName, lastName: a.lastName, photo: a.photo, body: c.body, at: c.at,
+            canRemove: moderates() || a.id === me.id || w.id === me.id };
+        }) : null };
+    });
+  }
+  function ask(name, args, demo) {
+    var db = client();
+    if (!db) { try { return Promise.resolve(demo()); } catch (e) { return Promise.reject(e); } }
+    return db.rpc(name, args).then(function (r) {
+      if (r.error) throw new Error(r.error.message || 'That didn’t work. Please try again.');
+      return r.data;
+    });
+  }
+  function posts() { return ask('birthday_posts', {}, demoPosts); }
+  function wish(workerId, body) {
+    body = String(body || '').trim();
+    if (!body) return Promise.reject(new Error('Write your wish first.'));
+    return ask('add_birthday_comment', { p_worker: workerId, p_body: body.slice(0, MAX) }, function () {
+      (DEMO.birthdayComments = DEMO.birthdayComments || []).push({ id: 'bc' + Date.now(), workerId: workerId, authorId: (DEMO.currentWorker || {}).id, body: body.slice(0, MAX), at: new Date().toISOString() });
+    });
+  }
+  function unwish(id) {
+    return ask('remove_birthday_comment', { p_id: id }, function () {
+      DEMO.birthdayComments = DEMO.birthdayComments.filter(function (c) { return c.id !== id; });
+    });
+  }
+  /** Is this post's birthday today? */
+  function isToday(p) { var t = today(); return p.on === t.y + '-' + ('0' + t.m).slice(-2) + '-' + ('0' + t.d).slice(-2); }
+
   window.BD = {
+    posts: posts, wish: wish, unwish: unwish, isToday: isToday, MAX: MAX,
     rowHTML: rowHTML, listHTML: listHTML, greetingHTML: greetingHTML,
     MONTHS: MONTHS, today: today, daysUntil: daysUntil, dateText: dateText,
     list: list, within: within, inMonth: inMonth, mine: mine, greetingsOn: greetingsOn

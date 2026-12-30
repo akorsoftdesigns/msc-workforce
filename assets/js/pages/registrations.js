@@ -161,7 +161,7 @@
     return '<section class="card" aria-labelledby="sec-' + id + '"><h2 class="card-title" id="sec-' + id + '">' + esc(title) + '</h2><dl class="review-list">' + body + '</dl></section>';
   }
 
-  function fullDate(p) { return p.birthMonth ? p.birthDay + ' ' + MONTHS[p.birthMonth - 1] + (p.birthYear ? ' ' + p.birthYear : '') : ''; }
+  function fullDate(p) { return p.birthMonth ? MONTHS[p.birthMonth - 1] + ' ' + p.birthDay + (p.birthYear ? ', ' + p.birthYear : '') : ''; }
   /** What they added after approval */
   function laterHTML(w) {
     return section('service', 'Where they serve', [

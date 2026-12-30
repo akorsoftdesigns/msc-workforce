@@ -75,7 +75,7 @@
     }
     var roleObj = APP.roles.filter(function (r) { return r.key === role; })[0] || {};
     var birthday = w.birthMonth && w.birthDay
-      ? new Date(2000, w.birthMonth - 1, w.birthDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+      ? new Date(2000, w.birthMonth - 1, w.birthDay).toLocaleDateString('en-US', { day: 'numeric', month: 'long' })
       : '';
     return {
       displayName: w.preferredName || w.firstName || 'there',
@@ -92,10 +92,10 @@
       status: w.status || 'pending',
       birthday: birthday,
       // For the worker and the Directorate only
-      birthDate: birthday && w.birthYear ? birthday + ' ' + w.birthYear : birthday,
+      birthDate: birthday && w.birthYear ? birthday + ', ' + w.birthYear : birthday,
       secondaryDepartments: (w.secondaryDepartments || []).map(deptName),
       approvedOn: w.approvedOn
-        ? new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+        ? new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
         : ''
     };
   }
@@ -198,6 +198,21 @@
         esc(((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1') +
         '" data-label="Sign out">' + icon('log-out') + '<span class="nav-label">Sign out</span></a></li></ul></div>'
     : '';
+  // Light, Dark or Same as phone (theme.js keeps the choice on this device)
+  function themeHTML(where, sameAs) {
+    return '<fieldset class="theme-pick"><legend>Theme</legend><div class="theme-opts">' +
+      [['light', 'Light'], ['dark', 'Dark'], ['auto', sameAs]].map(function (o) {
+        return '<label><input type="radio" name="theme-' + where + '" value="' + o[0] + '"><span>' + o[1] + '</span></label>';
+      }).join('') + '</div></fieldset>';
+  }
+  function showTheme() {
+    document.querySelectorAll('.theme-pick input').forEach(function (i) { i.checked = i.value === window.MSCTheme.choice(); });
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target.closest || !e.target.closest('.theme-pick')) return;
+    window.MSCTheme.choose(e.target.value);
+    showTheme();
+  });
   if (signOutHTML) sidebar.querySelector('#sidebar-nav').insertAdjacentHTML('beforeend', signOutHTML);
 
   // Bottom navigation (phone and tablet)
@@ -319,7 +334,7 @@
   sheet.innerHTML =
     '<div class="sheet-head"><h2 id="more-title">More</h2>' +
       '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
-    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
+    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + themeHTML('more', 'Same as phone') + '</nav>';
 
   // "Help" sheet (words and links: APP.help)
   var H = APP.help || {}, reach = APP.support || {};
@@ -349,6 +364,8 @@
   app.appendChild(bottom);
   app.appendChild(sheet);
   app.appendChild(help);
+  sidebar.insertAdjacentHTML('beforeend', themeHTML('menu', 'Same as computer'));
+  showTheme();
 
   /* ---- Behaviour --------------------------------------------------------- */
   // Collapse / expand the sidebar (remembered between visits)
@@ -446,7 +463,7 @@
   function trainedOn(p) {
     if (!p || !p.trainedYear) return '';
     if (!p.trainedMonth || !p.trainedDay) return String(p.trainedYear);
-    return new Date(p.trainedYear, p.trainedMonth - 1, p.trainedDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(p.trainedYear, p.trainedMonth - 1, p.trainedDay).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   window.MSCW = {

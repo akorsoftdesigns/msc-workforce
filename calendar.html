@@ -13,12 +13,13 @@
   <meta name="apple-mobile-web-app-title" content="MSC Workforce">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="assets/js/theme.js"></script>   <!-- light or dark, before anything is drawn -->
   <style>@view-transition { navigation: auto; }</style>   <!-- the screen before stays up until this one is drawn (app.css) -->
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <!-- Calendar (Step 2.7): the meetings and events each person can see, by
      month, week, day or as an agenda, with filters, and "Add to my calendar"
-     (a .ics file made in the browser). Times are in the church's time zone.
+     (a .ics file made in the browser). Times are on this device's clock.
      Script: assets/js/pages/calendar.js; the file: assets/js/ics.js. -->
 <body data-page="calendar">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -30,7 +31,7 @@
         <div class="page-head">
           <p class="eyebrow">My workspace</p>
           <h1 class="page-title">Calendar</h1>
-          <p class="lead">Meetings and events you’re invited to, and the ones you organise. Times are in the church’s time zone.</p>
+          <p class="lead">Meetings and events you’re invited to, and the ones you organise.</p>
         </div>
 
         <section class="card page-section cal-card" aria-labelledby="cal-title">

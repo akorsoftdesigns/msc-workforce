@@ -113,6 +113,22 @@
     var greet = window.BD.greetingHTML(w.preferredName || w.firstName);
     var greetEl2 = document.getElementById('home-greeting');
     if (greetEl2 && greet) { greetEl2.innerHTML = greet; greetEl2.hidden = false; }
+    // Today's birthdays, for everyone (30 Dec 2026)
+    var todays = window.BD.within(0, 0).filter(function (b) { return !b.isMe; }), strip = document.getElementById('home-birthday-today');
+    if (strip && todays.length) {
+      var paint = function (list) {
+        strip.innerHTML = '<span class="bd-faces">' + list.slice(0, 3).map(function (p) { return p.face; }).join('') + '</span><span class="bd-today-text"><b>' +
+          M.esc(list.length === 1 ? 'It’s ' + list[0].name + '’s birthday!' : list.length === 2 ? 'Happy birthday, ' + list[0].name + ' and ' + list[1].name + '!' : list.length + ' birthdays today!') + '</b><span>' +
+          (list.some(function (p) { return p.wish; }) ? 'Tap to write a birthday wish' : 'Tap to celebrate') + '</span></span>' + window.icon('arrow-right');
+        strip.hidden = false;
+        // A picture here only opens the page, never the larger photo
+        window.WF.showFaces();
+      };
+      window.BD.posts().then(function (posts) {
+        var list = posts.filter(function (p) { return window.BD.isToday(p) && !p.isMe; });
+        if (list.length) paint(list.map(function (p) { return { name: [String(p.title || '').replace(/\.$/, ''), p.firstName].filter(Boolean).join(' '), wish: p.canComment, face: window.WF.face(Object.assign({}, p, { id: p.workerId })) }; }));
+      }).catch(function () {});
+    }
     var bds = document.getElementById('home-birthdays');
     if (bds) bds.innerHTML = window.BD.listHTML(window.BD.within(0, 7).slice(0, 6), 'No birthdays this week.');
   }

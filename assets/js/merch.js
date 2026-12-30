@@ -2,10 +2,11 @@
    MSC Workforce — merchandise (Step 4.7), window.MC
    Shared by the Merchandise page (merchandise.html).
    Workers only, collected in person: no delivery address is collected.
-   A shop is one event (run by its organiser and
-   APP.permissions.manageMerchandise; invited workers order) or the church
-   (eventId null; run by APP.permissions.manageMerchandise; every active
-   worker orders). Orders move ordered -> paid -> collected, or cancelled.
+   A shop is the church's (eventId null), a department's or an event's; eventId
+   carries the department's or the event's id. Every active worker orders from
+   the first two, invited workers from an event's. The Directorate
+   (APP.permissions.manageMerchandise) runs every shop; a head of department
+   (sellMerchandise) only their own department's. Orders move ordered -> paid -> collected, or cancelled.
    Paying records one Step 4.6 payment entry for the order's total. Stock goes
    down as orders are paid: left = stock minus paid and collected orders.
    Connected: MC.call() asks the database (merch_shop, merch_shops, my_merch,
@@ -33,16 +34,15 @@
   /* ---- Demo: the database's rules for the fictional data ------------------ */
   function need(ok, message) { if (!ok) throw new Error(message); }
   function eventById(id) { return (DEMO.events || []).filter(function (e) { return e.id === id; })[0] || null; }
-  function manager(eventId) {
-    if (holds('manageMerchandise')) return true;
-    var e = eventId && eventById(eventId);
-    return !!e && !!e.organiserId && e.organiserId === me() && !noWorker();
-  }
+  function deptById(id) { return (id && WF.department(id)) || null; }
+  function ledDept() { var w = DEMO.currentWorker || {}; return WF.scopeOf(M.role, 'sellMerchandise') === 'dept' ? w.leads || w.departmentId || '' : ''; }
+  function manager(shop) { return holds('manageMerchandise') || (!!shop && shop === ledDept()); }      // never an event's organiser
+  function payee(shop) { var d = deptById(shop); return d ? d.name + ' HOD' : null; }
   function live(e) { return !!e && e.status !== 'draft' && e.status !== 'cancelled'; }
   function customer(eventId, workerId) {
     var w = WF.byId(workerId);
     if (!w || (w.status && w.status !== 'active')) return false;
-    if (!eventId) return true;
+    if (!eventId || deptById(eventId)) return true;
     var e = eventById(eventId);
     return live(e) && EV.isInvited(e, w);
   }
@@ -62,7 +62,7 @@
   }
   function onSale(item) {
     if (item.closed || (item.onSaleUntil && new Date(item.onSaleUntil) <= new Date())) return false;
-    if (item.eventId) { var e = eventById(item.eventId); if (!live(e) || eventOver(e)) return false; }
+    if (item.eventId && !deptById(item.eventId)) { var e = eventById(item.eventId); if (!live(e) || eventOver(e)) return false; }
     return item.sizes.some(function (s) { return left(item, s.size) > 0; });
   }
   function paidOn(orderId) { return DEMO.payments.reduce(function (n, p) { return n + (p.orderId === orderId ? p.amount : 0); }, 0); }
@@ -71,12 +71,12 @@
       return p.orderId === orderId && p.kind === 'payment' && !DEMO.payments.some(function (x) { return x.corrects === p.id; });
     }).sort(function (a, b) { return b.receiptNo - a.receiptNo; })[0] || null;
   }
-  function shopTitle(eventId) { var e = eventId && eventById(eventId); return e ? e.title : (T.churchShop || 'Church merchandise'); }
+  function shopTitle(eventId) { var e = eventId && eventById(eventId), d = deptById(eventId); return e ? e.title : d ? d.name + ' shop' : (T.churchShop || 'Church merchandise'); }
   function nameOf(id) { var w = WF.byId(id); return w ? WF.displayName(w) : 'Someone'; }
   function deptOf(id) { var w = WF.byId(id), d = w && WF.department(w.departmentId); return d ? d.name : ''; }
   function orderJSON(o) {
     var p = activePayment(o.id);
-    return { id: o.id, orderNo: o.orderNo, eventId: o.eventId || null, shopTitle: shopTitle(o.eventId), workerId: o.workerId, name: nameOf(o.workerId),
+    return { id: o.id, orderNo: o.orderNo, eventId: o.eventId || null, payee: payee(o.eventId), shopTitle: shopTitle(o.eventId), workerId: o.workerId, name: nameOf(o.workerId),
       department: deptOf(o.workerId), status: o.status, total: o.total, paid: paidOn(o.id), receiptNo: p ? p.receiptNo : null, paymentId: p ? p.id : null,
       placedAt: o.placedAt, paidAt: o.paidAt || null, collectedAt: o.collectedAt || null, collectedBy: o.collectedBy ? nameOf(o.collectedBy) : null,
       cancelledAt: o.cancelledAt || null, cancelReason: o.cancelReason || '',
@@ -84,7 +84,7 @@
         .sort(function (a, b) { return (a.name + a.size).localeCompare(b.name + b.size); }) };
   }
   function itemJSON(i, mgr) {
-    return { id: i.id, eventId: i.eventId || null, name: i.name, price: i.price, onSaleUntil: i.onSaleUntil || null, closed: !!i.closed, onSale: onSale(i),
+    return { id: i.id, eventId: i.eventId || null, name: i.name, price: i.price, description: i.description || '', photo: i.photo || '', onSaleUntil: i.onSaleUntil || null, closed: !!i.closed, onSale: onSale(i),
       inOrders: DEMO.merchOrders.some(function (o) { return o.lines.some(function (l) { return l.itemId === i.id; }); }),
       sizes: i.sizes.map(function (s) {
         return mgr ? { size: s.size, stock: s.stock, left: left(i, s.size), ordered: qty(i.id, s.size, ['ordered']), paid: qty(i.id, s.size, ['paid']),
@@ -115,9 +115,9 @@
     merch_shop: function (a) {
       var ev = a.p_event || null, e = ev && eventById(ev);
       need(manager(ev), 'You can’t manage this merchandise.');
-      need(!ev || e, 'This event wasn’t found.');
+      need(!ev || e || deptById(ev), 'This event wasn’t found.');
       var orders = DEMO.merchOrders.filter(function (o) { return sameShop(o.eventId, ev); }).sort(function (p, q) { return q.orderNo - p.orderNo; }).map(orderJSON);
-      return { eventId: ev, title: shopTitle(ev), status: e ? e.status : 'scheduled', published: !e || e.status !== 'draft', currency: null,
+      return { eventId: ev, title: shopTitle(ev), payee: payee(ev), status: e ? e.status : 'scheduled', published: !e || e.status !== 'draft', currency: null,
         items: DEMO.merchItems.filter(function (i) { return sameShop(i.eventId, ev); }).map(function (i) { return itemJSON(i, true); }),
         orders: orders,
         totals: { ordered: count(orders, 'ordered'), orderedValue: orders.reduce(function (n, o) { return n + (o.status === 'ordered' ? o.total : 0); }, 0),
@@ -128,10 +128,13 @@
       var out = [];
       function row(ev) {
         var os = DEMO.merchOrders.filter(function (o) { return sameShop(o.eventId, ev); }), e = ev && eventById(ev), s = e && EV.sessions(e)[0];
-        return { eventId: ev, title: shopTitle(ev), startsAt: s ? s.startsAt : null, items: DEMO.merchItems.filter(function (i) { return sameShop(i.eventId, ev); }).length,
+        return { eventId: ev, title: shopTitle(ev), payee: payee(ev), startsAt: s ? s.startsAt : null, items: DEMO.merchItems.filter(function (i) { return sameShop(i.eventId, ev); }).length,
           toCollect: count(os, 'paid'), ordered: count(os, 'ordered') };
       }
       if (canRunChurch()) out.push(row(null));
+      (DEMO.departments || []).forEach(function (d) {
+        if (manager(d.id) && (d.id === ledDept() || DEMO.merchItems.some(function (i) { return i.eventId === d.id; }))) out.push(row(d.id));
+      });
       (DEMO.events || []).forEach(function (e) {
         if (manager(e.id) && DEMO.merchItems.some(function (i) { return i.eventId === e.id; })) out.push(row(e.id));
       });
@@ -145,10 +148,10 @@
         if (seen[k] || !onSale(i) || !customer(i.eventId, me())) return;
         seen[k] = true;
         var e = i.eventId && eventById(i.eventId), s = e && EV.sessions(e)[0];
-        shops.push({ eventId: i.eventId || null, title: shopTitle(i.eventId), startsAt: s ? s.startsAt : null,
+        shops.push({ eventId: i.eventId || null, title: shopTitle(i.eventId), payee: payee(i.eventId), startsAt: s ? s.startsAt : null,
           items: DEMO.merchItems.filter(function (x) { return sameShop(x.eventId, i.eventId) && onSale(x); }).map(function (x) { return itemJSON(x, false); }) });
       });
-      shops.sort(function (a, b) { return (a.eventId ? 1 : 0) - (b.eventId ? 1 : 0); });
+      shops.sort(function (a, b) { var r = function (s) { return !s.eventId ? 0 : s.payee ? 1 : 2; }; return r(a) - r(b); });
       return { currency: null, shops: shops,
         orders: DEMO.merchOrders.filter(function (o) { return o.workerId === me(); }).sort(function (p, q) { return q.orderNo - p.orderNo; }).map(function (o) {
           var j = orderJSON(o); delete j.workerId; delete j.name; delete j.department; delete j.collectedBy; delete j.paymentId; return j;
@@ -160,7 +163,7 @@
       else {
         ev = p.eventId || null;
         need(manager(ev), 'You can’t list merchandise here.');
-        need(!ev || (eventById(ev) && eventById(ev).status !== 'cancelled'), 'This event is cancelled.');
+        need(!ev || deptById(ev) || (eventById(ev) && eventById(ev).status !== 'cancelled'), 'This event is cancelled.');
       }
       var nm = String(p.name || '').trim().replace(/\s+/g, ' '), pr = Math.round(Number(p.price) * 100) / 100, sizes = [], labels = [];
       need(nm.length >= 2 && nm.length <= 80, 'Name the item in 2 to 80 characters.');
@@ -187,9 +190,11 @@
       }
       var until = p.onSaleUntil || null;
       need(!until || new Date(until) > new Date() || (old && until === old.onSaleUntil), 'The closing time must be in the future.');
-      if (old) { Object.assign(old, { name: nm, price: pr, sizes: sizes, onSaleUntil: until, closed: !!p.closed }); return old.id; }
+      var words = String(p.description || '').trim();
+      need(words.length <= 500, 'Keep the description to 500 characters.');
+      if (old) { Object.assign(old, { name: nm, price: pr, description: words, photo: p.photo || '', sizes: sizes, onSaleUntil: until, closed: !!p.closed }); return old.id; }
       var id = 'mi' + Date.now().toString(36);
-      DEMO.merchItems.push({ id: id, eventId: ev, name: nm, price: pr, sizes: sizes, onSaleUntil: until, closed: !!p.closed, createdAt: new Date().toISOString() });
+      DEMO.merchItems.push({ id: id, eventId: ev, name: nm, price: pr, description: words, photo: p.photo || '', sizes: sizes, onSaleUntil: until, closed: !!p.closed, createdAt: new Date().toISOString() });
       return id;
     },
     delete_merch_item: function (a) {
@@ -226,7 +231,7 @@
       var mgr = manager(o.eventId), why = String(a.p_reason || '').trim();
       need(mgr || o.workerId === me(), 'This order wasn’t found.');
       need(o.status === 'ordered' || o.status === 'paid', o.status === 'collected' ? 'This order has been collected, so it can’t be cancelled.' : 'This order is already cancelled.');
-      if (!mgr) { need(o.status === 'ordered', 'This order is paid. Ask the organiser to cancel it and refund you.'); why = 'Cancelled by the worker'; }
+      if (!mgr) { need(o.status === 'ordered', 'This order is paid. Ask the ' + (payee(o.eventId) || 'Workers’ Directorate') + ' to cancel it and refund you.'); why = 'Cancelled by the worker'; }
       else need((T.cancelReasons || []).concat('Cancelled by the worker').indexOf(why) !== -1, 'Choose the reason for cancelling.');
       var paid = paidOn(o.id);
       if (paid > 0) {

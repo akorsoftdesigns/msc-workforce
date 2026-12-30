@@ -166,14 +166,15 @@
   }
   function renderFee() {
     var f = event.fee;
-    $('py-fee-actions').innerHTML = event.canRecord && event.status !== 'cancelled'
+    var setsFee = !!(APP.permissions.recordPayments || {})[M.role];      // the Directorate only
+    $('py-fee-actions').innerHTML = setsFee && event.status !== 'cancelled'
       ? '<button class="btn ' + (f ? 'btn-outline' : 'btn-primary') + ' btn-sm" type="button" data-act="fee|">' + icon(f ? 'pencil' : 'plus') + (f ? ' Change the fee' : ' Set a fee') + '</button>' : '';
     $('py-fee').innerHTML = f
       ? '<p class="py-fee-amount"><strong>' + esc(money(f.amount)) + '</strong> for each person registered</p>' +
         (f.concessions.length ? '<ul class="py-concessions" role="list">' + f.concessions.map(function (c) {
           return '<li>' + esc(c.name) + ': ' + esc(money(c.amount)) + '</li>';
         }).join('') + '</ul>' : '<p class="hint">No concessions.</p>')
-      : '<p class="hint">This event has no fee. ' + (event.canRecord ? 'Set one to start recording payments.' : '') + '</p>';
+      : '<p class="hint">This event has no fee. ' + (setsFee ? 'Set one to start recording payments.' : 'Only the Workers’ Directorate can set one.') + '</p>';
   }
   function renderEvent() {
     var e = event;

@@ -67,7 +67,7 @@
     if (mins < 60 * 24) { var h = Math.round(mins / 60); return h + (h === 1 ? ' hour ago' : ' hours ago'); }
     var opts = { timeZone: APP.timeZone, weekday: 'short', day: 'numeric', month: 'short' };
     if (Date.now() - t.getTime() > 300 * 86400000) opts.year = 'numeric';
-    return t.toLocaleDateString('en-GB', opts) + ', ' + t.toLocaleTimeString('en-GB', { timeZone: APP.timeZone, hour: '2-digit', minute: '2-digit' });
+    return t.toLocaleDateString('en-US', opts) + ', ' + t.toLocaleTimeString('en-US', { timeZone: APP.timeZone, hour: 'numeric', minute: '2-digit' });
   }
 
   function itemHTML(n) {

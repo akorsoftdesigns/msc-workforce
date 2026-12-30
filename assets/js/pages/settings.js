@@ -55,9 +55,9 @@
     ] },
     { title: 'Birthdays, announcements, duties and volunteers', items: [
       { key: 'birthday_greetings', label: 'Birthday greeting in the app', type: 'bool', who: 'church',
-        hint: 'Only for workers who agreed to birthday publicity. Used from Step 3.3 (Birthdays).' },
-      { key: 'birthday_department_notice', label: 'Tell the department about a birthday', type: 'bool', who: 'church',
-        hint: 'Only for workers who agreed. Used from Step 3.3 (Birthdays).' },
+        hint: 'A happy birthday message to the person, on the day.' },
+      { key: 'birthday_department_notice', label: 'Tell everyone about a birthday', type: 'bool', who: 'church',
+        hint: 'Everyone is told in the app. Emails go only to the person’s own department.' },
       { key: 'announcement_days', label: 'Announcements stay up for', type: 'int', unit: 'days', min: 1, max: 365, who: 'church',
         hint: 'Unless the writer chooses another end date. Used from Step 3.2 (Announcements).' },
       { key: 'duty_swaps', label: 'Workers can ask to swap a duty', type: 'bool', who: 'church',
@@ -71,11 +71,11 @@
     ] },
     { title: 'Payments', items: [
       { key: 'currency', label: 'Church currency', type: 'currency', who: 'church',
-        hint: 'A three-letter code, such as NGN for naira. Shown with every amount. Used from Step 4.6 (Payments).' }
+        hint: 'A three-letter code, such as USD for US dollars. Shown with every amount.' }
     ] },
     { title: 'Technical', items: [
       { key: 'time_zone', label: 'Church time zone', type: 'tz', who: 'technical',
-        hint: 'Event dates and times are shown and typed in this zone, whatever a phone is set to.' },
+        hint: 'Everyone sees times on their own phone or computer’s clock. This one is used for emails and alerts until we know theirs.' },
       { key: 'country_code', label: 'Country code for phone numbers', type: 'digits', who: 'technical',
         hint: 'Added to numbers that start with 0 before they are compared for duplicates.' },
       { key: 'password_min_length', label: 'Shortest password allowed', type: 'int', unit: 'characters',
@@ -107,8 +107,8 @@
     volunteer_withdraw: (APP.volunteers || {}).withdraw !== false,
     volunteers_home: (APP.volunteers || {}).homeCard !== false,
     external_volunteer_days: (APP.volunteers || {}).externalDays || 30,
-    currency: (APP.payments || {}).currency || 'NGN',
-    time_zone: APP.timeZone || 'Africa/Lagos',
+    currency: (APP.payments || {}).currency || 'USD',
+    time_zone: APP.churchTimeZone,
     country_code: dup.countryCode || '234',
     password_min_length: 12,
     profession_categories: ((APP.registration || {}).professionCategories || []).slice()
@@ -130,7 +130,7 @@
     return Math.max((p.sameName || 0) + (p.sameBirthday || 0), p.samePhone || 0);
   }
   function when(t) {
-    return new Date(t).toLocaleString('en-GB', { timeZone: values.time_zone || APP.timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(t).toLocaleString('en-US', { timeZone: APP.timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
   function me() {
     var w = DEMO.currentWorker || {};
@@ -197,7 +197,7 @@
     }
     UI.openForm({
       title: 'Change: ' + d.label,
-      intro: d.key === 'time_zone' ? 'Every event time is shown in this zone. Change it only if the church’s own time zone changes.' : '',
+      intro: d.key === 'time_zone' ? 'Used for emails and alerts to people whose own clock we don’t know yet. Events don’t move.' : '',
       submitLabel: 'Save change',
       fields: [field],
       validate: function (f) {
@@ -212,7 +212,7 @@
           }
         }
         if (d.type === 'digits' && !/^[0-9]{1,4}$/.test(s)) return { value: 'Enter 1 to 4 digits, without + or spaces.' };
-        if (d.type === 'currency' && !/^[A-Za-z]{3}$/.test(s)) return { value: 'Enter a three-letter currency code, such as NGN.' };
+        if (d.type === 'currency' && !/^[A-Za-z]{3}$/.test(s)) return { value: 'Enter a three-letter currency code, such as USD.' };
         return {};
       },
       onSave: function (f) {

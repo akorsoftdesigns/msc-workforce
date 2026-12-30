@@ -233,7 +233,7 @@
     html += section('record', 'Worker record', [
       ['Registration number', w.regNo || 'Given once approved'],
       ['Status', statusLabel(w)],
-      w.approvedOn ? ['Approved on', new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })] : null
+      w.approvedOn ? ['Approved on', new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })] : null
     ].concat((w.statusHistory || []).slice().reverse().map(function (h) {
       return ['Status changed ' + h.on, (STATUS[h.from] || h.from) + ' → ' + (STATUS[h.to] || h.to) + '. Reason: ' + h.reason];
     })));
@@ -241,7 +241,7 @@
     if (canPrivate()) {
       var c = w.consents;
       html += section('private', 'Private details (Workers’ Directorate only)', [
-        ['Date of birth', w.birthMonth ? w.birthDay + ' ' + MONTHS[w.birthMonth - 1] + (w.birthYear ? ' ' + w.birthYear : '') : ''],
+        ['Date of birth', w.birthMonth ? MONTHS[w.birthMonth - 1] + ' ' + w.birthDay + (w.birthYear ? ', ' + w.birthYear : '') : ''],
         ['Became a worker', M.trainedOn(w)], ['Male or female', w.gender], ['Marital status', w.maritalStatus],
         ['Home address', window.MSC.addressLine(w)],
         ['Privacy choices', c ? ['Photo shown to workers: ' + (c.photo !== false ? 'Yes' : 'No'),
@@ -275,7 +275,7 @@
         }, function () {
           (w.statusHistory = w.statusHistory || []).push({
             from: w.status, to: v.status, reason: v.reason, byId: me.id,
-            on: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+            on: new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
           });
           w.status = v.status;
           renderWorker();

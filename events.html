@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="MSC Workforce">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="assets/js/theme.js"></script>   <!-- light or dark, before anything is drawn -->
   <style>@view-transition { navigation: auto; }</style>   <!-- the screen before stays up until this one is drawn (app.css) -->
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
@@ -61,7 +62,7 @@
           </div>
           <p class="hint" id="event-count" aria-live="polite"></p>
           <ul class="unit-rows event-rows" id="event-list" role="list"></ul>
-          <p class="hint detail-hint">Times are in the church’s time zone. Workers see only the events they’re invited to, on their Meetings page.</p>
+          <p class="hint detail-hint">Workers see only the events they’re invited to, on their Meetings page.</p>
         </section>
 
         <!-- Event categories moved to the Settings page in Step 3.1 -->

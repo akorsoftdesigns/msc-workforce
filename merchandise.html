@@ -13,6 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="MSC Workforce">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="assets/js/theme.js"></script>   <!-- light or dark, before anything is drawn -->
   <style>@view-transition { navigation: auto; }</style>   <!-- the screen before stays up until this one is drawn (app.css) -->
   <link rel="stylesheet" href="assets/css/app.css">
 </head>
@@ -26,8 +27,8 @@
                                  items, sizes and stock; orders; record a
                                  payment, mark collected, cancel; the orders
                                  CSV and the printed collection list
-     Who runs a shop: APP.permissions.manageMerchandise in config.js, plus
-     the event's organiser for an event shop. Words: APP.merch.
+     Who runs a shop: APP.permissions.manageMerchandise (the Directorate, every
+     shop) and sellMerchandise (heads, their own department's) in config.js. Words: APP.merch.
      Script: assets/js/pages/merchandise.js. -->
 <body data-page="merchandise">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -39,11 +40,16 @@
         <!-- Every worker -->
         <div id="mc-mine-view" hidden>
           <a class="back-link" href="index.html"><span data-icon="arrow-left"></span> Home</a>
-          <div class="page-head">
-            <p class="eyebrow">My workspace</p>
-            <h1 class="page-title">Merchandise</h1>
-            <p class="lead">Order church and event merchandise. Pay the organiser or the church office in cash or by bank transfer, then collect it in person.</p>
+          <div class="page-head shop-head">
+            <div>
+              <p class="eyebrow">My workspace</p>
+              <h1 class="page-title">Merchandise</h1>
+              <p class="lead">Order here, pay, then collect it in person.</p>
+            </div>
+            <button class="btn btn-outline btn-sm shop-cart" type="button" id="mc-cart" hidden></button>
           </div>
+          <!-- For the Directorate and heads of department: their shops -->
+          <div id="mc-run"></div>
           <p class="note" data-demo-only><span data-icon="help"></span>
             <span>Demo: fictional items and orders. Changes last until you reload the page.</span></p>
           <div id="mc-shops"></div>
@@ -51,7 +57,6 @@
             <h2 class="card-title" id="mc-orders-title" tabindex="-1">My orders</h2>
             <div id="mc-orders"></div>
           </section>
-          <div id="mc-run"></div>
         </div>
 
         <!-- One shop, for the people who run it -->

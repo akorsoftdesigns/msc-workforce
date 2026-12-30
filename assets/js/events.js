@@ -1,7 +1,7 @@
 /* ==========================================================================
    MSC Workforce — events helpers (Steps 2.1 to 2.4), shared by the event screens
-   - Times: every date and time is shown and typed in the church's time zone
-     (APP.timeZone), whatever the phone or computer is set to.
+   - Times: every date and time is shown and typed on the clock of the phone
+     or computer being used (APP.timeZone).
    - Status: 'draft', 'scheduled' and 'cancelled' are stored; "upcoming",
      "in progress" and "completed" follow from the session times.
    - Scope: which events the current role may manage (APP.permissions.manageEvents).
@@ -14,7 +14,7 @@
   var TZ = APP.timeZone || undefined;
 
   /* ---- Time zone --------------------------------------------------------- */
-  var partsFmt = new Intl.DateTimeFormat('en-GB', {
+  var partsFmt = new Intl.DateTimeFormat('en-US', {
     timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
   });
   function parts(date) {
@@ -22,7 +22,7 @@
     partsFmt.formatToParts(date).forEach(function (x) { p[x.type] = x.value; });
     return p;
   }
-  /** Minutes the church's zone is ahead of UTC at this moment. */
+  /** Minutes this device's zone is ahead of UTC at this moment. */
   function offsetAt(date) {
     var p = parts(date);
     var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
@@ -30,7 +30,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  /** 'YYYY-MM-DD' + 'HH:MM' typed in the church's zone → ISO time with offset. */
+  /** 'YYYY-MM-DD' + 'HH:MM' typed on this device's clock → ISO time with offset. */
   function toISO(dateStr, timeStr) {
     var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || ''), t = /^(\d{1,2}):(\d{2})$/.exec(timeStr || '');
     if (!d || !t) return '';
@@ -40,14 +40,14 @@
     var sign = off < 0 ? '-' : '+', a = Math.abs(off);
     return d[1] + '-' + d[2] + '-' + d[3] + 'T' + pad(+t[1]) + ':' + t[2] + ':00' + sign + pad(Math.floor(a / 60)) + ':' + pad(a % 60);
   }
-  /** ISO time → { date: 'YYYY-MM-DD', time: 'HH:MM' } in the church's zone. */
+  /** ISO time → { date: 'YYYY-MM-DD', time: 'HH:MM' } on this device's clock. */
   function fromISO(iso) {
     if (!iso) return { date: '', time: '' };
     var p = parts(new Date(iso));
     return { date: p.year + '-' + p.month + '-' + p.day, time: pad(+p.hour % 24) + ':' + p.minute };
   }
-  var dayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  var timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  var timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
   function day(iso) { return dayFmt.format(new Date(iso)); }
   function time(iso) { return timeFmt.format(new Date(iso)); }
 
@@ -70,7 +70,7 @@
     if (end && now <= end) return 'in_progress';
     return 'completed';
   }
-  /** "Sun, 10 Jan 2027 · 15:00–17:00", or a range for events over several days. */
+  /** "Sun, Jan 10, 2027 · 3:00 PM–5:00 PM", or a range for events over several days. */
   function when(e) {
     var list = sessions(e);
     if (!list.length) return 'No sessions yet';
@@ -269,7 +269,7 @@
     var every = n === 1 ? 'every ' + unit : 'every ' + n + ' ' + unit + 's';
     var day = DAYS[isoDow(d) - 1], on;
     if (rule.freq === 'weekly') on = 'on ' + day;
-    else if (rule.freq === 'yearly') on = 'on ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+    else if (rule.freq === 'yearly') on = 'on ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
     else if (rule.monthlyBy === 'weekday') on = 'on the ' + ORD[weekOf(start) - 1] + ' ' + day;
     else if (rule.monthlyBy === 'last_weekday') on = 'on the last ' + day;
     else on = 'on the ' + nth(d.getUTCDate());
@@ -381,7 +381,7 @@
       return which === 'past' ? y - x : x - y;
     });
   }
-  var monthFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'short' });
+  var monthFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short' });
   /** One event for a worker. full: with category, sessions, description and link. */
   function meetingHTML(e, full) {
     var esc = window.MSC.esc, icon = window.icon, T = APP.events || {}, F = T.formats || {}, S = T.statuses || {};

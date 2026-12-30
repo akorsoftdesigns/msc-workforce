@@ -97,7 +97,7 @@
       }
       var sum = function (k, fn) { return round2(people.reduce(function (n, x) { return n + (fn ? fn(x[k]) : x[k]); }, 0)); };
       return { eventId: e.id, eventTitle: e.title, status: e.status, published: e.status !== 'draft', canRecord: recorder(e),
-        currency: T.currency || 'NGN', fee: f ? { amount: f.amount, concessions: f.concessions.slice() } : null, people: people,
+        currency: T.currency || 'USD', fee: f ? { amount: f.amount, concessions: f.concessions.slice() } : null, people: people,
         totals: { due: sum('due'), paid: paid(e.id), outstanding: sum('outstanding', function (v) { return Math.max(v, 0); }),
           over: sum('outstanding', function (v) { return Math.max(-v, 0); }) },
         entries: entriesOf(e.id).slice().sort(function (p, q) { return q.receiptNo - p.receiptNo; }).map(entryJSON) };
@@ -123,7 +123,7 @@
     },
     set_event_fee: function (a) {
       var e = eventById(a.p_event), p = a.p;
-      need(e && recorder(e), 'You can’t manage payments for this event.');
+      need(e && holds('recordPayments'), 'Only the Workers’ Directorate can set a fee.');
       need(e.status !== 'cancelled', 'This event is cancelled.');
       if (!p || p.amount === null || p.amount === undefined || p.amount === '') {
         need(!entriesOf(e.id).length, 'Payments have been recorded for this event, so the fee can’t be removed.');
@@ -196,11 +196,11 @@
   }
 
   /* ---- Words -------------------------------------------------------------- */
-  /** "₦5,000.00" in the church's currency (connected: the currency setting) */
+  /** "$25.00" in the church's currency (connected: the currency setting) */
   function money(n, currency) {
-    var c = currency || (DEMO.settings || {}).currency || T.currency || 'NGN';
+    var c = currency || (DEMO.settings || {}).currency || T.currency || 'USD';
     try {
-      return new Intl.NumberFormat('en-GB', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(Number(n) || 0);
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).format(Number(n) || 0);
     } catch (e) {
       return c + ' ' + (Number(n) || 0).toFixed(2);
     }

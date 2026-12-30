@@ -60,6 +60,7 @@
     'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
     'arrow-left':'<path d="M19 12H5M12 19l-7-7 7-7"/>',
     'plus':      '<path d="M12 5v14M5 12h14"/>',
+    'cart':      '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
     'minus':     '<path d="M5 12h14"/>',
     'turn-left': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     'turn-right': '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',

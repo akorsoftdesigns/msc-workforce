@@ -241,7 +241,7 @@
 
     function statusEvent(e) {
       return { from: e.from_status, to: e.to_status, reason: e.reason, byId: e.changed_by,
-        on: new Date(e.changed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) };
+        on: new Date(e.changed_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) };
     }
 
     // Training batches by start date, the existing-workers list last (as in the demo)
@@ -486,11 +486,11 @@
     });
   }
 
-  /** "Fri 25 Dec at 14:05" */
+  /** "Fri, Dec 25 at 2:05 PM" */
   function whenText(iso) {
     var d = new Date(iso);
-    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' at ' +
-      d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) + ' at ' +
+      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   }
 
   /** Links to the offline copies kept on this device. */
@@ -803,6 +803,8 @@
         if (next) { location.replace(next); return null; }
         // First sign-in after approval ("activated"); does nothing otherwise
         db.rpc('mark_activated').then(function () {}, function () {});
+        // Messages, emails and alerts to this person use this device's clock
+        db.rpc('set_my_time_zone', { p_zone: APP.timeZone }).then(function () {}, function () {});
         if (fresh) hold(fresh);
         smallPhoto(user.id);
         return ownPhoto(kept).then(function () { return loadAll(pageScripts); }).then(function () {
