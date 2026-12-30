@@ -30,7 +30,7 @@
           <div class="page-head">
             <p class="eyebrow">Administration</p>
             <h1 class="page-title">Registrations to review</h1>
-            <p class="lead">First approve each new person. They then add their photo and department. When they’ve finished, check it and release their Worker ID.</p>
+            <p class="lead">First approve each new person. They then add their photo and department. When they’ve finished, check their Worker ID and release it.</p>
           </div>
 
           <p class="note" data-demo-only><span data-icon="help"></span>
@@ -92,6 +92,8 @@
           <!-- The last approval, once they've finished their details -->
           <section class="card page-section" id="last-step" aria-labelledby="last-title" hidden>
             <h2 class="card-title" id="last-title"></h2>
+            <div class="last-grid">
+            <div id="last-id" hidden></div><!-- the Worker ID as they'll see it (idCard in registrations.js) -->
             <div class="photo-check">
               <div class="photo-check-pic" id="last-photo"></div>
               <div>
@@ -103,6 +105,7 @@
                   <button class="btn btn-outline" type="button" id="photo-down">Take photo down</button>
                 </div>
               </div>
+            </div>
             </div>
           </section>
 

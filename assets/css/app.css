@@ -1775,4 +1775,12 @@ details.aud-section[open] > summary { margin-bottom: 10px; }
 .photo-check-pic .icon { width: 48px; height: 48px; }
 .photo-check .btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
 .photo-check .btn-row .btn { margin: 0; }
+/* Their Worker ID beside it, before it's released */
+.last-grid { display: grid; gap: 24px; align-items: center; }
+#last-id .worker-card-photo { width: 96px; height: 96px; }       /* bigger than on their own ID, so the photo can be checked */
+#last-id .worker-card-photo .icon { width: 40px; height: 40px; }
+#last-id:not([hidden]) + .photo-check .photo-check-pic { display: none; }
+#last-id:not([hidden]) + .photo-check .hint { margin-top: 6px; }
+@media (max-width: 599.98px) { #last-id:not([hidden]) + .photo-check .btn { width: 100%; } }
+@media (min-width: 900px) { .last-grid:has(> #last-id:not([hidden])) { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px; } }
 #home-notice { margin-bottom: var(--gap, 20px); }

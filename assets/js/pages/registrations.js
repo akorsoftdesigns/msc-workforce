@@ -5,7 +5,8 @@
    - One registration (?r=id): the answers, the duplicate check, and the
      decision: approve, ask for more information, or don't approve.
    - After approval the person adds a photo, department and so on. Then the
-     last approval: check it and release the Worker ID, or take the photo down.
+     last approval: the Directorate sees the Worker ID as the person will (idCard),
+     then releases it, or takes the photo down.
      A new photo sent later is checked the same way (?w=worker id).
    Rules (approval, numbers, duplicates) are in assets/js/review.js.
    Demo: changes stay in memory until the page is reloaded; no email is sent.
@@ -239,28 +240,64 @@
   /* ---- The last approval: photo and Worker ID ------------------------------ */
   var $ = function (id) { return document.getElementById(id); };
   var shown = null;                       // the worker on this page
+
+  /** The Worker ID exactly as they'll see it on My Worker ID (id.html), before and just after it's released */
+  function idCard(w) {
+    var set = APP.workerId || {}, role = (APP.roles.filter(function (r) { return r.key === 'worker'; })[0] || {}).label || '';
+    var name = [w.firstName, w.lastName].filter(Boolean).join(' ');
+    var row = function (label, html) { return '<div><dt>' + label + '</dt><dd' + html + '</dd></div>'; };
+    return '<div class="worker-card" role="group" aria-label="Worker ID of ' + esc(name) + '">' +
+      '<div class="worker-card-head"><span class="worker-card-brand">' + window.MSC.brandHTML('white') + '</span><span class="worker-card-type">' + esc(set.cardTitle || 'Worker ID') + '</span></div>' +
+      '<div class="worker-card-body"><div class="worker-card-person"><span class="avatar avatar-lg worker-card-photo" data-pic>' + icon('user') + '</span>' +
+      '<div class="worker-card-who"><h3 class="worker-card-name">' + esc(name) + '</h3><p class="worker-card-role">' + esc(role) + '</p></div></div>' +
+      '<dl class="worker-card-details">' + row('Registration no.', ' class="worker-card-regno" id="id-number">' + esc(w.regNo || w.nextNo || '…')) +
+      row('Status', '><span class="pill status-pill status-active">' + esc((set.statusText || {}).active || 'Active') + '</span>') +
+      row('Department', '>' + esc(w.department || '—')) + row('Team', '>' + esc(w.team || '—')) + '</dl>' +
+      '<div class="worker-card-message">' + icon('qr-code') + '<p>' + (w.idPending ? 'Their QR code is added here when you release it.' : 'Their QR code is on it now. Only they can show it.') + '</p></div></div>' +
+      '<p class="worker-card-foot">' + esc(APP.church.name) + ' · Valid while the status is active</p></div>';
+  }
+  /** The number they'll get. The database gives the real one again at release, so two releases can never share it. */
+  function nextNumber(w) {
+    if (!w.idPending || w.nextNo) return;
+    var put = function (n) {
+      w.nextNo = n;
+      if (shown === w && w.idPending && $('id-number')) $('id-number').textContent = n || 'Given on release';
+    };
+    if (!Save.client()) { put(REV.nextRegNo(w.departmentId)); return; }
+    Save.client().rpc('next_worker_number', { p_worker: w.id }).then(function (r) { put(r.error ? '' : r.data); }, function () { put(''); });
+  }
   function renderLast(w) {
     shown = w;
     var on = !!w && canReview && (w.idPending || !!w.photoStatus && !w.setupPending);
     $('last-step').hidden = !on;
     if (!on) return;
     var down = w.photoStatus === 'removed', block = w.idPending ? REV.releaseBlock(w) : '';
-    $('last-title').textContent = w.idPending ? 'Release their Worker ID' : 'Their photo';
-    $('last-text').textContent = w.idPending ? WF.displayName(w) + ' has finished registering. Check the photo and the details below.'
+    var card = w.idPending || w.justReleased;       // the ID itself, for checking
+    $('last-id').hidden = !card;
+    $('last-id').innerHTML = card ? idCard(w) : '';
+    $('last-title').textContent = w.idPending ? 'Check their Worker ID' : card ? 'Their Worker ID' : 'Their photo';
+    $('last-text').textContent = w.idPending ? 'This is the Worker ID ' + WF.displayName(w) + ' will get. Check the name, photo, department and team.'
+      : card ? 'Released. ' + WF.displayName(w) + ' can now open this Worker ID in the app.'
       : down ? 'You took this photo down: “' + w.photoNote + '”' : w.photoStatus === 'waiting' ? 'This is a new photo. Does it follow the rules?' : 'You’ve accepted this photo.';
     $('last-hint').textContent = !w.idPending ? '' : block ? 'Can’t release yet: ' + block
-      : 'This accepts the photo and gives them their registration number and Worker ID.' + (APPROVAL_EMAIL || !Save.connected ? ' We’ll email them too.' : ' They’re told in the app.');
+      : 'If it’s right, release it. They can’t see it until you do.' + (APPROVAL_EMAIL || !Save.connected ? ' We’ll email them too.' : ' They’re told in the app.');
     $('release').hidden = !w.idPending; $('release').disabled = !!block;
     $('photo-ok').hidden = w.idPending || w.photoStatus !== 'waiting';
     $('photo-down').hidden = down;
     var pic = $('last-photo');
+    var paint = function () {
+      pic.innerHTML = '<img src="' + esc(w.photo) + '" alt="Photo of ' + esc(WF.displayName(w)) + '">';
+      var small = $('last-id').querySelector('[data-pic]');
+      if (small) small.innerHTML = '<img src="' + esc(w.photo) + '" alt="">';
+    };
     pic.innerHTML = icon('user');
-    if (w.photo) pic.innerHTML = '<img src="' + esc(w.photo) + '" alt="Photo of ' + esc(WF.displayName(w)) + '">';
+    nextNumber(w);
+    if (w.photo) paint();
     else if (w.photoPath && Save.client()) {
       Save.client().storage.from('worker-photos').download(w.photoPath).then(function (r) {
         if (!r.data || shown !== w) return;
         w.photo = URL.createObjectURL(r.data);
-        pic.innerHTML = '<img src="' + w.photo + '" alt="Photo of ' + esc(WF.displayName(w)) + '">';
+        paint();
       });
     }
   }
@@ -272,14 +309,15 @@
   function onRelease() {
     var w = shown;
     UI.confirm({
-      title: 'Release the Worker ID for ' + WF.displayName(w) + '?',
-      message: 'They’ve finished registering in ' + w.department + '. They’ll get their registration number and Worker ID straight away.',
+      title: 'Release this Worker ID to ' + WF.displayName(w) + '?',
+      message: 'They’ll see it in the app straight away.',
       confirmLabel: 'Release Worker ID',
       onConfirm: function () {
         return Save.save(function (db) {
           return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', { worker: w.id }) : db.rpc('release_worker_id', { p_worker: w.id });
         }, function (data) {
           var n = REV.release(w, data && data.number);
+          w.justReleased = true;
           lastDone('Worker ID released: ' + n + '.' + (!APPROVAL_EMAIL ? '' : data.sent ? ' We’ve emailed them.' : ' The email couldn’t be sent: please tell them yourself.'));
         });
       }

@@ -374,7 +374,7 @@
   scan();
 
   window.REV = {
-    toRelease: toRelease, newPhotos: newPhotos, releaseBlock: releaseBlock, release: release,
+    toRelease: toRelease, newPhotos: newPhotos, releaseBlock: releaseBlock, release: release, nextRegNo: nextRegNo,
     registrations: regs, alerts: alerts, merges: merges,
     registration: registration, isOpen: isOpen, personByKey: personByKey, compare: compare,
     alertsFor: alertsFor, openAlertsFor: openAlertsFor, nearMisses: function (id) { return nearMisses[id] || []; },
