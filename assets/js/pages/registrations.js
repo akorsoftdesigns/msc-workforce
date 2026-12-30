@@ -40,9 +40,11 @@
   function nameOf(r) { return [r.answers.callMe === 'name' ? '' : r.answers.title || { Male: 'Bro.', Female: 'Sis.' }[r.answers.gender], r.answers.firstName, r.answers.middleName, r.answers.lastName].filter(Boolean).join(' '); }
   function deptName(id) { var d = WF.department(id); return d ? d.name : ''; }
   function personName(id) { var w = WF.byId(id); return w ? (w.id === me.id ? 'you' : WF.displayName(w)) : ''; }
-  function stat(label, value, note) {
-    return '<div class="stat"><dt>' + esc(label) + '</dt><dd><span class="stat-value">' + value + '</span>' +
-      (note ? '<span class="stat-note">' + esc(note) + '</span>' : '') + '</dd></div>';
+  /** A figure you can press: it opens its own list below (show = a value in FILTERS) */
+  function stat(show, value, note) {
+    return '<button class="stat stat-link" type="button" data-show="' + show + '" aria-pressed="' + (filterEl.value === show) + '">' +
+      '<span class="stat-label">' + esc(filterLabel(show)) + '</span><span class="stat-value">' + value + '</span>' +
+      (note ? '<span class="stat-note">' + esc(note) + '</span>' : '') + icon('arrow-right') + '</button>';
   }
   function source(r) {
     var t = r.traineeId ? DC.trainee(r.traineeId) : null;
@@ -59,14 +61,23 @@
 
   /* ---- List -------------------------------------------------------------- */
   var NEEDS_DECISION = ['submitted', 'under_review', 'duplicate_review', 'info_needed'];
-  var FILTERS = [{ value: 'action', label: 'Needs a decision' }, { value: 'release', label: 'Finished: release Worker ID' },
-    { value: 'finishing', label: 'Approved, still finishing' }, { value: 'photos', label: 'New photos to check' }, { value: 'all', label: 'All registrations' }]
-    .concat(Object.keys(LABEL).map(function (k) { return { value: k, label: LABEL[k] }; }));
+  // The list's choices. "At a glance" uses the same ones, so a figure always matches its list.
+  var FILTERS = [{ value: 'action', label: 'Needs a decision' }, { value: 'waiting', label: 'Waiting for review' },
+    { value: 'duplicate_review', label: 'Possible duplicates' }, { value: 'info_needed', label: LABEL.info_needed },
+    { value: 'email_pending', label: LABEL.email_pending }, { value: 'finishing', label: 'Approved, still finishing' },
+    { value: 'release', label: 'Worker IDs to release' }, { value: 'photos', label: 'New photos to check' },
+    { value: 'approved', label: LABEL.approved }, { value: 'closed', label: 'Not approved or linked' }, { value: 'all', label: 'All registrations' }];
+  var GROUPS = { action: NEEDS_DECISION, waiting: ['submitted', 'under_review'], closed: ['rejected', 'linked'] };
+  function filterLabel(v) { return FILTERS.filter(function (x) { return x.value === v; })[0].label; }
+  // The Admin dashboard also links to one status on its own (?show=under_review)
+  var show = new URLSearchParams(window.location.search).get('show');
+  if (LABEL[show] && !FILTERS.some(function (x) { return x.value === show; })) FILTERS.push({ value: show, label: LABEL[show] + (show === 'submitted' ? ' (not opened yet)' : '') });
   var filterEl = document.getElementById('reg-filter');
   var searchEl = document.getElementById('reg-search');
   filterEl.innerHTML = FILTERS.map(function (f) { return '<option value="' + f.value + '">' + esc(f.label) + '</option>'; }).join('');
 
-  function count(statuses) { return REV.registrations.filter(function (r) { return statuses.indexOf(r.status) !== -1; }).length; }
+  function inFilter(r, f) { return f === 'all' || (GROUPS[f] || [f]).indexOf(r.status) !== -1; }
+  function count(f) { return REV.registrations.filter(function (r) { return inFilter(r, f); }).length; }
 
   /* After approval, by worker record */
   function workerOf(r) { return r.workerId && r.status !== 'linked' && !REV.isOpen(r) ? WF.byId(r.workerId) : null; }
@@ -87,33 +98,33 @@
     document.getElementById('release-title').textContent = plural(ready.length, 'person has', 'people have') + ' finished registering';
     document.getElementById('release-list').innerHTML = ready.map(function (w) { return laterRow(w, 'Ready for Worker ID', true); }).join('');
     document.getElementById('reg-summary').innerHTML =
-      stat('Waiting for review', count(['submitted', 'under_review'])) +
-      stat('Possible duplicates', count(['duplicate_review']), 'Decide in Duplicate Records') +
-      stat('More information requested', count(['info_needed'])) +
-      stat('Email not confirmed yet', count(['email_pending']), 'Can’t be reviewed yet') +
-      stat('Approved, still finishing', finishingPeople().length, 'Adding their photo and department') +
-      stat('Worker IDs to release', REV.toRelease().length) +
-      stat('Approved', count(['approved'])) +
-      stat('Not approved or linked', count(['rejected', 'linked']));
+      stat('waiting', count('waiting')) +
+      stat('duplicate_review', count('duplicate_review')) +
+      stat('info_needed', count('info_needed')) +
+      stat('email_pending', count('email_pending'), 'Can’t be reviewed yet') +
+      stat('finishing', finishingPeople().length, 'Adding their photo and department') +
+      stat('release', REV.toRelease().length) +
+      stat('approved', count('approved')) +
+      stat('closed', count('closed'));
+    document.getElementById('reg-list-title').textContent = filterLabel(filterEl.value);
 
     var f = filterEl.value, q = searchEl.value.trim().toLowerCase();
     if (LATER[f]) {
       var people = LATER[f][0]().filter(function (w) { return !q || (WF.displayName(w) + ' ' + (w.email || '')).toLowerCase().indexOf(q) !== -1; });
-      document.getElementById('reg-count').textContent = 'Showing ' + plural(people.length, 'person', 'people') + '.';
+      document.getElementById('reg-count').textContent = !people.length ? '' : 'Showing ' + plural(people.length, 'person', 'people') + '.';
       document.getElementById('reg-list').innerHTML = people.map(function (w) { return laterRow(w, LATER[f][1]); }).join('') || '<li class="hint">No one here just now.</li>';
       return;
     }
     var list = REV.registrations.filter(function (r) {
-      var ok = f === 'all' || (f === 'action' ? NEEDS_DECISION.indexOf(r.status) !== -1 : r.status === f);
-      return ok && (!q || (nameOf(r) + ' ' + r.answers.email).toLowerCase().indexOf(q) !== -1);
+      return inFilter(r, f) && (!q || (nameOf(r) + ' ' + r.answers.email).toLowerCase().indexOf(q) !== -1);
     }).sort(function (a, b) { return a.submittedOn < b.submittedOn ? -1 : 1; });   // oldest first
-    document.getElementById('reg-count').textContent = 'Showing ' + plural(list.length, 'registration', 'registrations') + (f === 'action' ? ', oldest first.' : '.');
+    document.getElementById('reg-count').textContent = !list.length ? '' : 'Showing ' + plural(list.length, 'registration', 'registrations') + (list.length > 1 ? ', oldest first.' : '.');
     document.getElementById('reg-list').innerHTML = list.map(function (r) {
       return '<li class="unit-row"><div class="unit-row-main"><span class="unit-row-name">' + esc(nameOf(r)) + '</span>' + pill(r.status) +
         '<span class="unit-row-meta">' + esc([deptName(r.answers.departmentId), 'Submitted ' + DC.formatDate(r.submittedOn), source(r)].filter(Boolean).join(' · ')) + '</span></div>' +
         '<div class="row-actions"><a class="btn btn-outline btn-sm" href="registrations.html?r=' + encodeURIComponent(r.id) + '">' +
         (REV.isOpen(r) && canReview ? 'Review' : 'View') + '<span class="sr-only"> ' + esc(nameOf(r)) + '</span></a></div></li>';
-    }).join('') || '<li class="hint">No registrations match.</li>';
+    }).join('') || '<li class="hint">' + (q ? 'No registrations match.' : 'No one here just now.') + '</li>';
   }
 
   /* ---- One registration -------------------------------------------------- */
@@ -463,9 +474,18 @@
     renderDetail();
   } else {
     // ?show=<filter> opens the list already filtered (used by the Admin dashboard)
-    var show = new URLSearchParams(window.location.search).get('show');
     if (show && FILTERS.some(function (x) { return x.value === show; })) filterEl.value = show;
     filterEl.addEventListener('change', renderList);
+    // Pressing a figure shows its list and moves down to it
+    document.getElementById('reg-summary').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-show]');
+      if (!b) return;
+      filterEl.value = b.getAttribute('data-show'); searchEl.value = '';
+      renderList();
+      var title = document.getElementById('reg-list-title');
+      title.focus({ preventScroll: true });
+      title.closest('.card').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     searchEl.addEventListener('input', renderList);
     renderList();
   }

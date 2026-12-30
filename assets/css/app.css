@@ -1012,10 +1012,18 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 /* 16. Admin dashboard -------------------------------------------------------- */
 /* Figure tiles that open the list they count */
 .stat-link { display: block; text-decoration: none; color: inherit; transition: border-color var(--speed), box-shadow var(--speed); }
-.stat-link:hover { border-color: var(--coral); }
+@media (hover: hover) { .stat-link:hover { border-color: var(--coral); } }
 .stat-link .stat-label { display: block; color: var(--muted); font-size: 0.875rem; line-height: 1.35; }
 .stat-link .stat-value { margin-top: 6px; }
-.stat-link:hover .stat-label { color: var(--coral-text); }
+@media (hover: hover) { .stat-link:hover .stat-label { color: var(--coral-text); } }
+button.stat-link { width: 100%; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; }
+button.stat-link[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: var(--soft-blue); }
+button.stat-link { position: relative; }
+button.stat-link .icon { position: absolute; right: 14px; bottom: 14px; width: 18px; height: 18px; color: var(--muted); }
+button.stat-link .stat-note { padding-right: 22px; }
+button.stat-link[aria-pressed="true"] .icon { color: var(--coral-text); }
+.reg-list-card { scroll-margin-top: 84px; }
+.reg-list-card .card-title:focus { outline: none; }
 /* Tables of figures */
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
 .data-table th, .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }

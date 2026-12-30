@@ -44,11 +44,12 @@
 
           <section class="page-section" aria-labelledby="summary-title">
             <h2 class="section-title" id="summary-title">At a glance</h2>
-            <dl class="stat-grid cols-3" id="reg-summary"></dl>
+            <!-- Each figure opens its list below -->
+            <div class="stat-grid cols-3" id="reg-summary"></div>
           </section>
 
-          <section class="card page-section" aria-labelledby="reg-list-title">
-            <h2 class="card-title" id="reg-list-title">Registrations</h2>
+          <section class="card page-section reg-list-card" aria-labelledby="reg-list-title">
+            <h2 class="card-title" id="reg-list-title" tabindex="-1">Registrations</h2>
             <div class="filter-row">
               <div class="field">
                 <label class="label" for="reg-filter">Show</label>
