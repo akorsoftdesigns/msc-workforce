@@ -2483,3 +2483,6 @@ body[data-page="profile"] .app-main { padding-top: calc(28px + env(safe-area-ins
 .icon-act .icon { width: 20px; height: 20px; }
 .access-sub { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
 #home-notice { margin-top: 16px; }
+.text-choice { padding-top: 14px; border-top: 1px solid var(--border, #E1E7F0); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.text-choice[hidden] { display: none; }
+.text-choice .hint { display: block; margin-top: 2px; }

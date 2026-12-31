@@ -133,6 +133,25 @@
     });
   }
 
+  // Text messages (31 Dec 2026): hidden until the church switches them on. Off for everyone until they say yes.
+  var textRow = document.getElementById('text-choice'), textBox = document.getElementById('text-ok');
+  if (textRow && w.id && !w.office && ((window.DEMO || {}).settings || {}).text_messages === true) {
+    textRow.hidden = false;
+    textBox.checked = w.textOk === true;
+    textBox.disabled = !w.phone;
+    document.getElementById('text-hint').textContent = w.phone ? 'One message a year, to ' + w.phone + '. Message and data rates may apply. Reply STOP to stop.' : 'Add your phone number first.';
+    textBox.addEventListener('change', function () {
+      var on = textBox.checked, Save = window.MSCSave, UI = window.MSCAdmin, db = Save.client();
+      var done = function () { w.textOk = on; UI.toast('Text messages' + (on ? ' turned on' : ' turned off') + Save.note + '.'); };
+      if (!db) { done(); return; }
+      textBox.disabled = true;
+      db.rpc('set_text_choice', { p_on: on }).then(function (r) { if (r.error) throw r.error; done(); }).catch(function () {
+        textBox.checked = !on;
+        UI.toast('Couldn’t save. Check the internet and try again.');
+      }).then(function () { textBox.disabled = false; textBox.focus(); });
+    });
+  }
+
   // An office account has no worker record: only its photo, notifications and sign-in
   if (w.office) {
     document.querySelectorAll('[data-worker-only]').forEach(function (el) { el.hidden = !el.hasAttribute('data-office-too'); });

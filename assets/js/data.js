@@ -161,7 +161,7 @@
       rows(db.rpc('event_places')),
       // Step 2.8: own notification choices, and the unread count (the database
       // also makes any reminders that are due when this is asked)
-      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, notify_registration, notify_message, email_notifications, email_choices, birthday_public, photo_visible')),
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, notify_registration, notify_message, email_notifications, email_choices, birthday_public, photo_visible, text_ok')),
       db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; }),
       // Step 3.2: the announcements for me now, and those posters may manage
       // (their group's, including ended and withdrawn; the access rules decide)
@@ -173,7 +173,7 @@
       // Step 3.5 adds the duty_swaps switch: may workers ask to swap a duty.
       // Step 4.1 adds volunteer_withdraw and volunteers_home (the Home card).
       db.rpc('birthdays').then(function (x) { return x.error ? [] : x.data || []; }),
-      rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps', 'volunteer_withdraw', 'volunteers_home', 'currency'])),
+      rows(db.from('settings').select('key, value').in('key', ['birthday_greetings', 'birthday_department_notice', 'duty_swaps', 'volunteer_withdraw', 'volunteers_home', 'currency', 'text_messages'])),
       // Step 3.4: the signed-in worker's own action items (none for role holders who aren't workers)
       db.rpc('my_action_items').then(function (x) { return x.error ? [] : x.data || []; }),
       // 27 Dec 2026: photos (their own; the Directorate: everyone's). The picture itself is fetched only where it's shown.
@@ -296,6 +296,7 @@
         action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false,
         volunteer: pref.notify_volunteer !== false, registration: pref.notify_registration !== false, message: pref.notify_message !== false };
       currentWorker.notifyEmail = Object.assign({}, pref.email_choices);
+      currentWorker.textOk = pref.text_ok === true;
       if (pref.email_notifications === false) Object.keys(currentWorker.notify).forEach(function (k) { currentWorker.notifyEmail[k] = false; });
       // The current birthday choice (My Profile can change it): kept with the preferences
       currentWorker.consents.photo = pref.photo_visible !== false;

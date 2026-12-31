@@ -104,6 +104,11 @@
             <thead><tr><th scope="col"><span class="sr-only">Notification</span></th><th scope="col">App</th><th scope="col">Email</th></tr></thead>
             <tbody id="notify-list"></tbody>
           </table>
+          <!-- Shows once text messages are switched on (setting text_messages) -->
+          <div class="detail-row text-choice" id="text-choice" hidden>
+            <label for="text-ok">Text me a birthday greeting<span class="hint" id="text-hint"></span></label>
+            <span class="switch"><input type="checkbox" role="switch" id="text-ok" aria-describedby="text-hint"></span>
+          </div>
           <p class="hint detail-hint">For a pop-up on your phone too, <a href="notifications.html#alerts">turn on phone alerts</a>.</p>
         </section>
 
