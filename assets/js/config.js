@@ -140,6 +140,8 @@ window.APP = {
     { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'me', roles: 'all', href: 'id.html' },
     { key: 'my-attendance', label: 'My Attendance',    icon: 'check-circle',   group: 'me', roles: 'all', href: 'my-attendance.html' },
     { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'me', roles: 'all', href: 'profile.html' },
+    // Everyone: the theme. The church's own settings show to the Directorate and the IT Administrator only (settings.js)
+    { key: 'settings',      label: 'Settings',         icon: 'settings',       group: 'me', roles: 'all', href: 'settings.html' },
 
     // Service
     { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'serve', roles: 'all', href: 'meetings.html' },
@@ -184,8 +186,7 @@ window.APP = {
     { key: 'duplicates',     label: 'Duplicate Records', icon: 'copy',     group: 'admin', roles: ['directorate'], href: 'duplicates.html' },
     { key: 'administration', label: 'Admin dashboard', icon: 'bar-chart', group: 'admin', roles: ['directorate'], href: 'admin.html' },
     // Who helps to run the app: church-wide access, and each department's leaders
-    { key: 'admins',         label: 'Admins and Access', icon: 'shield', group: 'admin', roles: ['directorate'], href: 'admins.html' },
-    { key: 'settings',       label: 'Settings',       icon: 'settings', group: 'admin', roles: ['directorate', 'it_admin'], href: 'settings.html' }
+    { key: 'admins',         label: 'Admins and Access', icon: 'shield', group: 'admin', roles: ['directorate'], href: 'admins.html' }
   ],
 
   // Phone/tablet bottom bar: these, then "More" for everything else.

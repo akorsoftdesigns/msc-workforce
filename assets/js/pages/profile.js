@@ -223,7 +223,7 @@
         },
         onSave: function (v) {
           return Save.save(function (db) { return db.rpc('save_my_office_details', { p: v }); }, function () {
-            d = v; draw(); UI.toast('Your details are saved' + Save.note + '.');
+            d = w.officeDetails = v; draw(); document.querySelector('.me-name').textContent = M.callName(w); UI.toast('Your details are saved' + Save.note + '.');
           });
         }
       });

@@ -65,7 +65,7 @@
   // ?role=directorate&status=office: the Directorate's own account (no worker record)
   if (APP.dataMode !== 'connected' && statusParam === 'office') {
     worker = DEMO.currentWorker = { id: null, office: true, status: 'active', registration: 'pending', regNo: '', notify: {}, notifyEmail: {}, secondaryDepartments: [], ministries: [], consents: {},
-      photo: APP.officePhoto, photoPath: 'demo', officeCard: { name: 'Samuel Adeyemi', number: 'MSC-DIR-0001', token: 'demo-directorate-0001' } };
+      photo: APP.officePhoto, photoPath: 'demo', officeDetails: { title: 'Pst.', first_name: 'Samuel', last_name: 'Adeyemi' }, officeCard: { name: 'Samuel Adeyemi', number: 'MSC-DIR-0001', token: 'demo-directorate-0001' } };
   }
   if (APP.dataMode !== 'connected' && statusParam === 'info') {
     worker.status = 'pending';
@@ -92,6 +92,14 @@
     return found || names.member;
   }
 
+  /** The top bar's name: title and first name, "Sis Grace"; never a role. An office account (no worker
+      record) uses the name saved on My Profile, or on its Worker ID. */
+  function callName(w) {
+    var d = w.officeDetails || {}, first = w.preferredName || w.firstName || d.preferred_name || d.first_name;
+    if (first) return [String(w.title || d.title || '').replace(/\.$/, ''), first].filter(Boolean).join(' ');
+    return (w.officeCard && w.officeCard.name) || (w.office && w.officeDetails ? 'Add your name' : 'Welcome');
+  }
+
   /** Ready-made display values for the worker, shared by all pages. */
   function workerInfo(w) {
     var depts = DEMO.departments || [];
@@ -105,8 +113,7 @@
       : '';
     return {
       displayName: w.preferredName || w.firstName || 'there',
-      // Top bar: "Sis Grace"; an office account with no worker record shows its role
-      callName: w.firstName ? [String(w.title || '').replace(/\.$/, ''), w.preferredName || w.firstName].filter(Boolean).join(' ') : (roleObj.label || 'Welcome').replace(/ \(.*\)$/, '').replace(/^Workers' /, ''),
+      callName: callName(w),
       fullName: [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
       cardName: [w.title, w.firstName, w.lastName].filter(Boolean).join(' '),
       initials: ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase(),
@@ -255,11 +262,11 @@
         esc(((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1') +
         '" data-label="Sign out">' + icon('log-out') + '<span class="nav-label">Sign out</span></a></li></ul></div>'
     : '';
-  // Light, Dark or Same as device (theme.js keeps the choice on this device)
-  function themeHTML(where) {
+  // Light, Dark or Same as device: on the Settings page (theme.js keeps the choice on this device)
+  function themeHTML() {
     return '<fieldset class="theme-pick"><legend>Theme</legend><div class="theme-opts">' +
       [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Same as device', 'devices']].map(function (o) {
-        return '<label><input type="radio" name="theme-' + where + '" value="' + o[0] + '">' + icon(o[2]) + '<span>' + o[1] + '</span></label>';
+        return '<label><input type="radio" name="theme" value="' + o[0] + '">' + icon(o[2]) + '<span>' + o[1] + '</span></label>';
       }).join('') + '</div></fieldset>';
   }
   function showTheme() {
@@ -402,7 +409,7 @@
   sheet.innerHTML =
     '<div class="sheet-head"><h2 id="more-title">More</h2>' +
       '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
-    '<nav class="sheet-body" aria-label="More">' + themeHTML('more') + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
+    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
 
   // "Help" sheet (words and links: APP.help)
   var H = APP.help || {}, reach = APP.support || {};
@@ -491,7 +498,8 @@
   app.appendChild(bottom);
   app.appendChild(sheet);
   app.appendChild(help);
-  sidebar.querySelector('#sidebar-nav').insertAdjacentHTML('beforebegin', themeHTML('menu'));
+  var themeSpot = main.querySelector('[data-theme-pick]');
+  if (themeSpot) themeSpot.innerHTML = themeHTML();
   showTheme();
 
   /* ---- Behaviour --------------------------------------------------------- */
@@ -614,7 +622,7 @@
     ask.innerHTML =
       '<div class="sheet-head"><h2 id="theme-ask-title">Do you like dark mode?</h2>' +
         '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close</span></button></div>' +
-      '<div class="sheet-body"><p>Your device is on dark mode, so we matched it. You can change this anytime under Theme in the menu.</p>' +
+      '<div class="sheet-body"><p>Your device is on dark mode, so we matched it. You can change this anytime in Settings.</p>' +
         '<button class="btn btn-primary" type="button" data-keep>Keep dark mode</button>' +
         '<button class="btn btn-outline" type="button" data-light>Return to light mode</button></div>';
     app.appendChild(ask);
@@ -689,6 +697,7 @@
   window.MSCW = {
     trainedOn: trainedOn,
     positionOf: positionOf,
+    callName: callName,
     role: role,
     worker: worker,
     info: info,

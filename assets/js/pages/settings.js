@@ -22,6 +22,9 @@
   var canTech = WF.can(role, 'manageTechnicalSettings');
   var canCategories = WF.can(role, 'manageEventCategories');
 
+  if (!canChurch && !canTech) return;            // everyone else: the theme only (app.js)
+  document.getElementById('church-settings').hidden = false;
+
   /* ---- What each setting means --------------------------------------------
      key    the setting's name in the database (settings table)
      type   'int' | 'num' | 'bool' | 'text' | 'tz' | 'digits' | 'points' | 'currency'

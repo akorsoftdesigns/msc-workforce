@@ -686,10 +686,13 @@
       token only once it has a name and a photo. Needed on Home and My Worker ID. */
   function officeCard() {
     var w = window.DEMO.currentWorker;
-    // My Profile: the details an office account keeps itself (it has no worker record)
-    if (w.office && document.body.getAttribute('data-page') === 'profile') return db.rpc('my_office_details').then(function (r) { w.officeDetails = r.data || null; }, function () {});
-    if (!w.office || window.DEMO.connectedRole !== 'directorate' || ['home', 'id'].indexOf(document.body.getAttribute('data-page')) < 0) return Promise.resolve();
-    return db.rpc('my_office_card').then(function (r) { w.officeCard = r.data || null; }, function () {});
+    if (!w.office) return Promise.resolve();
+    // The details an office account keeps itself (it has no worker record): its name in the top bar, and My Profile
+    var asks = [db.rpc('my_office_details').then(function (r) { w.officeDetails = r.data || null; }, function () {})];
+    if (window.DEMO.connectedRole === 'directorate' && ['home', 'id'].indexOf(document.body.getAttribute('data-page')) >= 0) {
+      asks.push(db.rpc('my_office_card').then(function (r) { w.officeCard = r.data || null; }, function () {}));
+    }
+    return Promise.all(asks);
   }
 
   /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */

@@ -32,11 +32,16 @@
       <div class="page page-narrow">
 
         <div class="page-head">
-          <p class="eyebrow">Administration</p>
+          <p class="eyebrow">Me</p>
           <h1 class="page-title">Settings</h1>
-          <p class="lead" id="settings-lead">The lists and values the app uses. Every change is recorded with who made it and when.</p>
         </div>
 
+        <!-- Light, Dark or Same as device, for everyone (themeHTML in app.js) -->
+        <section class="card page-section" data-theme-pick></section>
+
+        <!-- The church's settings: the Directorate and the IT Administrator only (settings.js) -->
+        <div id="church-settings" hidden>
+        <p class="lead page-section" id="settings-lead">The lists and values the app uses. Every change is recorded with who made it and when.</p>
         <p class="note" data-demo-only><span data-icon="help"></span>
           <span>Demo: changes you make on this page last until you reload it. Nothing is saved.</span></p>
 
@@ -65,6 +70,7 @@
           <h2 class="card-title" id="history-title">Recent changes</h2>
           <ul class="unit-rows" id="history-list" role="list"></ul>
         </section>
+        </div>
 
       </div>
     </main>
