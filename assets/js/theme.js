@@ -4,7 +4,7 @@
    flashes white first. Follows the phone (or computer) unless the person chose
    Light or Dark; the choice is kept on this device only (mscw.theme).
    Colours: "Dark theme" at the top of assets/css/app.css.
-   The Light / Dark / Same as phone buttons are drawn by app.js.
+   The Light / Dark / Same as device buttons are drawn by app.js.
    ========================================================================== */
 (function () {
   'use strict';

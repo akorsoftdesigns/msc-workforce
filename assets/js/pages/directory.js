@@ -59,6 +59,75 @@
     });
     return out;
   }
+  /* Leadership: the Directorate sets any position; a Head of Department only their own
+     assistant (the database checks the same: set_department_leaders) */
+  var POS = APP.positions || [];
+  function placesOf(w) {
+    return [w.departmentId].concat(w.secondaryDepartments || []).map(function (id) { return WF.department(id); }).filter(function (d) { return d && d.active; });
+  }
+  function held(d, w) { return (POS.filter(function (p) { return (d.leaders || {})[p.key] === w.id; })[0] || {}).key || ''; }
+  /** The department this Head may choose an assistant for, if this worker can be that assistant. */
+  function headOver(w) {
+    if (WF.scopeOf(role, 'chooseAssistant') !== 'own' || w.id === me.id) return null;
+    return placesOf(w).filter(function (d) {
+      var mine = Save.client() ? (d.leaders || {}).hod === me.id : d.id === (me.leads || me.departmentId);
+      return mine && ['', 'ahod'].indexOf(held(d, w)) !== -1;
+    })[0] || null;
+  }
+  function saveLeaders(d, leaders, words) {
+    return Save.save(function (db) { return db.rpc('set_department_leaders', { p_department: d.id, p_leaders: leaders }); }, function () {
+      Object.keys(leaders).forEach(function (k) { d.leaders[k] = leaders[k]; });
+      renderWorker();
+      UI.toast(words + Save.note + '.');
+    });
+  }
+  function chooseLeadership() {
+    var w = WF.byId(workerId), places = placesOf(w), name = WF.displayName(w);
+    function cards(d) {
+      var now = held(d, w);
+      return POS.map(function (p) {
+        var who = (d.leaders || {})[p.key], other = who && who !== w.id ? WF.byId(who) : null;
+        return { key: p.key, title: p.label, desc: who === w.id ? 'Their position now' : other ? 'Replaces ' + WF.displayName(other) : 'Vacant' };
+      }).concat([{ key: '', title: 'No position', desc: now ? POS.filter(function (p) { return p.key === now; })[0].label + ' becomes vacant' : '' }]).map(function (o) {
+        return '<label class="check"><input type="radio" name="position" value="' + o.key + '"' + (o.key === now ? ' checked' : '') + '><span><span class="check-title">' + esc(o.title) + '</span>' +
+          (o.desc ? '<span class="check-desc">' + esc(o.desc) + '</span>' : '') + '</span></label>';
+      }).join('');
+    }
+    UI.openForm({
+      title: name, submitLabel: 'Save', intro: places.length === 1 ? places[0].name : '',
+      fields: (places.length > 1 ? [{ name: 'dept', label: 'Department', type: 'select', required: true, value: places[0].id,
+        options: places.map(function (d) { return { value: d.id, label: d.name }; }) }] : [])
+        .concat([{ name: 'position', label: 'Position', type: 'custom', required: true, html: '<div class="position-cards" data-cards>' + cards(places[0]) + '</div>' }]),
+      onReady: function (form) {              // the button lights up once something changes
+        var go = form.querySelector('[type="submit"]'), dept = form.elements.dept;
+        function check() { var r = form.querySelector('[name="position"]:checked'); go.disabled = !r || r.value === held(dept ? WF.department(dept.value) : places[0], w); }
+        form.addEventListener('change', function (e) {
+          if (e.target === dept) form.querySelector('[data-cards]').innerHTML = cards(WF.department(dept.value));
+          check();
+        });
+        check();
+      },
+      collect: function (form) { var r = form.querySelector('[name="position"]:checked'); return { position: r ? r.value : '' }; },
+      onSave: function (v) {
+        var d = v.dept ? WF.department(v.dept) : places[0], old = held(d, w), leaders = {};
+        if (old) leaders[old] = null;
+        if (v.position) leaders[v.position] = w.id;
+        var pos = POS.filter(function (p) { return p.key === v.position; })[0];
+        return saveLeaders(d, leaders, pos ? name + ' is now ' + pos.label : name + ' no longer has a position in ' + d.name);
+      }
+    });
+  }
+  function chooseAssistant() {
+    var w = WF.byId(workerId), d = headOver(w), name = WF.displayName(w);
+    if (!d) return;
+    var is = held(d, w) === 'ahod', other = d.leaders.ahod && !is ? WF.byId(d.leaders.ahod) : null;
+    UI.confirm({
+      title: is ? 'Remove ' + name + ' as your assistant?' : 'Make ' + name + ' your assistant?',
+      message: is ? 'They stay in ' + d.name + ' as a worker.' : 'They’ll be Assistant Head of Department, ' + d.name + (other ? ', in place of ' + WF.displayName(other) : '') + '.',
+      confirmLabel: is ? 'Remove' : 'Make assistant',
+      onConfirm: function () { return saveLeaders(d, { ahod: is ? null : w.id }, is ? name + ' is no longer your assistant' : name + ' is now your assistant'); }
+    });
+  }
   function options(list, allLabel) {
     return '<option value="">' + esc(allLabel) + '</option>' + list.map(function (o) {
       return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>';
@@ -209,6 +278,12 @@
 
     var actions = '';
     if (canChangeStatus(w)) actions += '<button class="btn btn-outline" type="button" id="change-status" data-act="status|' + esc(w.id) + '">' + icon('pencil') + 'Change status</button>';
+    var official = w.registration === 'approved' && w.status === 'active', mine = official && headOver(w);
+    if (official && WF.can(role, 'manageDepartments') && placesOf(w).length) {
+      actions += '<button class="btn btn-outline" type="button" data-act="leadership">' + icon('network') + (positionsOf(w).length ? 'Change position' : 'Make a leader') + '</button>';
+    } else if (mine) {
+      actions += '<button class="btn btn-outline" type="button" data-act="assistant">' + icon('network') + (held(mine, w) ? 'Remove as assistant' : 'Make my assistant') + '</button>';
+    }
     if (WF.can(role, 'manageAccess') && w.registration === 'approved' && w.status === 'active') {
       actions += '<a class="btn btn-outline" href="admins.html?give=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Give access</a>';
     }
@@ -302,7 +377,11 @@
   if (target && visible(target)) {
     document.getElementById('list-view').hidden = true;
     document.getElementById('worker-view').hidden = false;
-    document.getElementById('w-actions').addEventListener('click', function (e) { if (e.target.closest('#change-status')) changeStatus(); });
+    document.getElementById('w-actions').addEventListener('click', function (e) {
+      if (e.target.closest('#change-status')) changeStatus();
+      if (e.target.closest('[data-act="leadership"]')) chooseLeadership();
+      if (e.target.closest('[data-act="assistant"]')) chooseAssistant();
+    });
     renderWorker();
   } else {
     if (workerId) {

@@ -198,10 +198,10 @@
         esc(((APP.connection && APP.connection.signInPage) || 'signin.html') + '?signout=1') +
         '" data-label="Sign out">' + icon('log-out') + '<span class="nav-label">Sign out</span></a></li></ul></div>'
     : '';
-  // Light, Dark or Same as phone (theme.js keeps the choice on this device)
-  function themeHTML(where, sameAs) {
+  // Light, Dark or Same as device (theme.js keeps the choice on this device)
+  function themeHTML(where) {
     return '<fieldset class="theme-pick"><legend>Theme</legend><div class="theme-opts">' +
-      [['light', 'Light'], ['dark', 'Dark'], ['auto', sameAs]].map(function (o) {
+      [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as device']].map(function (o) {
         return '<label><input type="radio" name="theme-' + where + '" value="' + o[0] + '"><span>' + o[1] + '</span></label>';
       }).join('') + '</div></fieldset>';
   }
@@ -334,7 +334,7 @@
   sheet.innerHTML =
     '<div class="sheet-head"><h2 id="more-title">More</h2>' +
       '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close menu</span></button></div>' +
-    '<nav class="sheet-body" aria-label="More">' + navGroupsHTML(moreItems, 'more') + signOutHTML + themeHTML('more', 'Same as phone') + '</nav>';
+    '<nav class="sheet-body" aria-label="More">' + themeHTML('more') + navGroupsHTML(moreItems, 'more') + signOutHTML + '</nav>';
 
   // "Help" sheet (words and links: APP.help)
   var H = APP.help || {}, reach = APP.support || {};
@@ -364,7 +364,7 @@
   app.appendChild(bottom);
   app.appendChild(sheet);
   app.appendChild(help);
-  sidebar.insertAdjacentHTML('beforeend', themeHTML('menu', 'Same as computer'));
+  sidebar.querySelector('#sidebar-nav').insertAdjacentHTML('beforebegin', themeHTML('menu'));
   showTheme();
 
   /* ---- Behaviour --------------------------------------------------------- */

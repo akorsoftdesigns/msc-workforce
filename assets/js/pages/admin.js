@@ -73,7 +73,7 @@
         '<td data-label="Workers">' + num(m.unique.length, 'directory.html?state=official&dept=' + encodeURIComponent(d.id), 'workers in ' + d.name) + '</td>' +
         '<td data-label="Primary">' + m.primary.length + '</td><td data-label="Also serve here">' + m.secondary.length + '</td>' +
         '<td data-label="Teams">' + teams + '</td>' +
-        '<td data-label="Vacant positions">' + (vacant ? '<span class="is-warn">' + vacant + '</span>' : '0') + '</td></tr>';
+        '<td data-label="Vacant positions">' + vacant + '</td></tr>';
     }).join('') +
     '<tr class="total-row"><td colspan="6">All departments: ' + memberships + ' places, held by ' + official.length + ' people.</td></tr></tbody>';
 

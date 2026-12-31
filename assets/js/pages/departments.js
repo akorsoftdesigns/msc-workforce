@@ -32,7 +32,7 @@
   function leadersHTML(dept) {
     return WF.leadership(dept).map(function (l) {
       return '<li><span class="leader-role">' + esc(l.position.label) + '</span>' +
-        (l.worker ? '<span class="leader-name">' + esc(WF.displayName(l.worker)) + '</span>' : vacantHTML()) + '</li>';
+        (l.worker ? '<span class="leader-name">' + esc(WF.displayName(l.worker)) + '</span>' : '<span class="leader-name is-vacant">Vacant</span>') + '</li>';
     }).join('');
   }
 
@@ -52,7 +52,7 @@
         stat('Active workers', s.uniqueWorkers, 'each counted once') +
         stat('Department memberships', s.totalMemberships, s.primaryMemberships + ' main · ' + s.secondaryMemberships + ' other') +
         stat('Serving in 2+ departments', s.multiDepartment) +
-        stat('Leadership vacancies', s.leadershipVacancies, 'in active departments');
+        stat('Vacant positions', s.leadershipVacancies, 'in active departments');
     }
 
     $('dept-list').innerHTML = depts.length ? depts.map(function (d) {
@@ -138,7 +138,7 @@
     ].concat((APP.positions || []).map(function (p) {
       return { name: 'leader-' + p.key, label: p.label, type: 'select', options: leaderOptions,
         value: d && d.leaders ? d.leaders[p.key] || '' : '',
-        hint: isNew ? 'Leaders can be chosen once the department has members.' : 'Choose from this department’s active members.' };
+        hint: isNew ? 'Leaders can be chosen once the department has members.' : p.key === 'hod' ? 'Choose an active member, or leave it vacant. The Workers’ Directorate looks after a department with no head.' : 'Choose an active member, or leave it vacant.' };
     }));
 
     UI.openForm({

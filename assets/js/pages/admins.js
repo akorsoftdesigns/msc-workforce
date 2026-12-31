@@ -37,7 +37,7 @@
         WF.leadership(d).map(function (l) {
           var w = l.worker;
           return '<li class="access-row">' + (w ? WF.face(w) : '<span class="avatar is-empty" aria-hidden="true">' + icon('user') + '</span>') +
-            '<div class="access-who"><b>' + esc(w ? WF.displayName(w) : 'Nobody yet') + '</b><span>' + esc(l.position.label) + (w && !registered(w) ? ' · starts when they register' : '') + '</span></div>' +
+            '<div class="access-who"><b>' + esc(w ? WF.displayName(w) : 'Vacant') + '</b><span>' + esc(l.position.label) + (w && !registered(w) ? ' · starts when they register' : '') + '</span></div>' +
             '<button class="btn-link" type="button" data-act="lead|' + esc(d.id + '|' + l.position.key) + '">' + (w ? 'Change' : 'Choose') + '<span class="sr-only"> ' + esc(l.position.label + ', ' + d.name) + '</span></button></li>';
         }).join('') + '</ul></section>';
     }).join('');
@@ -112,13 +112,13 @@
     UI.openForm({
       title: pos.label, submitLabel: 'Save', intro: d.name,
       fields: [{ name: 'who', label: 'Who', type: 'select', required: true, value: now, hint: 'Active members of this department who don’t hold another position in it.',
-        options: [{ value: '', label: 'Nobody' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) }; })) }],
+        options: [{ value: '', label: 'Vacant' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) }; })) }],
       onSave: function (v) {
         var leaders = {}; leaders[key] = v.who || null;
         return Save.save(function (db) { return db.rpc('set_department_leaders', { p_department: deptId, p_leaders: leaders }); }, function () {
           d.leaders[key] = v.who || null;
           render();
-          UI.toast((v.who ? WF.displayName(WF.byId(v.who)) + ' is now ' + pos.label : pos.label + ' is now empty') + Save.note + '.');
+          UI.toast((v.who ? WF.displayName(WF.byId(v.who)) + ' is now ' + pos.label : pos.label + ' is now vacant') + Save.note + '.');
         });
       }
     });

@@ -37,7 +37,7 @@
   function deptById(id) { return (id && WF.department(id)) || null; }
   function ledDept() { var w = DEMO.currentWorker || {}; return WF.scopeOf(M.role, 'sellMerchandise') === 'dept' ? w.leads || w.departmentId || '' : ''; }
   function manager(shop) { return holds('manageMerchandise') || (!!shop && shop === ledDept()); }      // never an event's organiser
-  function payee(shop) { var d = deptById(shop); return d ? d.name + ' HOD' : null; }
+  function payee(shop) { var d = deptById(shop); var l = (d && d.leaders) || {}; return !d ? null : l.hod ? d.name + ' HOD' : l.moc ? d.name + ' Minister-in-Charge' : 'Workers’ Directorate'; }
   function live(e) { return !!e && e.status !== 'draft' && e.status !== 'cancelled'; }
   function customer(eventId, workerId) {
     var w = WF.byId(workerId);

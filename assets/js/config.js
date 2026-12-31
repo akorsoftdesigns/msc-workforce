@@ -212,6 +212,8 @@ window.APP = {
     // Give and remove access: the Directorate is the super admin (database: roles.manage)
     manageAccess:      ['directorate'],
     manageDepartments: ['directorate'],
+    // A Head of Department (that position only) chooses their own assistant, on the worker's page
+    chooseAssistant:   { dept_head: 'own' },
     manageMinistries:  ['directorate'],
     manageTeams:       { directorate: 'all', dept_head: 'own' },
     // Data Call: training batches and invitations. Still to be decided whether

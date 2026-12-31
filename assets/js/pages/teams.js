@@ -34,7 +34,7 @@
     if (role === 'team_leader') {
       var dept = WF.department((me.leads || me.departmentId));
       var team = dept && dept.teams.filter(function (t) { return t.name === (me.leadsTeam || me.team); })[0];
-      document.getElementById('teams-lead').textContent = 'Your team and its members. Ask your department head to change the team.';
+      document.getElementById('teams-lead').textContent = 'Your team and its members. Ask your department head or the Workers’ Directorate to change the team.';
       groups.innerHTML = team
         ? '<section class="card page-section" aria-labelledby="my-team"><h2 class="card-title" id="my-team">' + esc(team.name) +
           ' <span class="card-title-sub">' + esc(dept.name) + '</span></h2>' + memberListHTML(dept, team) + '</section>'
