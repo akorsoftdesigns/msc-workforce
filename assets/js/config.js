@@ -123,49 +123,62 @@ window.APP = {
     it_admin:           { name: 'IT administrator',   does: 'Looks after the technical settings. Sees no workers.' }
   },
 
+  // The sections of the menu (More on phones, the side menu on computers), in this order
   navGroups: [
-    { key: 'workspace',  label: 'My workspace' },
-    { key: 'leadership', label: 'Leadership' },
-    { key: 'admin',      label: 'Administration' }
+    { key: 'me', label: 'Me' },
+    { key: 'serve', label: 'Service' },
+    { key: 'connect', label: 'Connect' },
+    { key: 'shop', label: 'Shop and payments' },
+    { key: 'people', label: 'People' },
+    { key: 'plan', label: 'Events and figures' },
+    { key: 'admin', label: 'Administration' }
   ],
 
   nav: [
-    // My workspace — every signed-in worker
-    { key: 'home',          label: 'Home',             icon: 'home',           group: 'workspace', roles: 'all', href: 'index.html' },
-    { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'workspace', roles: 'all', href: 'id.html' },
-    { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'workspace', roles: 'all', href: 'meetings.html' },
-    { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'workspace', roles: 'all', href: 'schedule.html' },
+    // Me
+    { key: 'home',          label: 'Home',             icon: 'home',           group: 'me', roles: 'all', href: 'index.html' },
+    { key: 'id',            label: 'My Worker ID',     icon: 'id-card',        group: 'me', roles: 'all', href: 'id.html' },
+    { key: 'my-attendance', label: 'My Attendance',    icon: 'check-circle',   group: 'me', roles: 'all', href: 'my-attendance.html' },
+    { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'me', roles: 'all', href: 'profile.html' },
+
+    // Service
+    { key: 'meetings',      label: 'Meetings',         icon: 'calendar-check', group: 'serve', roles: 'all', href: 'meetings.html' },
+    { key: 'schedule',      label: 'My Schedule',      icon: 'clipboard',      group: 'serve', roles: 'all', href: 'schedule.html' },
+    { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'serve', roles: 'all', href: 'calendar.html' },
     // Volunteer (Step 4.1): open volunteer slots on events, and the events whose volunteers this person manages
-    { key: 'volunteer',     label: 'Volunteer',        icon: 'heart',          group: 'workspace', roles: 'all', href: 'volunteer.html' },
-    // Payments (Step 4.6): a worker's own fees and receipts, and the events whose payments this person records
-    { key: 'payments',      label: 'Payments',         icon: 'wallet',         group: 'workspace', roles: 'all', href: 'payments.html' },
-    // Merchandise (Step 4.7): order church and event merchandise, and the shops this person runs
-    { key: 'merchandise',   label: 'Merchandise',      icon: 'shirt',          group: 'workspace', roles: 'all', href: 'merchandise.html' },
-    // The people in my own departments: name, photo, team and position only (the database gives nothing else)
-    { key: 'colleagues',    label: 'My Colleagues',    icon: 'users',          group: 'workspace', roles: ['worker', 'team_leader', 'asst_dept_head', 'dept_head', 'attendance_officer', 'pastor'], href: 'colleagues.html' },
-    { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
-    { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', href: 'announcements.html' },
+    { key: 'volunteer',     label: 'Volunteer',        icon: 'heart',          group: 'serve', roles: 'all', href: 'volunteer.html' },
+    { key: 'resources',     label: 'Resources and SOPs', icon: 'book',         group: 'serve', roles: 'all', href: 'resources.html' },
+
+    // Connect
     // Messages (30 Dec 2026): leaders write to their group or one person (permissions.postAnnouncements); everyone answers
-    { key: 'messages',      label: 'Messages',         icon: 'message-circle', group: 'workspace', roles: 'all', href: 'messages.html' },
-    { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', href: 'birthdays.html' },
-    { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'workspace', roles: 'all', href: 'notifications.html' },
-    { key: 'resources',     label: 'Resources and SOPs', icon: 'book',         group: 'workspace', roles: 'all', href: 'resources.html' },
-    { key: 'my-attendance', label: 'My Attendance',    icon: 'check-circle',   group: 'workspace', roles: 'all', href: 'my-attendance.html' },
-    { key: 'profile',       label: 'My Profile',       icon: 'user',           group: 'workspace', roles: 'all', href: 'profile.html' },
+    { key: 'messages',      label: 'Messages',         icon: 'message-circle', group: 'connect', roles: 'all', href: 'messages.html' },
+    { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'connect', roles: 'all', href: 'announcements.html' },
+    { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'connect', roles: 'all', href: 'birthdays.html' },
+    // The people in my own departments: name, photo, team and position only (the database gives nothing else)
+    { key: 'colleagues',    label: 'My Colleagues',    icon: 'users',          group: 'connect', roles: ['worker', 'team_leader', 'asst_dept_head', 'dept_head', 'attendance_officer', 'pastor'], href: 'colleagues.html' },
+    { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'connect', roles: 'all', href: 'notifications.html' },
 
-    // Leadership — department, team and attendance roles
-    { key: 'directory',   label: "Workers' Directory", icon: 'users',        group: 'leadership', groupFor: { directorate: 'admin' }, roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'directory.html' },
-    { key: 'departments', label: 'Departments',        icon: 'building',     group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'departments.html' },
-    { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'leadership', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'ministries.html' },
-    { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'teams.html' },
-    { key: 'duties',      label: 'Duty rosters',       icon: 'list-checks',  group: 'leadership', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'duties.html' },
-    { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'leadership', roles: ['team_leader', 'dept_head', 'pastor', 'directorate'], href: 'events.html' },
+    // Shop and payments
+    // Merchandise (Step 4.7): order church and event merchandise, and the shops this person runs
+    { key: 'merchandise',   label: 'Merchandise',      icon: 'shirt',          group: 'shop', roles: 'all', href: 'merchandise.html' },
+    // Payments (Step 4.6): a worker's own fees and receipts, and the events whose payments this person records
+    { key: 'payments',      label: 'Payments',         icon: 'wallet',         group: 'shop', roles: 'all', href: 'payments.html' },
+
+    // People
+    { key: 'directory',   label: "Workers' Directory", icon: 'users',        group: 'people', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'directory.html' },
+    { key: 'departments', label: 'Departments',        icon: 'building',     group: 'people', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'departments.html' },
+    { key: 'ministries',  label: 'Ministries',         icon: 'layers',       group: 'people', roles: ['asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'ministries.html' },
+    { key: 'teams',       label: 'Teams',              icon: 'network',      group: 'people', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'pastor', 'directorate'], href: 'teams.html' },
+
+    // Events and figures
+    { key: 'events',      label: 'Events',             icon: 'ticket',       group: 'plan', roles: ['team_leader', 'dept_head', 'pastor', 'directorate'], href: 'events.html' },
+    { key: 'duties',      label: 'Duty rosters',       icon: 'list-checks',  group: 'plan', roles: ['team_leader', 'asst_dept_head', 'dept_head', 'directorate'], href: 'duties.html' },
     // Attendance (Step 2.6): statuses per session; excuse, confirm or mark not applicable. The database decides which sessions and people each sees.
-    { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'leadership', roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'attendance.html' },
-    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'leadership', roles: ['attendance_officer', 'dept_head', 'pastor', 'directorate'], href: 'reports.html' },
-    { key: 'statistics',  label: 'Statistics',         icon: 'trending-up',  group: 'leadership', roles: ['dept_head', 'pastor', 'directorate'], href: 'statistics.html' },
+    { key: 'attendance',  label: 'Attendance',         icon: 'check-square', group: 'plan', roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'attendance.html' },
+    { key: 'reports',     label: 'Reports',            icon: 'bar-chart',    group: 'plan', roles: ['attendance_officer', 'dept_head', 'pastor', 'directorate'], href: 'reports.html' },
+    { key: 'statistics',  label: 'Statistics',         icon: 'trending-up',  group: 'plan', roles: ['dept_head', 'pastor', 'directorate'], href: 'statistics.html' },
 
-    // Administration — Workers' Directorate and IT
+    // Administration
     { key: 'datacall',       label: 'Data Call',      icon: 'send',     group: 'admin', roles: ['directorate'], href: 'datacall.html' },
     { key: 'registrations',  label: 'Registrations to review', icon: 'clipboard', group: 'admin', roles: ['directorate'], href: 'registrations.html' },
     { key: 'duplicates',     label: 'Duplicate Records', icon: 'copy',     group: 'admin', roles: ['directorate'], href: 'duplicates.html' },
@@ -189,8 +202,8 @@ window.APP = {
     { key: 'signin',         label: 'Sign in',            icon: 'lock',     roles: 'all', href: 'signin.html' }
   ],
 
-  // Quick-action tiles on Home, in this order.
-  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'statistics', 'event-register', 'my-departments', 'messages', 'profile'],
+  // Quick-action tiles on Home, in this order. Computers show the first eight: two rows of four.
+  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'statistics', 'event-register', 'my-departments', 'messages', 'profile', 'birthdays'],
 
   // Leadership positions in each department, in display order.
   // Still to be confirmed by church leadership (v2.1 plan, decision 6).

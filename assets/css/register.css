@@ -560,15 +560,19 @@ body:has(.big):not(:has(.full)) .shots::after { background: linear-gradient(rgba
 .reg .tall .eg { max-width: 420px; margin-inline: auto; }
 @media (max-width: 999.98px) {
   body:has(.tall) .shots { display: none; }
-  /* Only the Back arrow stays above it: with the phone's own top strip that makes 90% of the glass (user, 30 Dec 2026) */
-  .reg .reg-page.tall { --above: calc(56px + env(safe-area-inset-top, 0px)); }
-  .reg .reg-page.tall .say { min-height: var(--above); padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; justify-content: center; }
+  /* A thin blue strip above it: with the phone's own top strip that makes 90% of the glass. The Back arrow is inside, top left (user, 31 Dec 2026) */
+  .reg .reg-page.tall { --above: calc(28px + env(safe-area-inset-top, 0px)); }
+  .reg .reg-page.tall .say { min-height: var(--above); height: var(--above); padding-block: 0; }
+  .reg .tall .say .reg-top { display: none; }
+  .reg .tall .ans > .reg-top { width: 100%; margin: -8px 0 6px; }
+  .reg .tall .ans .reg-back { margin-left: -10px; background: none; color: var(--ink) !important; }
   .reg .reg-page.tall .ans { min-height: calc(100vh - var(--above)); min-height: calc(100svh - var(--above)); padding-top: 24px !important; }
 }
 @media (min-width: 1000px) {
   .reg .tall { --ring: clamp(200px, 100svh - 2 * var(--seat) - 480px, 400px); --drop: clamp(120px, 100svh - 2 * var(--seat) - 640px, 260px); }
   .reg .ask { max-width: 420px; }
   .reg .reg-page.tall .say { padding-bottom: 0; }
+  .reg .tall .ans > .reg-top { display: none; }   /* computers keep the arrow at the top of the card */
 }
 
 /* My photo: the photo they have now, with Change, Adjust and Delete */

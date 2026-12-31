@@ -515,7 +515,7 @@
         { name: 'firstName', label: 'First name', required: true, maxlength: 60, value: t ? t.firstName : '' },
         { name: 'lastName', label: 'Last name', required: true, maxlength: 60, value: t ? t.lastName : '' },
         { name: 'email', label: 'Email address', type: 'email', required: true, maxlength: 120, value: t ? t.email : '', hint: 'The invitation is sent here.' },
-        { name: 'phone', label: 'Phone number', type: 'tel', maxlength: 25, value: t ? t.phone : '' },
+        { name: 'phone', label: 'Phone number', type: 'phone', value: t ? t.phone : '' },
         { name: 'departmentId', label: 'Department they will join', type: 'select', value: t ? t.departmentId : '',
           options: [{ value: '', label: 'Not decided yet' }].concat(activeDepts().map(function (d) { return { value: d.id, label: d.name }; })),
           hint: 'They confirm it when they register.' },
@@ -534,7 +534,6 @@
           if (used === 'trainee') e.email = 'This email is already on a Data Call list.';
           if (used === 'worker') e.email = 'A registered worker already uses this email.';
         }
-        if (v.phone && (!/^[+()\-.\s\d]+$/.test(v.phone) || v.phone.replace(/\D/g, '').length < 7)) e.phone = 'Enter a phone number using numbers, spaces and + only.';
         return e;
       },
       onSave: function (v) {

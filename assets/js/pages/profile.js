@@ -34,6 +34,11 @@
     el.classList.toggle('is-empty', !value);
   });
 
+  // Under their name: "HoD, Multimedia". A position held elsewhere already names the place.
+  var job = values.position, place = job === window.APP.cardPositions.teamLead ? w.team : w.department;
+  document.getElementById('profile-job').textContent = w.id ? job + (place && job.indexOf(',') < 0 ? ', ' + place : '') : info.roleName;
+  if (!info.fullName) document.getElementById('profile-name').textContent = 'My Profile';   // an office account that hasn't added its name yet
+
   // Title: Bro., Dcn., Pst.… (saved by set_my_title). It shows wherever their name does, their Worker ID too.
   var pick = document.getElementById('my-title');
   if (pick && w.id) {
@@ -156,7 +161,6 @@
   if (w.office) {
     document.querySelectorAll('[data-worker-only]').forEach(function (el) { el.hidden = !el.hasAttribute('data-office-too'); });
     officeDetails();
-    document.getElementById('profile-who').textContent = info.roleName;
   }
 
   /** The office account's own name, date of birth, phone, address… (my_office_details, save_my_office_details).
@@ -177,7 +181,7 @@
       });
       var t = document.querySelector('[data-office-title]') || document.getElementById('my-title').parentNode;
       t.setAttribute('data-office-title', ''); t.textContent = d.title || 'Not given'; t.classList.toggle('is-empty', !d.title);
-      document.getElementById('profile-who').textContent = [d.first_name ? [d.title, d.first_name, d.last_name].filter(Boolean).join(' ') : '', info.roleName].filter(Boolean).join(' · ');
+      if (d.first_name) document.getElementById('profile-name').textContent = [d.title, d.first_name, d.last_name].filter(Boolean).join(' ');
       document.getElementById('office-edit-label').textContent = d.first_name ? 'Edit my details' : 'Add my details';
     }
     function pick(list, none) { return [{ value: '', label: none }].concat(list.map(function (x) { return { value: x[0], label: x[1] }; })); }
@@ -200,7 +204,7 @@
           { name: 'gender', label: 'Male or female', type: 'select', required: true, value: d.gender, options: pick(same(['Male', 'Female']), 'Choose') },
           { name: 'marital_status', label: 'Marital status', type: 'select', value: d.marital_status, options: pick(same(['Single', 'Married', 'Widowed', 'Divorced', 'Separated']), 'Choose') },
           text('worker_since', 'When did you become a worker?', 0, { type: 'date', hint: 'Your best guess is fine.' }),
-          text('phone', 'Phone', 30, { type: 'tel', hint: 'With the country code, for example +1 301 555 0100.' }),
+          text('phone', 'Phone', 0, { type: 'phone' }),
           text('address', 'Street address', 160), text('city', 'City', 80),
           { name: 'state', label: 'State', type: 'select', value: d.state, options: pick(states, 'Not in the United States') },
           text('zip', 'ZIP or postal code', 12), text('country', 'Country', 60, d.country ? {} : { value: 'United States' }),
@@ -208,14 +212,13 @@
         ],
         onReady: function (form) { ['birth_on', 'worker_since'].forEach(function (k) { form.elements[k].max = today; form.elements[k].min = '1900-01-01'; }); },
         validate: function (v) {
-          var e = {}, digits = v.phone.replace(/\D/g, '');
+          var e = {};
           if (!v.first_name) e.first_name = 'Type your first name.';
           if (!v.last_name) e.last_name = 'Type your last name.';
           if (!v.birth_on) e.birth_on = 'Choose your date of birth.';
           if (!v.gender) e.gender = 'Choose male or female.';
           if (v.birth_on > today) e.birth_on = 'The date can’t be in the future.';
           if (v.worker_since > today) e.worker_since = 'The date can’t be in the future.';
-          if (v.phone && (digits.length < 7 || digits.length > 15)) e.phone = 'Check the phone number.';
           return e;
         },
         onSave: function (v) {

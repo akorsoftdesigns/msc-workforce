@@ -414,7 +414,7 @@
     drawn = stage + at;
     showShot();
     document.body.classList.toggle('with-scene', !!p.scene);    // phones show the photo on these pages only
-    root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}${p.tall ? '' : heading}</header><section class="ans">${p.tall ? `<div class="ask">${heading}</div>` : ''}<form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form>${p.foot && !edit ? `<div class="foot">${p.foot()}</div>` : ''}</section>`;
+    root.innerHTML = `<div class="reg-brand brand">${S.brandHTML('blue')}</div><header class="say">${top}${p.tall ? '' : heading}</header><section class="ans">${p.tall ? `${top}<div class="ask">${heading}</div>` : ''}<form novalidate>${a}<p class="err" id="err" role="alert">${esc(message || '')}</p>${p.own || /data-pick/.test(a) || (p.hide && p.hide()) ? '' : `<button class="go">${edit && !p.act ? 'Save' : p.next || 'Continue'}</button>`}${skip ? `<button type="button" class="skip${/<b>/.test(skip) ? ' ask' : ''}">${skip}</button>` : ''}</form>${p.foot && !edit ? `<div class="foot">${p.foot()}</div>` : ''}</section>`;
     lightButton();
     if (crop) paintCrop();
     if ($('cities')) suggestCities();

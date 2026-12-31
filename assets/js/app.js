@@ -258,8 +258,8 @@
   // Light, Dark or Same as device (theme.js keeps the choice on this device)
   function themeHTML(where) {
     return '<fieldset class="theme-pick"><legend>Theme</legend><div class="theme-opts">' +
-      [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as device']].map(function (o) {
-        return '<label><input type="radio" name="theme-' + where + '" value="' + o[0] + '"><span>' + o[1] + '</span></label>';
+      [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['auto', 'Same as device', 'devices']].map(function (o) {
+        return '<label><input type="radio" name="theme-' + where + '" value="' + o[0] + '">' + icon(o[2]) + '<span>' + o[1] + '</span></label>';
       }).join('') + '</div></fieldset>';
   }
   function showTheme() {

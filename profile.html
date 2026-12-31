@@ -28,15 +28,14 @@
       <div class="page page-narrow">
 
         <div class="page-head profile-head">
-          <a class="photo-edit" href="register.html#photo" tabindex="-1" aria-hidden="true">
-            <span class="avatar avatar-xl" data-worker="initials"></span>
+          <a class="photo-edit" href="register.html#photo" aria-label="Change photo">
+            <span class="avatar avatar-xl" data-worker="initials" aria-hidden="true"></span>
             <span class="photo-edit-mark" data-icon="camera"></span>
           </a>
           <div>
-            <p class="eyebrow">Workspace</p>
-            <h1 class="page-title">My Profile</h1>
-            <p class="lead" id="profile-who"><span data-worker="fullName"></span> · <span class="nowrap" data-worker="regNo"></span></p>
-            <a class="btn btn-outline btn-sm" href="register.html#photo">Change photo</a>
+            <h1 class="page-title" id="profile-name" data-worker="fullName"></h1>
+            <p class="lead" id="profile-job"></p>   <!-- their position, as on the Worker ID (profile.js) -->
+            <a class="btn btn-outline btn-sm" href="id.html"><span data-icon="id-card"></span> View ID card</a>
           </div>
         </div>
 
@@ -135,6 +134,7 @@
   <script src="assets/js/config.js"></script>
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/shared.js"></script>
+  <script src="assets/js/phone.js"></script>
   <script src="assets/js/install.js"></script>
   <script src="assets/js/offline.js"></script>
   <!-- data.js loads the demo data or the database, then these (in order) -->

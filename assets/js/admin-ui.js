@@ -69,8 +69,43 @@
   }
 
   /* ---- Form ------------------------------------------------------------- */
+  /* Phone numbers (type: 'phone'; the page must load phone.js): the country's code, then the number.
+     The value is the whole international number, "+1 336 555 0123". One nobody touched is saved as it was. */
+  function phoneStart(full) {
+    if (full && !/^\s*(\+|00)/.test(full)) return { iso: window.MSCPhone.first, national: full };     // saved without a code: shown as it is
+    return full ? window.MSCPhone.split(full) : { iso: window.MSCPhone.first, national: '' };
+  }
+  function phoneReady(input) {
+    var dial = input.closest('.phone-box').querySelector('[data-dial]');
+    function show() {
+      dial.previousElementSibling.textContent = dial.value + ' +' + window.MSCPhone.dial(dial.value);
+      var field = input.closest('.field'), old = field.querySelector('.field-error');
+      if (old && (!input.value.trim() || window.MSCPhone.check(dial.value, input.value).ok)) {      // put right: the warning goes
+        old.remove(); field.classList.remove('has-error'); input.removeAttribute('aria-invalid');
+      }
+    }
+    dial.addEventListener('change', function () { input.dataset.touched = '1'; show(); });
+    input.addEventListener('input', function () {
+      input.dataset.touched = '1';
+      if (/^\s*(\+|00)/.test(input.value)) { dial.value = window.MSCPhone.check(dial.value, input.value).iso; }   // +234 picks Nigeria
+      show();
+    });
+    input.addEventListener('blur', function () {
+      var c = window.MSCPhone.check(dial.value, input.value);
+      if (input.dataset.touched && c.ok) { dial.value = c.iso; input.value = c.national; show(); }
+    });
+  }
+  function phoneValue(input, was) {
+    delete input.dataset.wrong;
+    if (!input.dataset.touched) return was || '';
+    if (!input.value.trim()) return '';
+    var c = window.MSCPhone.check(input.closest('.phone-box').querySelector('[data-dial]').value, input.value);
+    if (!c.ok) input.dataset.wrong = '1';
+    return c.full || input.value.trim();
+  }
+
   /**
-   * fields: [{ name, label, type: 'text' | 'textarea' | 'email' | 'tel' | 'url' | 'date' | 'time' | 'select' | 'checkbox' | 'custom', value,
+   * fields: [{ name, label, type: 'text' | 'textarea' | 'email' | 'tel' | 'phone' | 'url' | 'date' | 'time' | 'select' | 'checkbox' | 'custom', value,
    *            options: [{ value, label }], hint, required, readonly, maxlength }]
    *   'custom': f.html is placed in a labelled group (for example a list of
    *   sessions); opts.collect(form) adds its values, and an error for it is
@@ -84,6 +119,7 @@
    *   the message is shown in the pop-up and nothing is lost.
    */
   function openForm(opts) {
+    var PH = window.MSCPhone;
     var fieldsHTML = opts.fields.map(function (f) {
       var id = 'mf-' + f.name;
       var hintId = f.hint ? id + '-hint' : '';
@@ -98,7 +134,14 @@
           '<input type="checkbox" id="' + id + '" name="' + f.name + '"' + (f.value ? ' checked' : '') + describedBy + '>' +
           '<span><span class="check-title">' + esc(f.label) + '</span>' + (f.hint ? '<span class="check-desc" id="' + hintId + '">' + esc(f.hint) + '</span>' : '') + '</span></label></div>';
       }
-      var control = f.type === 'textarea'
+      var tel = f.type === 'phone' ? phoneStart(f.value) : null;
+      var control = tel
+        ? '<div class="phone-box"><div class="phone-code"><span aria-hidden="true">' + tel.iso + ' +' + PH.dial(tel.iso) + '</span>' +
+            '<select class="select" data-dial aria-label="Country code">' + PH.countries().map(function (c, i) {
+              return '<option value="' + c.iso + '"' + (c.iso === tel.iso ? ' selected' : '') + '>' + esc(c.name) + ' (+' + c.dial + ')</option>' + (i === 4 ? '<option disabled>──────────</option>' : '');
+            }).join('') + '</select></div>' +
+            '<input class="input" type="tel" id="' + id + '" name="' + f.name + '" value="' + esc(tel.national) + '" maxlength="25" autocomplete="off"' + describedBy + '></div>'
+        : f.type === 'textarea'
         ? '<textarea class="textarea" id="' + id + '" name="' + f.name + '" rows="4"' + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') +
             (f.required ? ' required' : '') + describedBy + '>' + esc(f.value || '') + '</textarea>'
         : f.type === 'select'
@@ -119,6 +162,7 @@
       '<button class="btn btn-primary" type="submit">' + esc(opts.submitLabel || 'Save') + '</button></div></form>');
 
     var form = dialog.querySelector('form');
+    opts.fields.forEach(function (f) { if (f.type === 'phone') phoneReady(form.elements[f.name]); });
     if (opts.onReady) opts.onReady(form);
     var first = form.querySelector('input:not([readonly]), select:not([disabled]), textarea');
     if (first) first.focus();
@@ -129,10 +173,13 @@
       opts.fields.forEach(function (f) {
         if (f.type === 'custom') return;
         var el = form.elements[f.name];
-        values[f.name] = f.type === 'checkbox' ? el.checked : el.value.trim();
+        values[f.name] = f.type === 'checkbox' ? el.checked : f.type === 'phone' ? phoneValue(el, f.value) : el.value.trim();
       });
       if (opts.collect) Object.assign(values, opts.collect(form));
       var errors = opts.validate ? opts.validate(values) || {} : {};
+      opts.fields.forEach(function (f) {
+        if (f.type === 'phone' && form.elements[f.name].dataset.wrong) errors[f.name] = 'That number doesn’t look right. Check the country and the digits.';
+      });
       var firstBad = null;
       opts.fields.forEach(function (f) {
         var wrap = form.querySelector('[data-name="' + f.name + '"]');
