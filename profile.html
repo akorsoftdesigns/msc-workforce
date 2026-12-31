@@ -46,7 +46,10 @@
           <span>You can change your title here. For anything else that’s wrong, please ask the Workers’ Directorate.</span>
         </p>
 
-        <section class="card page-section" aria-labelledby="personal-title" data-worker-only>
+        <!-- An office account (no worker record) fills in its own details here (profile.js) -->
+        <button class="btn btn-primary office-edit" type="button" id="office-edit" hidden><span data-icon="pencil"></span> <span id="office-edit-label">Edit my details</span></button>
+
+        <section class="card page-section" aria-labelledby="personal-title" data-worker-only data-office-too>
           <h2 class="card-title" id="personal-title">Personal details</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Title</dt><dd><select class="select my-title" id="my-title" aria-label="Title"></select></dd></div>
@@ -57,17 +60,17 @@
             <div class="detail-row"><dt>Male or female</dt><dd data-profile="gender"></dd></div>
             <div class="detail-row"><dt>Marital status</dt><dd data-profile="maritalStatus"></dd></div>
           </dl>
-          <p class="hint detail-hint">Only the Workers’ Directorate can see your year of birth and marital status. Other workers see your birthday (month and day) and your photo that week, so we can celebrate you.</p>
+          <p class="hint detail-hint" data-office-words="Only you can see these. Your name also goes on your Worker ID.">Only the Workers’ Directorate can see your year of birth and marital status. Other workers see your birthday (month and day) and your photo that week, so we can celebrate you.</p>
         </section>
 
-        <section class="card page-section" aria-labelledby="contact-title" data-worker-only>
+        <section class="card page-section" aria-labelledby="contact-title" data-worker-only data-office-too>
           <h2 class="card-title" id="contact-title">Contact details</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Email</dt><dd data-profile="email"></dd></div>
             <div class="detail-row"><dt>Phone</dt><dd data-profile="phone"></dd></div>
             <div class="detail-row"><dt>Home address</dt><dd data-profile="address"></dd></div>
           </dl>
-          <p class="hint detail-hint">Only the Workers’ Directorate can see your home address.</p>
+          <p class="hint detail-hint" data-office-words="Only you can see your phone number and home address.">Only the Workers’ Directorate can see your home address.</p>
         </section>
 
         <section class="card page-section" id="service" aria-labelledby="service-title" tabindex="-1" data-worker-only>

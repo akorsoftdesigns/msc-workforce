@@ -685,6 +685,8 @@
       token only once it has a name and a photo. Needed on Home and My Worker ID. */
   function officeCard() {
     var w = window.DEMO.currentWorker;
+    // My Profile: the details an office account keeps itself (it has no worker record)
+    if (w.office && document.body.getAttribute('data-page') === 'profile') return db.rpc('my_office_details').then(function (r) { w.officeDetails = r.data || null; }, function () {});
     if (!w.office || window.DEMO.connectedRole !== 'directorate' || ['home', 'id'].indexOf(document.body.getAttribute('data-page')) < 0) return Promise.resolve();
     return db.rpc('my_office_card').then(function (r) { w.officeCard = r.data || null; }, function () {});
   }

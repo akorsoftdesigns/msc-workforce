@@ -1,6 +1,9 @@
 /* ==========================================================================
    MSC Workforce — Statistics (statistics.html), Step 3.7
    Counts the rows from STX.load() (assets/js/statistics.js) and shows:
+     At a glance     the period in six numbers
+     Programs        by kind, and the best and lowest attended
+     Suspended or on leave, and Taking part (comments and Noted): workforce_more
      Workers         active (each person once), serving in more than one
                      department, and each other status
      Attendance      a pie of every status, the rate per month (attended of
@@ -23,7 +26,8 @@
   var lists = {}, data = null, lastButton = '', folk = [], allShown = false;
   var qs = new URLSearchParams(location.search);
   var wanted = qs.get('d') || '';
-  var months = CFG.months || 6;
+  // The whole of this year; in January, the year that has just ended
+  var today0 = STX.churchDate(), period = String(+today0.slice(0, 4) - (today0.slice(5, 7) === '01' ? 1 : 0));
 
   /* ---- Small helpers --------------------------------------------------------- */
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
@@ -70,7 +74,7 @@
       var r = STX.rate([s]), extra = [];
       if (s.excused) extra.push(s.excused + ' excused');
       if (s.pending) extra.push(s.pending + ' to be confirmed');
-      return '<li><strong>' + esc(s.title) + '</strong><span class="stx-meta">' + esc(when(s.startsAt)) + '</span>' +
+      return '<li><button type="button" class="stx-bar-link" data-list="' + esc('ses-' + s.sessionId) + '">' + esc(s.title) + '</button><span class="stx-meta">' + esc(when(s.startsAt)) + '</span>' +
         '<span>Attended ' + r.attended + ' of ' + r.counted + ' counted' + (r.percent == null ? '' : ' (' + r.percent + '%)') +
         (extra.length ? ' · ' + esc(extra.join(', ')) : '') + '</span></li>';
     }).join('') + '</ul><p class="hint">Each person’s status is on the <a href="reports.html">Reports</a> page.</p>';
@@ -117,6 +121,8 @@
     $('stx-people').innerHTML = html;
 
     drawAttendance(where);
+    drawMore(where);
+    drawWho(active, where);
 
     // Workers by main department
     var byDept = {}, C = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6'];
@@ -206,6 +212,8 @@
       Object.keys(m).forEach(function (id) { if (by[id]) rows.push({ s: s, w: by[id], status: m[id] }); });
     });
     var all = pct(rows), n = data.attendance.length;
+    drawGlance(all, rows, where);
+    drawPrograms(rows);
     $('stx-att-hint').textContent = n ? all.attended + ' of ' + all.counted + ' expected check-ins, over ' + plural(n, 'event', 'events') + '. Tap a color.' : 'No events have been counted in these months yet.';
     $('stx-pie').innerHTML = n ? CHART.donut('pie-att', { big: all.percent == null ? '–' : all.percent + '%', small: 'came', parts: parts(rows, 'st', where) }) : '';
     $('stx-att').innerHTML = CHART.columns('cols-att', data.months.map(function (m) {
@@ -241,6 +249,117 @@
       return bar(keep('rank-' + x.i, x.d.name, x.r.attended + ' of ' + x.r.counted + ' expected check-ins.', whoRates(x.got)), x.d.name, x.r.percent + '%', x.r.percent, 'attendance');
     }).join('') || '<li>' + empty('Nothing to count yet.') + '</li>';
   }
+  function drawGlance(all, rows, where) {
+    var got = data.attendance, B = data.more.breaks, off = B.filter(function (b) { return b.status === 'suspended'; }), away = B.filter(function (b) { return b.status === 'on_leave'; });
+    var said = data.more.talk.reduce(function (t, x) { return t + x.n; }, 0), newOnes = data.workers.filter(function (w) { return data.months.indexOf(String(w.joined || '').slice(0, 7)) !== -1; });
+    var early = rows.filter(function (r) { return r.status === 'present'; }).length;
+    $('stx-glance').innerHTML =
+      tile(keep('g-rate', 'Attendance' + where, 'Everyone, highest first.', whoRates(rows)), 'Attendance rate', all.percent == null ? '–' : all.percent + '%', all.attended + ' of ' + all.counted + ' expected') +
+      tile(keep('g-prog', 'Programs' + where, 'Newest first. Tap one to see who came.', programs(got.slice().reverse())), 'Programs held', got.length, data.months.length ? STX.monthLabel(data.months[0]) + ' to ' + STX.monthLabel(data.months[data.months.length - 1]) : '') +
+      tile(keep('g-time', 'On time' + where, 'How many times each person came on time.', whoList(rows.filter(function (r) { return r.status === 'present'; }))), 'Came on time', all.attended ? Math.round(100 * early / all.attended) + '%' : '–', early + ' of ' + all.attended + ' check-ins') +
+      tile(keep('g-off', 'Suspended' + where, '', breaksHTML(off)), 'Suspended', off.length, plural(off.filter(function (b) { return !b.to; }).length, 'person is', 'people are') + ' suspended now') +
+      tile(keep('g-away', 'On leave' + where, '', breaksHTML(away)), 'On leave', away.length, plural(away.filter(function (b) { return !b.to; }).length, 'person is', 'people are') + ' away now') +
+      tile(keep('g-new', 'New workers' + where, '', people(newOnes)), 'New workers', newOnes.length, plural(said, 'comment', 'comments') + ' written');
+  }
+  /** Programs as buttons that open who came */
+  function programs(list) {
+    if (!list.length) return empty('No programs in this time.');
+    return '<ul class="stx-list" role="list">' + list.map(function (s) {
+      var r = STX.rate([s]);
+      return '<li><button type="button" class="stx-bar-link" data-list="' + esc('ses-' + s.sessionId) + '">' + esc(s.title) + '</button><span class="stx-meta">' + esc(when(s.startsAt)) + '</span><span>' +
+        (r.percent == null ? 'Nothing counted' : r.percent + '% came (' + r.attended + ' of ' + r.counted + ')') + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function drawPrograms(rows) {
+    var by = {}, kinds = {};
+    rows.forEach(function (r) { (by[r.s.sessionId] = by[r.s.sessionId] || []).push(r); });
+    data.attendance.forEach(function (s) {
+      var own = by[s.sessionId] || [], r = STX.rate([s]), k = data.more.kinds[s.sessionId] || 'Other';
+      keep('ses-' + s.sessionId, s.title, when(s.startsAt) + (r.percent == null ? '' : ' · ' + r.percent + '% came'), CHART.attendanceParts(own).filter(function (p) { return p.value; }).map(function (p) {
+        return '<h3 class="card-title break-head"><i class="dot" style="background:var(' + p.color + ')"></i> ' + esc(p.label) + ' (' + p.value + ')</h3><ul class="stx-list" role="list">' + p.rows.map(function (x) {
+          return '<li><a href="directory.html?w=' + encodeURIComponent(x.w.id) + '">' + esc(x.w.name) + '</a><span class="stx-meta">' + esc(x.w.department) + '</span></li>'; }).join('') + '</ul>';
+      }).join(''));
+      (kinds[k] = kinds[k] || []).push(s);
+    });
+    $('stx-kind').innerHTML = Object.keys(kinds).map(function (k) { return { k: k, s: kinds[k], r: STX.rate(kinds[k]) }; }).filter(function (x) { return x.r.percent != null; })
+      .sort(function (a, b) { return b.r.percent - a.r.percent; }).map(function (x, i) {
+        return bar(keep('kind-' + i, x.k, plural(x.s.length, 'program', 'programs') + ', ' + x.r.percent + '% came.', programs(x.s.slice().reverse())), x.k,
+          x.r.percent + '% <span class="funnel-pct">(' + x.s.length + ')</span>', x.r.percent, 'attendance');
+      }).join('') || '<li>' + empty('Nothing to count yet.') + '</li>';
+    // Only programs most of the group was expected at, so one small team meeting doesn't lead the list
+    var top = Math.max.apply(null, data.attendance.map(function (s) { return s.attended + s.absent + s.excused; }).concat([0]));
+    var big = data.attendance.filter(function (s) { return s.attended + s.absent + s.excused >= top / 2 && STX.rate([s]).percent != null; }).sort(function (a, b) { return STX.rate([b]).percent - STX.rate([a]).percent || (a.startsAt < b.startsAt ? 1 : -1); });
+    var few = Math.min(4, Math.floor(big.length / 2)), row = function (s) { var p = STX.rate([s]).percent; return bar('ses-' + s.sessionId, s.title + ', ' + dayShort(s.startsAt), p + '%', p, 'attendance'); };
+    $('stx-best').innerHTML = few ? '<h3 class="mini-title">Best</h3><ol class="funnel">' + big.slice(0, few).map(row).join('') + '</ol><h3 class="mini-title">Lowest</h3><ol class="funnel is-low">' + big.slice(-few).reverse().map(row).join('') + '</ol>' : empty('Nothing to compare yet.');
+  }
+  function dayShort(ts) { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: APP.timeZone || undefined }).format(new Date(ts)); }
+
+  /* ---- Men and women, and ages ------------------------------------------------- */
+  var AGES = [['Under 18', 0, 17], ['18–29', 18, 29], ['30–39', 30, 39], ['40–49', 40, 49], ['50–59', 50, 59], ['60+', 60, 200]];
+  function drawWho(active, where) {
+    var by = {}, P = data.more.people || [];
+    P.forEach(function (p) { by[p.worker] = p; });
+    var known = active.filter(function (w) { return by[w.id]; });
+    $('stx-who').hidden = !known.length;
+    if (!known.length) return;
+    var mine = {};
+    data.attendance.forEach(function (s) { var st = data.statuses[s.sessionId] || {}; Object.keys(st).forEach(function (id) { (mine[id] = mine[id] || []).push({ status: st[id] }); }); });
+    var rateOf = function (ws) { return pct([].concat.apply([], ws.map(function (w) { return mine[w.id] || []; }))); };
+    var none = function (w) { return by[w.id].age == null; };
+    var sexes = [['Men', 'Male', '--c1'], ['Women', 'Female', '--c2'], ['Not given', '', '--c7']].map(function (g) {
+      return { label: g[0], color: g[2], ws: known.filter(function (w) { return (by[w.id].gender || '') === g[1]; }) }; });
+    var ages = AGES.map(function (a) { return { label: a[0], ws: known.filter(function (w) { return !none(w) && by[w.id].age >= a[1] && by[w.id].age <= a[2]; }) }; });
+    var listOf = function (key, g, title) { return keep(key, title + where, 'Active workers.', people(g.ws)); };
+    $('stx-gender').innerHTML = CHART.donut('pie-gender', { big: known.length, small: 'active workers', parts: sexes.map(function (g, i) {
+      return { key: 'g' + i, label: g.label, value: g.ws.length, color: g.color, list: listOf('sex-' + i, g, g.label) }; }) });
+    var told = known.filter(function (w) { return !none(w); }), total = told.reduce(function (t, w) { return t + by[w.id].age; }, 0), missing = known.length - told.length;
+    $('stx-age-hint').textContent = (told.length ? 'The average age is ' + Math.round(total / told.length) + '. ' : '') + (missing ? plural(missing, 'person has', 'people have') + ' no date of birth yet. ' : '') + 'Tap a bar to see who.';
+    $('stx-age').innerHTML = CHART.columns('cols-age', ages.map(function (g, i) {
+      return { label: g.label, long: g.label === 'Under 18' ? g.label : 'Aged ' + g.label, value: g.ws.length, shown: String(g.ws.length), note: plural(g.ws.length, 'worker', 'workers'), list: listOf('age-' + i, g, g.label === 'Under 18' ? g.label : 'Aged ' + g.label) }; }));
+    var rates = function (groups, key) {
+      return groups.map(function (g, i) { var r = rateOf(g.ws); return !g.ws.length || r.percent == null ? '' : bar(key + i, g.label, r.percent + '% <span class="funnel-pct">(' + g.ws.length + ')</span>', r.percent, 'attendance'); }).join('') || '<li>' + empty('Nothing to count yet.') + '</li>';
+    };
+    $('stx-genderrate').innerHTML = rates(sexes, 'sex-');
+    $('stx-agerate').innerHTML = rates(ages, 'age-');
+  }
+
+  /* ---- Suspended or on leave, and taking part --------------------------------- */
+  function lasted(b) {
+    var from = new Date(b.from + 'T12:00:00Z'), to = new Date((b.to || data.today) + 'T12:00:00Z'), days = Math.round((to - from) / 86400000), m = Math.round(days / 30.4);
+    return days < 14 ? plural(Math.max(1, days), 'day', 'days') : days < 25 ? plural(Math.round(days / 7), 'week', 'weeks') : plural(m, 'month', 'months');
+  }
+  function breaksHTML(list) {
+    if (!list.length) return '<p class="hint">Nobody in this time.</p>';
+    return '<ul class="break-list" role="list">' + list.map(breakRow).join('') + '</ul>';
+  }
+  function breakRow(b) {
+    var w = data.workers.filter(function (x) { return x.id === b.worker; })[0];
+    if (!w) return '';
+    var mine = data.attendance.map(function (s) { return { s: s, status: (data.statuses[s.sessionId] || {})[b.worker] }; }).filter(function (r) { return r.status; });
+    var before = pct(mine.filter(function (r) { return r.s.startsAt.slice(0, 10) < b.from; })), after = b.to ? pct(mine.filter(function (r) { return r.s.startsAt.slice(0, 10) >= b.to; })) : { percent: null };
+    return '<li class="break-row">' + WF.face(WF.byId(w.id) || { id: w.id, firstName: w.name }) + '<div class="break-main"><p class="break-top"><a href="directory.html?w=' + encodeURIComponent(w.id) + '">' + esc(w.name) + '</a>' +
+      '<span class="pill status-pill status-' + esc(b.status) + '">' + esc((STATUS[b.status] || b.status)) + (b.to ? '' : ' now') + '</span></p>' +
+      '<p class="break-when"><b>' + esc(lasted(b)) + '</b> · ' + esc(day(b.from)) + ' to ' + (b.to ? esc(day(b.to)) : 'now') + '</p>' + (b.reason ? '<p class="stx-meta">' + esc(b.reason) + '</p>' : '') +
+      (before.percent != null || after.percent != null ? '<p class="break-rates">' + (before.percent != null ? '<span>Before: <b>' + before.percent + '%</b></span>' : '') + (after.percent != null ? '<span>Since coming back: <b>' + after.percent + '%</b></span>' : '') + '</p>' : '') + '</div></li>';
+  }
+  function drawMore(where) {
+    var T = data.more.talk, N = data.more.noted, B = data.more.breaks, sum = function (l) { return l.reduce(function (t, x) { return t + x.n; }, 0); };
+    $('stx-breaks').innerHTML = B.length ? B.map(breakRow).join('') : '<li><p class="hint">Nobody was suspended or on leave in this time.</p></li>';
+    var who = {}; T.forEach(function (x) { who[x.worker] = (who[x.worker] || 0) + x.n; });
+    $('stx-talk-hint').textContent = plural(sum(T), 'comment', 'comments') + ' from ' + plural(Object.keys(who).length, 'person', 'people') + ', and ' + plural(sum(N), 'tap', 'taps') + ' on Noted. Tap a month.';
+    var writers = function (rows) {
+      var c = {}; rows.forEach(function (x) { c[x.worker] = (c[x.worker] || 0) + x.n; });
+      return Object.keys(c).length ? '<ul class="stx-list" role="list">' + Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (id) {
+        var w = data.workers.filter(function (x) { return x.id === id; })[0] || {};
+        return '<li><a href="directory.html?w=' + encodeURIComponent(id) + '">' + esc(w.name || '') + '</a><span class="stx-meta">' + esc([w.department, plural(c[id], 'comment', 'comments')].filter(Boolean).join(' · ')) + '</span></li>'; }).join('') + '</ul>' : empty('Nobody commented.');
+    };
+    $('stx-talk').innerHTML = CHART.columns('cols-talk', data.months.map(function (m) {
+      var t = T.filter(function (x) { return x.month === m; }), k = sum(N.filter(function (x) { return x.month === m; })), label = STX.monthLabel(m), n = sum(t);
+      return { label: label.slice(0, 3), long: label, value: n, shown: String(n), note: plural(n, 'comment', 'comments') + ', ' + k + ' noted', list: keep('talk-' + m, 'Comments in ' + label + where, k + ' taps on Noted.', writers(t)) };
+    })) + (T.length ? '<button type="button" class="btn btn-outline btn-sm" data-list="' + keep('talk-all', 'Who comments most' + where, '', writers(T)) + '">Who comments most ' + window.icon('arrow-right') + '</button>' : '');
+    WF.showFaces();
+  }
+
   function whoRates(rows) {
     var seen = {}; rows.forEach(function (r) { (seen[r.w.id] = seen[r.w.id] || []).push(r); });
     return '<ul class="stx-list" role="list">' + Object.keys(seen).map(function (id) { return { w: seen[id][0].w, r: pct(seen[id]) }; })
@@ -294,8 +413,9 @@
       data.departments.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>'; }).join('');
     $('stx-dept').innerHTML = opts;
     $('stx-dept').value = data.department || 'all';
-    $('stx-months').innerHTML = (CFG.monthChoices || [3, 6, 12]).map(function (n) {
-      return '<option value="' + n + '"' + (n === months ? ' selected' : '') + '>The last ' + n + ' months</option>';
+    var y = +data.today.slice(0, 4), jan = 'January to ' + new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(data.today + 'T12:00:00Z'));
+    $('stx-months').innerHTML = [[y, y + (data.today.slice(5, 7) === '01' ? '' : ' (' + jan + ')')], [y - 1, y - 1 + ' (the whole year)']].concat((CFG.monthChoices || [3, 6, 12]).map(function (n) { return [n, 'The last ' + n + ' months']; })).map(function (o) {
+      return '<option value="' + o[0] + '"' + (String(o[0]) === period ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
     }).join('');
     $('stx-toolbar').hidden = false;
   }
@@ -303,7 +423,7 @@
     $('stx-status').textContent = 'Counting…';
     $('stx-problem').hidden = true;
     var dept = wanted && wanted !== 'all' ? wanted : null;
-    return STX.load(dept, months).then(function (d) {
+    return STX.load(dept, period).then(function (d) {
       data = d;
       fillToolbar();
       draw();
@@ -328,12 +448,12 @@
     lastButton = '';
     load();
   });
-  $('stx-months').addEventListener('change', function () { months = +this.value; lastButton = ''; load(); });
+  $('stx-months').addEventListener('change', function () { period = this.value; lastButton = ''; load(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-list]');
     if (!b || !lists[b.getAttribute('data-list')]) return;
     var L = lists[b.getAttribute('data-list')];
-    b.focus();   // so focus comes back here when the list closes (Safari doesn't focus on click)
+    if (!b.closest('dialog')) b.focus();   // so focus comes back here when the list closes (Safari doesn't focus on click)
     UI.show({ title: L.title, intro: L.intro, html: L.html });
   });
 

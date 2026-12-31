@@ -135,8 +135,77 @@
 
   // An office account has no worker record: only its photo, notifications and sign-in
   if (w.office) {
-    document.querySelectorAll('[data-worker-only]').forEach(function (el) { el.hidden = true; });
+    document.querySelectorAll('[data-worker-only]').forEach(function (el) { el.hidden = !el.hasAttribute('data-office-too'); });
+    officeDetails();
     document.getElementById('profile-who').textContent = info.roleName;
+  }
+
+  /** The office account's own name, date of birth, phone, address… (my_office_details, save_my_office_details).
+      Keys are the database's column names. */
+  function officeDetails() {
+    var d = w.officeDetails, UI = window.MSCAdmin, Save = window.MSCSave, T = window.APP.titles, btn = document.getElementById('office-edit');
+    if (Save.client() && !d) {                                 // couldn't be fetched: no empty rows that look like lost details
+      document.querySelectorAll('[data-office-too]').forEach(function (el) { el.hidden = true; });
+      return;
+    }
+    d = d || {};
+    function day(iso) { return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''; }
+    function draw() {
+      var now = { name: [d.first_name, d.middle_name, d.last_name].filter(Boolean).join(' '), preferredName: d.preferred_name, birthday: day(d.birth_on), trainedOn: day(d.worker_since),
+        gender: d.gender, maritalStatus: d.marital_status, email: w.email, phone: d.phone, address: window.MSC.addressLine(d) };
+      Object.keys(now).forEach(function (k) {
+        document.querySelectorAll('[data-profile="' + k + '"]').forEach(function (el) { el.textContent = now[k] || 'Not given'; el.classList.toggle('is-empty', !now[k]); });
+      });
+      var t = document.querySelector('[data-office-title]') || document.getElementById('my-title').parentNode;
+      t.setAttribute('data-office-title', ''); t.textContent = d.title || 'Not given'; t.classList.toggle('is-empty', !d.title);
+      document.getElementById('profile-who').textContent = [d.first_name ? [d.title, d.first_name, d.last_name].filter(Boolean).join(' ') : '', info.roleName].filter(Boolean).join(' · ');
+      document.getElementById('office-edit-label').textContent = d.first_name ? 'Edit my details' : 'Add my details';
+    }
+    function pick(list, none) { return [{ value: '', label: none }].concat(list.map(function (x) { return { value: x[0], label: x[1] }; })); }
+    function same(l) { return l.map(function (x) { return [x, x]; }); }
+    var titles = T.Male.concat(T.Female.filter(function (x) { return !T.Male.some(function (y) { return y[0] === x[0]; }); }));
+    var states = window.APP.usStates;
+    var today = new Date().toISOString().slice(0, 10);
+    function text(name, label, max, more) { return Object.assign({ name: name, label: label, value: d[name] || '', maxlength: max }, more); }
+    btn.hidden = false;
+    document.querySelectorAll('[data-office-words]').forEach(function (el) { el.textContent = el.getAttribute('data-office-words'); });
+    draw();
+    btn.addEventListener('click', function () {
+      UI.openForm({
+        title: 'My details', submitLabel: 'Save my details',
+        fields: [
+          { name: 'title', label: 'Title', type: 'select', value: d.title, options: pick(titles.map(function (x) { return [x[0], x[0] === x[1] ? x[0] : x[0] + ' (' + x[1] + ')']; }), 'No title') },
+          text('first_name', 'First name', 60, { required: true }), text('middle_name', 'Middle name', 60), text('last_name', 'Last name', 60, { required: true }),
+          text('preferred_name', 'What should we call you?', 60),
+          text('birth_on', 'Date of birth', 0, { type: 'date', required: true }),
+          { name: 'gender', label: 'Male or female', type: 'select', required: true, value: d.gender, options: pick(same(['Male', 'Female']), 'Choose') },
+          { name: 'marital_status', label: 'Marital status', type: 'select', value: d.marital_status, options: pick(same(['Single', 'Married', 'Widowed', 'Divorced', 'Separated']), 'Choose') },
+          text('worker_since', 'When did you become a worker?', 0, { type: 'date', hint: 'Your best guess is fine.' }),
+          text('phone', 'Phone', 30, { type: 'tel', hint: 'With the country code, for example +1 301 555 0100.' }),
+          text('address', 'Street address', 160), text('city', 'City', 80),
+          { name: 'state', label: 'State', type: 'select', value: d.state, options: pick(states, 'Not in the United States') },
+          text('zip', 'ZIP or postal code', 12), text('country', 'Country', 60, d.country ? {} : { value: 'United States' }),
+          text('profession', 'Profession', 80)
+        ],
+        onReady: function (form) { ['birth_on', 'worker_since'].forEach(function (k) { form.elements[k].max = today; form.elements[k].min = '1900-01-01'; }); },
+        validate: function (v) {
+          var e = {}, digits = v.phone.replace(/\D/g, '');
+          if (!v.first_name) e.first_name = 'Type your first name.';
+          if (!v.last_name) e.last_name = 'Type your last name.';
+          if (!v.birth_on) e.birth_on = 'Choose your date of birth.';
+          if (!v.gender) e.gender = 'Choose male or female.';
+          if (v.birth_on > today) e.birth_on = 'The date can’t be in the future.';
+          if (v.worker_since > today) e.worker_since = 'The date can’t be in the future.';
+          if (v.phone && (digits.length < 7 || digits.length > 15)) e.phone = 'Check the phone number.';
+          return e;
+        },
+        onSave: function (v) {
+          return Save.save(function (db) { return db.rpc('save_my_office_details', { p: v }); }, function () {
+            d = v; draw(); UI.toast('Your details are saved' + Save.note + '.');
+          });
+        }
+      });
+    });
   }
 
   // Coming from "My Departments" or Notifications: move focus to that section

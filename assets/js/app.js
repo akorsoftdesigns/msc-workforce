@@ -548,7 +548,47 @@
   sheet.querySelector('[data-close]').addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); }); // tap outside
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });      // Esc / phone back
-  sheet.addEventListener('close', function () { moreBtn.focus(); });
+  sheet.addEventListener('close', function () { sheet.style.transform = ''; moreBtn.focus(); });
+  dragDown(sheet, closeSheet);
+  }
+  /** Pull a sheet down with a finger, from anywhere on it: it follows the finger, and closes when
+      pulled far enough or flicked. A list that is scrolled down goes back to its top first. */
+  function dragDown(sheet, close) {
+    var y0 = 0, x0 = 0, last = 0, at = 0, speed = 0, by = 0, mode = '';       // mode: '' not known yet, 'drag', 'no'
+    function scrolled(el) {
+      for (; el && el !== sheet.parentNode; el = el.parentNode) if (el.scrollTop > 0) return true;
+      return false;
+    }
+    sheet.addEventListener('touchstart', function (e) {
+      mode = e.touches.length > 1 || sheet.classList.contains('is-closing') || e.target.closest('input, textarea, select') ? 'no' : '';
+      y0 = last = e.touches[0].clientY; x0 = e.touches[0].clientX; at = e.timeStamp; speed = by = 0;
+    }, { passive: true });
+    sheet.addEventListener('touchmove', function (e) {
+      var y = e.touches[0].clientY, dy = y - y0;
+      if (mode === '') {
+        if (Math.abs(dy) < 4 && Math.abs(e.touches[0].clientX - x0) < 4) {     // too little to tell: keep the phone from starting its own scroll
+          if (dy > 0 && e.cancelable && !scrolled(e.target)) e.preventDefault();
+          return;
+        }
+        mode = dy > 0 && dy > Math.abs(e.touches[0].clientX - x0) && !scrolled(e.target) ? 'drag' : 'no';
+        if (mode === 'drag') { y0 = y; dy = 0; sheet.style.animation = 'none'; sheet.style.transition = 'none'; }
+      }
+      if (mode !== 'drag') return;
+      if (e.cancelable) e.preventDefault();
+      speed = 0.6 * speed + 0.4 * (y - last) / Math.max(1, e.timeStamp - at); last = y; at = e.timeStamp;   // smoothed, px per ms
+      by = Math.max(0, dy);
+      sheet.style.transform = 'translateY(' + by + 'px)';
+    }, { passive: false });
+    function end() {
+      if (mode !== 'drag') return;
+      mode = 'no';
+      if (by > Math.min(140, sheet.offsetHeight / 4) || (speed > 0.3 && by > 24)) { sheet.style.animation = ''; close(); return; }
+      sheet.style.transition = 'transform 0.22s ease-out';                      // not far enough: back up
+      sheet.style.transform = '';
+    }
+    sheet.addEventListener('touchend', end);
+    sheet.addEventListener('touchcancel', function () { speed = 0; end(); });
+    sheet.addEventListener('close', function () { sheet.style.animation = sheet.style.transition = ''; });
   }
 
   /* ---- Dark mode, the first time (30 Dec 2026) -----------------------------

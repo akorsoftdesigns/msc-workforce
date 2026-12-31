@@ -190,7 +190,7 @@ window.APP = {
   ],
 
   // Quick-action tiles on Home, in this order.
-  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'event-register', 'my-departments', 'messages', 'profile'],
+  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'statistics', 'event-register', 'my-departments', 'messages', 'profile'],
 
   // Leadership positions in each department, in display order.
   // Still to be confirmed by church leadership (v2.1 plan, decision 6).
@@ -579,8 +579,7 @@ window.APP = {
   // Department statistics (Step 3.7). How far back attendance is counted,
   // how far ahead duty coverage looks, and the words for each status.
   statistics: {
-    months: 6,                // attendance over time: this month and the 5 before (1 to 12)
-    monthChoices: [3, 6, 12], // the choices on the page
+    monthChoices: [3, 6, 12], // "The last … months" on the page, beside this year and last year (up to 24)
     dutyDaysAhead: 28,        // duty coverage: rosters in the next 28 days (7 to 90)
     noCategory: 'Not given'   // workers who left the profession category blank
   },

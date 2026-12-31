@@ -28,9 +28,6 @@
         <!-- The photo, greeting and name are in the top bar (app.js) -->
         <h1 class="sr-only">Home</h1>
 
-        <!-- Worker ID on its way, or a photo that was taken down (home.js) -->
-        <p class="note page-section" id="home-notice" role="status" hidden></p>
-
         <!-- Worker summary -->
         <section class="id-banner" aria-labelledby="id-banner-name">
           <div class="id-banner-photo" id="hero-photo" aria-hidden="true"></div>   <!-- a church picture, another each time (home.js) -->
@@ -52,6 +49,10 @@
 
         <!-- Whose birthday it is today, for everyone (home.js) -->
         <a class="bd-today page-section" id="home-birthday-today" href="birthdays.html" hidden></a>
+
+        <!-- Notices come below the blue card, never above it (31 Dec 2026): people waiting, Worker ID on its way,
+             or a photo that was taken down (home.js) -->
+        <p class="note page-section" id="home-notice" role="status" hidden></p>
 
         <!-- "Turn on alerts", while this device has never been asked (push.js) -->
         <section class="card page-section push-ask" id="home-alerts" aria-label="Alerts" hidden></section>

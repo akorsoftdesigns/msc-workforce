@@ -10,6 +10,10 @@
    Both return HTML. Taps are handled here once for every chart on the page;
    data-list buttons are opened by the page that drew them.
 
+   Both fill up once they come into view (31 Dec 2026): the pie clockwise, the bars one
+   after another. So do ".funnel" bars on the same page. Speeds: "Charts that fill up" in
+   app.css. Nothing moves for people whose device asks for less motion.
+
    Colours: --c-… in app.css, light and dark, checked for colour-blind people.
    The words and numbers beside each colour say the same thing.
    ========================================================================== */
@@ -26,14 +30,51 @@
   }
   function percent(n, all) { var p = 100 * n / all; return p > 0 && p < 1 ? 'under 1%' : Math.round(p) + '%'; }
 
+  /* ---- Filling up ------------------------------------------------------------ */
+  var still = !window.IntersectionObserver || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), asked = false, eye = null;
+  // The pie goes round clockwise: a short wait, then PIE_MS for the full circle. Drawn step by step here
+  // because browsers don't always repaint a CSS animation inside an SVG mask.
+  var PIE_WAIT = 400, PIE_MS = 2800;
+  function sweep(el) {
+    var ring = el.querySelector('.donut-sweep'), g = el.querySelector('[mask]'), from = 0;
+    if (!ring || !g) return;
+    requestAnimationFrame(function step(now) {
+      from = from || now;
+      var p = Math.min(1, Math.max(0, (now - from - PIE_WAIT) / PIE_MS)), eased = p * p * (3 - 2 * p);   // gentle start and end
+      ring.setAttribute('stroke-dashoffset', String(100 - 100 * eased));
+      if (p < 1) requestAnimationFrame(step); else g.removeAttribute('mask');    // full: a tapped slice may grow past the ring
+    });
+  }
+  function start(el, n) {
+    el.style.setProperty('--turn', n);                        // bars that come into view together take turns
+    el.classList.remove('is-waiting'); el.classList.add('is-filling');
+    if (el.classList.contains('donut')) sweep(el);
+  }
+  /** After the page has drawn: everything new waits, empty, until it is seen */
+  function soon() {
+    if (still || asked) return;
+    asked = true;
+    requestAnimationFrame(function () {
+      asked = false;
+      eye = eye || new IntersectionObserver(function (seen) {
+        seen.filter(function (x) { return x.isIntersecting; }).forEach(function (x, n) { eye.unobserve(x.target); start(x.target.closest('.donut') || x.target, n); });
+      }, { threshold: 0.85 });                                  // nearly all of it on the screen, so none of it is missed
+      document.querySelectorAll('.donut:not(.is-filling):not(.is-waiting), .cols:not(.is-filling):not(.is-waiting), .funnel > .funnel-step:not(.is-filling):not(.is-waiting)').forEach(function (el) {
+        el.classList.add('is-waiting'); eye.observe(el.querySelector('.donut-pic') || el);
+      });
+    });
+  }
+
   function donut(id, o) {
     var parts = o.parts.filter(function (p) { return p.value > 0; }), all = parts.reduce(function (t, p) { return t + p.value; }, 0), at = 0;
     if (!all) return '<p class="hint">' + esc(o.none || 'Nothing to count yet.') + '</p>';
     saved[id] = { all: all, big: o.big, small: o.small, parts: parts };
-    return '<div class="donut" id="' + esc(id) + '"><div class="donut-pic"><svg viewBox="0 0 200 200" aria-hidden="true">' + parts.map(function (p) {
+    soon();
+    return '<div class="donut" id="' + esc(id) + '"><div class="donut-pic"><svg viewBox="0 0 200 200" aria-hidden="true">' +
+      (still ? '<g>' : '<mask id="' + esc(id) + '-m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><circle class="donut-sweep" stroke-dashoffset="100" cx="100" cy="100" r="67" pathLength="100" transform="rotate(-90 100 100)"/></mask><g mask="url(#' + esc(id) + '-m)">') + parts.map(function (p) {
       var from = at / all; at += p.value;
       return '<path class="donut-slice" data-part="' + esc(p.key) + '" style="fill:var(' + p.color + ')" d="' + slice(from, at / all) + '" data-tip="' + esc(p.label + '|' + p.value + ' (' + percent(p.value, all) + ')') + '"/>';
-    }).join('') + '</svg><div class="donut-mid" aria-hidden="true"><b>' + esc(o.big) + '</b><span>' + esc(o.small) + '</span></div></div>' +
+    }).join('') + '</g></svg><div class="donut-mid" aria-hidden="true"><b>' + esc(o.big) + '</b><span>' + esc(o.small) + '</span></div></div>' +
       '<div class="donut-side"><ul class="donut-key" role="list">' + parts.map(function (p) {
         return '<li><button type="button" data-part="' + esc(p.key) + '" aria-pressed="false"><i style="background:var(' + p.color + ')"></i><span>' + esc(p.label) + '</span><b>' + p.value + '</b><small>' + percent(p.value, all) + '</small></button></li>';
       }).join('') + '</ul><div class="donut-more" aria-live="polite"></div></div></div>';
@@ -52,10 +93,11 @@
 
   function columns(id, items, o) {
     o = o || {};
+    soon();
     var top = o.top || Math.max.apply(null, items.map(function (i) { return i.value || 0; }).concat([1]));
-    return '<div class="cols" id="' + esc(id) + '" style="--n:' + items.length + '">' + items.map(function (i) {
+    return '<div class="cols" id="' + esc(id) + '" style="--n:' + items.length + '">' + items.map(function (i, turn) {
       var h = i.value == null ? 0 : Math.max(i.value ? 2 : 0, 100 * i.value / top);
-      return '<button type="button" class="col" ' + (i.list ? 'data-list="' + esc(i.list) + '"' : 'disabled') + ' data-tip="' + esc((i.long || i.label) + '|' + (i.note || i.shown)) + '">' +
+      return '<button type="button" class="col" style="--turn:' + turn + '" ' + (i.list ? 'data-list="' + esc(i.list) + '"' : 'disabled') + ' data-tip="' + esc((i.long || i.label) + '|' + (i.note || i.shown)) + '">' +
         '<span class="col-room"><span class="col-num' + (i.value == null ? ' is-none' : '') + '" aria-hidden="true">' + esc(i.value == null ? '–' : i.shown) + '</span><span class="col-bar" style="height:' + h.toFixed(1) + '%"></span></span>' +
         '<span class="col-label" aria-hidden="true">' + esc(i.label) + '</span><span class="sr-only">' + esc((i.long || i.label) + ': ' + (i.note || i.shown)) + '</span></button>';
     }).join('') + '</div>';

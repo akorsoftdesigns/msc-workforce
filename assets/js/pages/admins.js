@@ -23,13 +23,16 @@
     if (w) return WF.face(w);
     return '<span class="avatar" aria-hidden="true">' + (isMe ? '<img src="' + esc(me.photoSmall || me.photo || APP.officePhoto) + '" alt="">' : icon('user')) + '</span>';
   }
+  /** Only the first Directorate account adds or removes Directorate members, and nobody removes it */
+  function iAmFirst() { return list.some(function (x) { return x.first && x.me; }); }
   function churchHTML(kinds) {
     return kinds.map(function (role) {
       return list.filter(function (x) { return x.role === role; }).map(function (x) {
-        var w = x.workerId ? WF.byId(x.workerId) : null, name = w ? WF.displayName(w) : 'Workers’ Directorate';
+        var w = x.workerId ? WF.byId(x.workerId) : null, name = w ? WF.displayName(w) : (x.name && x.name !== (APP.church || {}).name ? x.name : 'Workers’ Directorate');
+        var may = role !== 'directorate' || (iAmFirst() && !x.first);          // the database checks the same
         return '<li class="access-row">' + faceOf(w, x.me) + '<div class="access-who"><b>' + esc(name) + (x.me ? ' (you)' : '') + '</b>' +
-          '<span>' + esc(KINDS[role].name) + '</span></div>' +
-          (x.me && role === 'directorate' ? '' : '<button class="btn-link" type="button" data-act="remove|' + esc(x.profileId + '|' + role) + '">Remove<span class="sr-only"> ' + esc(KINDS[role].name + ' access from ' + name) + '</span></button>') + '</li>';
+          '<span>' + esc(x.first ? 'First Directorate account' : KINDS[role].name) + '</span></div>' +
+          (x.first ? '<span class="access-lock">' + icon('shield') + ' Protected</span>' : !may ? '' : '<button class="btn-link" type="button" data-act="remove|' + esc(x.profileId + '|' + role) + '">Remove<span class="sr-only"> ' + esc(KINDS[role].name + ' access from ' + name) + '</span></button>') + '</li>';
       }).join('');
     }).join('');
   }
@@ -45,8 +48,10 @@
     }).join('');
   }
   function render() {
+    $('dir-hint').textContent = 'They see and manage everything. ' + (iAmFirst() ? 'Only you, the first Directorate account, can add or remove one, and nobody can remove you.' : 'Only the first Directorate account can add or remove one.');
     $('directorate-list').innerHTML = churchHTML(['directorate']);
-    $('church-list').innerHTML = churchHTML(OTHERS) || '<li class="hint">Nobody yet.</li>';
+    var others = churchHTML(OTHERS);
+    $('church-list').innerHTML = others; $('other-access').hidden = !others;
     $('departments').innerHTML = departmentsHTML(); WF.showFaces();
   }
 
@@ -54,11 +59,12 @@
     if (!connected) return Promise.resolve();
     return Save.client().rpc('access_list').then(function (r) {
       if (r.error) throw r.error;
-      list = (r.data || []).map(function (x) { return { profileId: x.profile_id, workerId: x.worker_id, role: x.role_key, me: x.is_me }; });
+      list = (r.data || []).map(function (x) { return { profileId: x.profile_id, workerId: x.worker_id, role: x.role_key, me: x.is_me, first: x.is_first, name: x.name || '' }; });
     });
   }
 
   function give(chosen) {
+    var kinds = (iAmFirst() ? ['directorate'] : []).concat(OTHERS);
     var people = WF.officialWorkers().filter(registered).sort(byName);
     if (!people.length) { UI.confirm({ title: 'Nobody to choose yet', message: 'People can be given access once they have registered in the app.', confirmLabel: 'OK', onConfirm: function () {} }); return; }
     UI.openForm({
@@ -68,14 +74,19 @@
         { name: 'who', label: 'Who', type: 'select', required: true, value: chosen || '',
           hint: connected ? 'Only people who have registered in the app are listed.' : '',
           options: [{ value: '', label: 'Choose a person' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) + ' (' + ((WF.department(w.departmentId) || {}).abbr || '') + ')' }; })) },
-        { name: 'role', label: 'Access', type: 'custom', html: OTHERS.map(function (k) {
-          return '<label class="check"><input type="radio" name="kind" value="' + k + '"><span><span class="check-title">' + esc(KINDS[k].name) + '</span><span class="check-desc">' + esc(KINDS[k].does) + '</span></span></label>'; }).join('') }
+        { name: 'role', label: 'Access', type: 'custom', html: kinds.map(function (k) {
+          return '<label class="check"><input type="radio" name="kind" value="' + k + '"><span><span class="check-title">' + esc(KINDS[k].name) + '</span><span class="check-desc">' + esc(KINDS[k].does) + '</span></span></label>'; }).join('') },
+        { name: 'sure', label: 'I understand they can see and change everything, including home addresses and who has access', type: 'checkbox', value: false }
       ],
       onReady: function (form) {               // the button lights up once both are chosen
-        var go = form.querySelector('[type="submit"]'), check = function () { go.disabled = !(form.elements.who.value && form.querySelector('[name="kind"]:checked')); };
+        var go = form.querySelector('[type="submit"]'), sure = form.elements.sure, box = sure.closest('.field') || sure.closest('label'), check = function () {
+          var kind = (form.querySelector('[name="kind"]:checked') || {}).value;
+          box.hidden = kind !== 'directorate';                  // the tick is only for full control
+          go.disabled = !(form.elements.who.value && kind && (kind !== 'directorate' || sure.checked));
+        };
         form.addEventListener('change', check); check();
       },
-      collect: function (form) { var r = form.querySelector('[name="kind"]:checked'); return { role: r ? r.value : '' }; },
+      collect: function (form) { var r = form.querySelector('[name="kind"]:checked'); return { role: r ? r.value : '', sure: form.elements.sure.checked }; },
       validate: function (v) {
         var e = {};
         if (!v.who) e.who = 'Choose a person.';
@@ -89,7 +100,7 @@
           if (!connected) list.push({ profileId: v.who, workerId: v.who, role: v.role });
           else reload().then(render, function () {});
           render();
-          UI.toast(WF.displayName(w) + ' now has ' + KINDS[v.role].name + ' access' + Save.note + '.');
+          UI.toast(WF.displayName(w) + (v.role === 'directorate' ? ' is now in the Workers’ Directorate' : ' now has ' + KINDS[v.role].name + ' access') + Save.note + '.');
         });
       }
     });
@@ -166,15 +177,14 @@
     if (a[0] === 'lead') lead(a[1], a[2]);
   });
   $('give').addEventListener('click', function () { give(); });
-  $('add-directorate').addEventListener('click', function () { addDirectorate(); });
 
   // Demo: this account, a pastor and an attendance officer
-  if (!connected) list = [{ profileId: 'office', workerId: '', role: 'directorate', me: true }, { profileId: 'w09', workerId: 'w09', role: 'pastor' }, { profileId: 'w16', workerId: 'w16', role: 'attendance_officer' }];
+  if (!connected) list = [{ profileId: 'office', workerId: '', role: 'directorate', me: true, first: true }, { profileId: 'w02', workerId: 'w02', role: 'directorate' }, { profileId: 'w09', workerId: 'w09', role: 'pastor' }, { profileId: 'w16', workerId: 'w16', role: 'attendance_officer' }];
   reload().then(function () {
     render();
     var qs = new URLSearchParams(location.search), ask = qs.get('give'), dir = qs.get('directorate');
     if (ask && WF.byId(ask)) give(ask);
-    if (dir && WF.byId(dir)) addDirectorate(dir);
+    if (dir && WF.byId(dir)) { if (iAmFirst()) addDirectorate(dir); else UI.toast('Only the first Directorate account can add someone to the Directorate.'); }
   }).catch(function () {
     $('church-list').innerHTML = '<li class="hint">We couldn’t load this list. Check your internet and open the page again.</li>';
     $('departments').innerHTML = departmentsHTML(); WF.showFaces();

@@ -33,21 +33,18 @@
           <p class="lead">Choose who helps you run the app.</p>
         </div>
 
+        <!-- One card: the first Directorate account (protected), the other Directorate members, then other access -->
         <section class="card page-section" aria-labelledby="dir-title">
           <div class="card-head">
             <h2 class="card-title" id="dir-title">Workers’ Directorate</h2>
-            <button class="btn btn-primary btn-sm" type="button" id="add-directorate"><span data-icon="plus"></span> Add to the Directorate</button>
-          </div>
-          <p class="hint">They see and manage everything, like you. Only a Directorate member can add or remove one.</p>
-          <ul class="access-list" role="list" id="directorate-list"></ul>
-        </section>
-
-        <section class="card page-section" aria-labelledby="church-title">
-          <div class="card-head">
-            <h2 class="card-title" id="church-title">Other church-wide access</h2>
             <button class="btn btn-primary btn-sm" type="button" id="give"><span data-icon="plus"></span> Give access</button>
           </div>
-          <ul class="access-list" role="list" id="church-list"></ul>
+          <p class="hint" id="dir-hint"></p>
+          <ul class="access-list" role="list" id="directorate-list"></ul>
+          <div id="other-access" hidden>
+            <h3 class="mini-title access-sub">Other access</h3>
+            <ul class="access-list" role="list" id="church-list"></ul>
+          </div>
         </section>
 
         <div class="page-head page-section">

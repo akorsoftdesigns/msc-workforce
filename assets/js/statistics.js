@@ -46,7 +46,7 @@
     var me = DEMO.currentWorker || {}, scope = WF.scopeOf(M.role, 'viewStatistics');
     var months = a.p_months == null ? 6 : a.p_months, days = a.p_days == null ? 28 : a.p_days;
     if (!scope || scope === 'own' || scope === 'team') deny();
-    if (!(months >= 1 && months <= 12)) throw new Error('Choose 1 to 12 months.');
+    if (!(months >= 1 && months <= 24)) throw new Error('Choose 1 to 24 months.');
     if (!(days >= 7 && days <= 90)) throw new Error('Choose 7 to 90 days ahead.');
     var whole = scope === 'all';
     var active = (DEMO.departments || []).filter(function (d) { return d.active !== false; })
@@ -121,22 +121,63 @@
 
     return { department: dept, today: today, months: list, churchWide: whole,
       departments: allowed.map(function (d) { return { id: d.id, name: d.name }; }),
-      workers: workers, attendance: attendance, statuses: statuses, duties: duties, actions: actions };
+      workers: workers, attendance: attendance, statuses: statuses, duties: duties, actions: actions, more: demoMore(inScope, first) };
+  }
+
+  /** Demo copy of public.workforce_more: kinds of program, comments, Noted, suspensions and leave, and
+      each person's gender and age (only for those who may see dates of birth) */
+  function demoMore(inScope, first) {
+    var names = {}, kinds = {}, talk = {}, noted = {}, one = function (o, k) { o[k] = (o[k] || 0) + 1; };
+    (DEMO.eventCategories || []).forEach(function (c) { names[c.id] = c.name; });
+    (DEMO.events || []).forEach(function (e) { (e.sessions || []).forEach(function (s) { kinds[s.id] = names[e.categoryId] || 'Other'; }); });
+    Object.keys(DEMO.talk || {}).forEach(function (k) {
+      if (k.indexOf('announcement|') !== 0) return;
+      var a = (DEMO.announcements || []).filter(function (x) { return x.id === k.split('|')[1]; })[0];
+      DEMO.talk[k].comments.forEach(function (c) { if (inScope[c.authorId]) one(talk, c.authorId + '|' + churchDate(new Date(c.at)).slice(0, 7)); });
+      if (a) DEMO.talk[k].noted.forEach(function (id) { if (inScope[id]) one(noted, churchDate(new Date(a.startsAt)).slice(0, 7)); });
+    });
+    var year = +churchDate().slice(0, 4);
+    return { kinds: kinds,
+      people: [DEMO.currentWorker].concat(DEMO.workers).filter(function (w) { return inScope[w.id] && (APP.permissions.viewPrivate || []).indexOf(window.MSCW.role) !== -1; }).map(function (w) {
+        return { worker: w.id, gender: w.gender || (/^(Sis|Dcns|Mrs|Miss)/.test(w.title) ? 'Female' : 'Male'), age: w.birthYear ? year - w.birthYear : null }; }),
+      talk: Object.keys(talk).map(function (k) { return { worker: k.split('|')[0], month: k.split('|')[1], n: talk[k] }; }),
+      noted: Object.keys(noted).map(function (m) { return { month: m, n: noted[m] }; }),
+      breaks: (DEMO.statusBreaks || []).filter(function (b) { return inScope[b.worker] && (!b.to || b.to >= first); }) };
+  }
+
+  /** "2026" as a period: how many months back it starts. Other periods are a number of months. */
+  function monthsFor(period, today) {
+    if (String(period).length !== 4) return +period;
+    return Math.min(24, (+today.slice(0, 4) - period) * 12 + +today.slice(5, 7));
+  }
+  /** Only that year's months, when the period is a year */
+  function onlyYear(d, year) {
+    var is = function (m) { return String(m).slice(0, 4) === year; };
+    d.months = d.months.filter(is);
+    d.attendance = d.attendance.filter(function (s) { return is(s.month); });
+    d.more.talk = d.more.talk.filter(function (x) { return is(x.month); });
+    d.more.noted = d.more.noted.filter(function (x) { return is(x.month); });
+    d.more.breaks = d.more.breaks.filter(function (b) { return b.from.slice(0, 4) <= year && (!b.to || b.to.slice(0, 4) >= year); });
+    return d;
   }
 
   /** The statistics for one department (or null: the whole church, or the
       viewer's own department when they can't see the whole church). */
-  function load(department, months) {
-    var args = { p_department: department || null, p_months: months || CFG.months || 6, p_days: CFG.dutyDaysAhead || 28 };
+  function load(department, period) {
+    period = String(period || 12);
+    var trim = function (d) { return period.length === 4 ? onlyYear(d, period) : d; };
+    var args = { p_department: department || null, p_months: monthsFor(period, churchDate()), p_days: CFG.dutyDaysAhead || 28 };
     var db = client();
     if (!db) {
-      try { return Promise.resolve(demoStatistics(args)); } catch (err) { return Promise.reject(err); }
+      try { return Promise.resolve(trim(demoStatistics(args))); } catch (err) { return Promise.reject(err); }
     }
     // statuses = { session: { worker: status } }, for the charts and the list of workers
-    return Promise.all([db.rpc('workforce_statistics', args), db.rpc('workforce_attendance', { p_department: args.p_department, p_months: args.p_months })]).then(function (both) {
+    return Promise.all([db.rpc('workforce_statistics', args), db.rpc('workforce_attendance', { p_department: args.p_department, p_months: args.p_months }),
+      db.rpc('workforce_more', { p_department: args.p_department, p_months: args.p_months })]).then(function (both) {
       both.forEach(function (r) { if (r.error) throw new Error(r.error.message || 'That didn’t work. Please try again.'); });
       both[0].data.statuses = both[1].data || {};
-      return both[0].data;
+      both[0].data.more = both[2].data;
+      return trim(both[0].data);
     });
   }
 

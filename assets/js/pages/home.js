@@ -79,8 +79,9 @@
     add.innerHTML = window.icon('camera') + ' Add my photo';
   }
 
-  // "My service" card
+  // "My service" card, and "Your profile" below: not for an office account (it has no department, and keeps its own details on My Profile)
   var service = document.getElementById('my-service');
+  if (w.office) ['my-service', 'profile-checklist'].forEach(function (id) { var el = document.getElementById(id); if (el) el.closest('.card').hidden = true; });
   if (service) {
     var rows = [
       ['Department', w.department],
@@ -204,7 +205,7 @@
   if (list) {
     list.innerHTML = (window.APP.quickActions || [])
       .map(M.findModule)
-      .filter(function (m) { return m && M.canSee(m); })
+      .filter(function (m) { return m && M.canSee(m) && !(w.office && m.key === 'my-departments'); })
       .map(function (m) {
         return '<li><a class="quick-action" href="' + M.esc(M.hrefFor(m)) + '">' +
           '<span class="quick-icon">' + window.icon(m.icon) + '</span>' +

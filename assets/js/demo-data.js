@@ -466,10 +466,13 @@ window.DEMO = {
   mark('e01-s1', 'w01', 'excused', 'Travelling that weekend', 'w02');
 })();
 
-/* Six months of fictional past events with attendance (31 Dec 2026), so Statistics has
+/* A year of fictional past events with attendance (31 Dec 2026), so Statistics has
    something to show. The same "dice" every time. Some workers joined during those months
    (joined, below); the newest have no attendance yet. w04 missed the last event. */
 (function () {
+  // Suspended or on leave for a while: not expected at anything then. [worker, status, days ago from, to, why]
+  var OFF = [['w17', 'suspended', 18, null, 'Paused while a concern is looked into.'], ['w13', 'on_leave', 27, null, 'Away for six months.'], ['w23', 'suspended', 164, 133, 'Paused for one month after a disagreement in the team.'],
+    ['w08', 'on_leave', 213, 184, 'Family visit overseas.'], ['w12', 'suspended', 304, 243, 'Missed duties three times without telling the team.']];
   var D = window.DEMO, NEW = { w04: 170, w21: 140, w10: 105, w19: 75, w16: 50 }, back = function (n, h) { var d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d; };
   var iso = function (d, plus) { return new Date(d.getTime() + (plus || 0) * 60000).toISOString(); };
   var dice = function (t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -477,21 +480,39 @@ window.DEMO = {
   all.forEach(function (w) { if (!w.approvedOn || NEW[w.id]) w.approvedOn = iso(NEW[w.id] ? back(NEW[w.id], 9) : back(400 + Math.floor(dice(w.id) * 700), 9)).slice(0, 10); });
   D.workers.forEach(function (w) { if (w.idPending || w.setupPending) w.approvedOn = iso(new Date()).slice(0, 10); });
   var list = [];
-  for (var n = 3; n < 180; n += 14) list.push(['Sunday workers’ briefing', n + (back(n, 8).getDay()), 8, 45, '']);
-  for (n = 12; n < 180; n += 30) { list.push(['General workers’ meeting', n, 10, 120, '']); list.push(['Workers’ prayer night', n + 13, 19, 90, '']); list.push(['Multimedia monthly meeting', n + 6, 19, 90, 'mul']); list.push(['Choir rehearsal', n + 4, 18, 120, 'cho']); list.push(['Evangelism planning meeting', n + 8, 18, 90, 'evg']); }
-  list.push(['Year-end workers’ meeting', 1, 19, 90, ''], ['Community outreach day', 75, 9, 300, '']);
+  D.statusBreaks = OFF.map(function (o) { return { worker: o[0], status: o[1], from: iso(back(o[2], 12)).slice(0, 10), to: o[3] == null ? null : iso(back(o[3], 12)).slice(0, 10), reason: o[4] }; });
+  var LAST = 355;
+  for (var n = 3; n < LAST; n += 14) list.push(['Sunday workers’ briefing', n + (back(n, 8).getDay()), 8, 45, '']);
+  for (n = 12; n < LAST; n += 30) { list.push(['General workers’ meeting', n, 10, 120, '']); list.push(['Workers’ prayer night', n + 13, 19, 90, '']); list.push(['Multimedia monthly meeting', n + 6, 19, 90, 'mul']); list.push(['Choir rehearsal', n + 4, 18, 120, 'cho']); list.push(['Evangelism planning meeting', n + 8, 18, 90, 'evg']); }
+  list.push(['Year-end workers’ meeting', 1, 19, 90, ''], ['Community outreach day', 75, 9, 300, ''], ['Community outreach day', 257, 9, 300, ''], ['Workers’ conference', 187, 9, 420, ''], ['Easter Sunday service', 270, 8, 180, ''], ['Thanksgiving workers’ dinner', 37, 18, 150, ''],
+    ['Workers’ orientation', 341, 9, 180, ''], ['First aid and safety training', 103, 10, 180, ''], ['Leadership workshop', 215, 10, 180, ''], ['Christmas carol service', 8, 18, 120, '']);
+  var kind = function (t) { return /briefing|service/.test(t) ? 'cat-service' : /prayer/.test(t) ? 'cat-prayer' : /training|orientation/.test(t) ? 'cat-training' : /workshop/.test(t) ? 'cat-workshop' : /conference/.test(t) ? 'cat-conference' : /dinner/.test(t) ? 'cat-appreciation' : /outreach/.test(t) ? 'cat-other' : 'cat-general'; };
   list.forEach(function (x, i) {
     var start = back(x[1], x[2]), sid = 'past' + i + '-s1';
-    D.events.push({ id: 'past' + i, title: x[0], description: '', categoryId: x[4] ? 'cat-department' : 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: '', departmentId: x[4], teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+    D.events.push({ id: 'past' + i, title: x[0], description: '', categoryId: x[4] ? 'cat-department' : kind(x[0]), format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: '', departmentId: x[4], teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
       sessions: [{ id: sid, title: '', startsAt: iso(start), endsAt: iso(start, x[3]) }] });
     [D.currentWorker].concat(D.workers).forEach(function (w) {
       if (!w.id) return;
       if (all.indexOf(w) === -1 || w.approvedOn > iso(start).slice(0, 10)) { D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'not_applicable', reason: 'Not a worker yet', markedBy: '', markedAt: iso(start) }); return; }
+      if (OFF.some(function (o) { return o[0] === w.id && x[1] <= o[2] && (o[3] == null || x[1] > o[3]); })) { D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'not_applicable', reason: 'Suspended or on leave', markedBy: '', markedAt: iso(start) }); return; }
       if (x[4] && w.departmentId !== x[4] && (w.secondaryDepartments || []).indexOf(x[4]) === -1) return;
       var a = dice(sid + w.id + x[0]), b = dice(w.id + x[0] + sid);
       if (x[1] === 1 && w.id === 'w04') return;
-      if (a < 0.72 + 0.24 * dice('w' + w.id)) D.attendance.push({ sessionId: sid, workerId: w.id, checkInAt: iso(start, b > 0.87 ? 20 : b * 20 - 15), checkOutAt: '', method: 'qr' });
-      else if (b < 0.38) D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'excused', reason: 'Travelling', markedBy: '', markedAt: iso(start) });
+      if (a < 0.72 + 0.24 * dice('w' + w.id) + 0.12 * (dice('d' + x[0] + x[1]) - 0.5) - (w.id === 'w12' ? 0.2 : 0)) D.attendance.push({ sessionId: sid, workerId: w.id, checkInAt: iso(start, b > 0.87 ? 20 : b * 20 - 15), checkOutAt: '', method: 'qr' });
+      else if (b < 0.38) D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'excused', reason: 'Traveling', markedBy: '', markedAt: iso(start) });
+    });
+  });
+  // The older sample programs (before the year was filled in) had only a few check-ins: give them the rest
+  var has = {}; D.attendance.concat(D.attendanceMarks).forEach(function (r) { has[r.sessionId + '|' + r.workerId] = 1; });
+  D.events.forEach(function (e) {
+    if (/^past/.test(e.id) || e.departmentId || e.status !== 'scheduled') return;
+    e.sessions.forEach(function (s) {
+      if (new Date(s.endsAt) > new Date()) return;
+      all.forEach(function (w) {
+        if (!w.approvedOn || w.approvedOn > s.startsAt.slice(0, 10) || has[s.id + '|' + w.id]) return;
+        if (D.statusBreaks.some(function (b) { return b.worker === w.id && b.from <= s.startsAt.slice(0, 10) && (!b.to || b.to > s.startsAt.slice(0, 10)); })) return;
+        if (dice(s.id + w.id) < 0.85) D.attendance.push({ sessionId: s.id, workerId: w.id, checkInAt: iso(new Date(s.startsAt), dice(w.id + s.id) * 14 - 12), checkOutAt: '', method: 'qr' });
+      });
     });
   });
 })();
@@ -572,6 +593,38 @@ window.DEMO = {
     { id: 'm2', kind: 'person', fromId: 'w02', toId: 'w01', body: 'Adaeze, can you operate camera 2 this Sunday?', at: ago(190), unread: true },
     { id: 'm3', kind: 'team', departmentId: 'mul', teamId: 'mul-av', fromId: 'w02', body: 'The new microphones have arrived. We’ll test them on Thursday at 6pm.', at: ago(60 * 26), unread: false }
   ];
+})();
+
+/* A year of fictional announcements that have ended, with their comments (31 Dec 2026):
+   [days ago, days shown, department, title, body, [[worker, words, reply to]…]] */
+(function () {
+  var D = window.DEMO, day = 86400000, at = function (n, min) { return new Date(Date.now() - n * day + (min || 0) * 60000).toISOString(); };
+  [[363,21,"","Happy New Year, workers!","Thank you for serving in every department last year. Our first general workers’ meeting is on Saturday, January 10 at 10 AM.",[["w09","Happy New Year, family! Let’s give God our best this year.",""],["w01","Amen 🙏 See you all on the 10th.","y0-0"],["w11","Happy New Year! The choir is ready.",""],["w20","Thank you. Will there be a link for those traveling?",""],["w01","This one is in person only, Dcns. We’ll share the notes after.","y0-3"]]],
+    [346,20,"","Workers’ orientation on January 24","A short morning on how we serve, how to check in with your Worker ID and who to speak to. Breakfast is provided.",[["w15","Please can I bring someone who wants to join us?",""],["w01","Yes, bring them along.","y1-0"],["w17","Noted, thank you.",""]]],
+    [328,12,"cho","Two new songs for February","The words and recordings are ready. Please learn both before the rehearsal on Tuesday.",[["w11","I love the second one 🎶",""],["w12","Which key are we singing it in?",""],["w08","We’ll start in G and see how it feels.","y2-1"]]],
+    [325,7,"","Couples’ dinner on February 14","Married and engaged couples are welcome. Please tell the Marriage Counselling team if you are coming.",[["w18","It will be a lovely evening. Come hungry!",""],["w05","My wife and I will be there.",""],["w03","Count us in 😊",""]]],
+    [304,14,"","Evangelism training on March 7","We go through how to welcome people, listen well and follow up. Open to every department.",[["w14","Please come with a pen and a friend.",""],["w23","Will it be recorded?",""],["w15","Yes, the recording will be in Resources.","y4-1"],["w06","Thank you, that helps those of us on duty.",""]]],
+    [283,14,"","Easter weekend: who serves when","Good Friday prayer is at 6 PM on April 3. On Easter Sunday, please arrive by 7:30 AM.",[["w22","Drama team will be there from 6:45 for the last practice.",""],["w20","He is risen! Looking forward to it.",""],["w02","Cameras will be set by 7.",""],["w24","I can help carry the chairs on Saturday.",""],["w01","Thank you Emeka, please come for 4 PM.","y5-3"]]],
+    [268,14,"","Thank you for Easter","What a weekend! Many families came for the first time. Thank you to every worker who stayed late.",[["w09","To God be the glory 🙌",""],["w14","We have 14 people to call this week. Who can help?",""],["w15","I’ll take five.","y6-1"],["w08","I can take three.","y6-1"],["w11","Glory to God!",""]]],
+    [262,10,"","Community outreach day on April 18","We’re giving out food and clothes in the car park from 9 AM. Please bring good, clean clothes this week.",[["w05","I have two boxes. Where do I leave them?",""],["w14","In the foyer, thank you!","y7-0"],["w13","I’ll come with my children. They want to help ❤️",""]]],
+    [241,12,"","Mother’s Day service on May 10","We’re honoring every mother. Ushers, please arrive at 8:15 AM.",[["w06","Beautiful. I’m bringing my mom.",""],["w03","Happy Mother’s Day in advance to all our mothers 💐",""]]],
+    [220,10,"","Leadership workshop on May 30","For heads, assistants and team leads: planning a month, running a short meeting, and caring for your team.",[["w22","Much needed. Thank you.",""],["w20","Can assistants come too?",""],["w01","Yes, assistants are expected.","y9-1"]]],
+    [206,21,"","Workers’ conference, June 26 and 27","Two days of teaching, prayer and rest together. Friday at 6 PM and Saturday from 9 AM.",[["w11","Can’t wait 🔥",""],["w23","Is there somewhere for children on Saturday?",""],["w15","Yes, the children’s room is open all day.","y10-1"],["w12","I’ll be on duty Friday but I’m coming on Saturday.",""]]],
+    [185,14,"","Conference: tell us how it went","What should we keep, and what should we change next year?",[["w18","Keep the prayer hour. It was powerful.",""],["w02","More time for questions, please.",""],["w06","The food was excellent 😄",""],["w24","Start a little earlier on Saturday.",""]]],
+    [178,14,"","Mid-year general meeting on July 11","We look at attendance so far and plan the retreat in August.",[["w14","I’ll bring the outreach numbers.",""],["w05","Noted.",""],["w20","Is the retreat still in person?",""],["w01","Yes, in the Fellowship Hall.","y12-2"]]],
+    [143,14,"","Workers’ retreat on August 22","Bring your Bible, a notebook and comfortable shoes. Lunch is provided.",[["w04","My first retreat here! What time should I arrive?",""],["w01","8:30 is perfect. Welcome, Idara 🤗","y13-0"],["w22","Drama has a short surprise for everyone.",""],["w11","I need the retreat already 😅",""]]],
+    [108,10,"","First aid training on September 19","Every department needs at least two trained people. A certificate is given on the day.",[["w21","I’m a nurse. I’d be glad to help teach.",""],["w01","That’s wonderful, thank you Chiamaka!","y14-0"],["w12","Please save me a place.",""]]],
+    [87,14,"","Community outreach day on October 17","Same as April: food, clothes and prayer from 9 AM in the church car park.",[["w15","We served 120 people in April. Let’s go for 200.",""],["w10","Happy to join the welcome table.",""],["w05","My boxes are ready again 📦",""],["w23","I can drive the van.",""]]],
+    [73,10,"","Thank you for the outreach","213 people were served and 9 asked for a visit. Well done, everyone!",[["w14","God is faithful!",""],["w19","It was a joy to serve on my first outreach.",""],["w03","Photos will be ready on Wednesday 📸",""]]],
+    [45,10,"","Thanksgiving dinner on November 24","A thank-you dinner for every worker and your family. Tell us about food allergies by Friday.",[["w13","I can’t eat peanuts, please.",""],["w01","Noted, thank you for telling us.","y17-0"],["w16","Thank you for the warm welcome this month.",""],["w06","I’m making jollof rice 🍚",""],["w20","Then I’m coming early 😂","y17-3"]]],
+    [24,16,"","Christmas carol service on December 23","Choir and Drama rehearse together on Saturday, December 19 at 4 PM.",[["w08","Choir, please bring your folders.",""],["w21","Costumes are ready 🎭",""],["w04","Inviting my neighbors!",""],["w09","Let’s fill the house.",""]]],
+    [10,7,"","Year-end workers’ meeting on December 29","We close the year together: thanks, attendance and plans for 2027. 7 PM in the Main Auditorium.",[["w18","What a year. Thank you, everyone.",""],["w15","I’ll be there.",""],["w12","I’m traveling and may miss it.",""],["w01","Safe journey, Tonye.","y19-2"]]]].forEach(function (p, i) {
+    var id = 'year' + i;
+    D.announcements.push({ id: id, title: p[3], body: p[4], departmentId: p[2], teamId: '', pinned: false, startsAt: at(p[0]), endsAt: at(p[0] - p[1]), postedBy: p[2] ? 'Sis. Folake Ojo' : 'Workers’ Directorate',
+      withdrawnAt: '', withdrawnReason: '', audience: [p[2] ? { kind: 'department', refId: p[2] } : { kind: 'all', refId: '' }] });
+    D.talk['announcement|' + id] = { noted: D.workers.filter(function (w, j) { return w.approvedOn && w.approvedOn < at(p[0]).slice(0, 10) && (!p[2] || w.departmentId === p[2]) && (i * 7 + j * 5) % 11 < 7; }).map(function (w) { return w.id; }),
+      comments: p[5].map(function (c, j) { return { id: 'y' + i + '-' + j, authorId: c[0], at: at(p[0], 72 + 47 * j * j), body: c[1], parentId: c[2] || null, tags: [] }; }) };
+  });
 })();
 
 /* Step 3.3 · demo birthdays (fictional), counted from today so the

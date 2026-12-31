@@ -45,7 +45,7 @@
             <select class="select" id="stx-dept"></select>
           </div>
           <div class="field">
-            <label class="label" for="stx-months">Attendance over</label>
+            <label class="label" for="stx-months">Time</label>
             <select class="select" id="stx-months"></select>
           </div>
         </div>
@@ -53,6 +53,11 @@
         <div class="note" id="stx-problem" role="alert" hidden></div>
 
         <div id="stx-body" hidden>
+          <section class="page-section" aria-labelledby="stx-glance-title">
+            <h2 class="section-title" id="stx-glance-title">At a glance</h2>
+            <div class="stat-grid cols-3" id="stx-glance"></div>
+          </section>
+
           <div class="page-section detail-grid">
             <section class="card" aria-labelledby="stx-pie-title">
               <h2 class="card-title" id="stx-pie-title">Attendance</h2>
@@ -65,6 +70,31 @@
               <div id="stx-att"></div>
             </section>
           </div>
+
+          <div class="page-section detail-grid">
+            <section class="card" aria-labelledby="stx-kind-title">
+              <h2 class="card-title" id="stx-kind-title">Attendance by kind of program</h2>
+              <p class="hint">Tap one to see each program.</p>
+              <ol class="funnel" id="stx-kind"></ol>
+            </section>
+            <section class="card" aria-labelledby="stx-best-title">
+              <h2 class="card-title" id="stx-best-title">Best and lowest attended</h2>
+              <p class="hint">Programs for the whole group. Tap one to see who came.</p>
+              <div id="stx-best"></div>
+            </section>
+          </div>
+
+          <section class="card page-section" aria-labelledby="stx-break-title">
+            <h2 class="card-title" id="stx-break-title">Suspended or on leave</h2>
+            <p class="hint">How long, why, and how often they have come since.</p>
+            <ul class="break-list" id="stx-breaks" role="list"></ul>
+          </section>
+
+          <section class="card page-section" aria-labelledby="stx-talk-title">
+            <h2 class="card-title" id="stx-talk-title">Taking part</h2>
+            <p class="hint" id="stx-talk-hint"></p>
+            <div id="stx-talk"></div>
+          </section>
 
           <section class="card page-section" id="stx-last-card" aria-labelledby="stx-last-title">
             <h2 class="card-title" id="stx-last-title">The last event</h2>
@@ -106,6 +136,30 @@
             </section>
           </div>
 
+          <!-- Only for people who may see dates of birth (the Directorate): otherwise hidden (statistics.js) -->
+          <div class="page-section detail-grid" id="stx-who" hidden>
+            <section class="card" aria-labelledby="stx-gender-title">
+              <h2 class="card-title" id="stx-gender-title">Men and women</h2>
+              <p class="hint">Active workers. Tap one to see who.</p>
+              <div id="stx-gender"></div>
+            </section>
+            <section class="card" aria-labelledby="stx-age-title">
+              <h2 class="card-title" id="stx-age-title">Ages</h2>
+              <p class="hint" id="stx-age-hint"></p>
+              <div id="stx-age"></div>
+            </section>
+            <section class="card" aria-labelledby="stx-whorate-title">
+              <h2 class="card-title" id="stx-whorate-title">Attendance of men and women</h2>
+              <p class="hint">Of the programs they were expected at.</p>
+              <ol class="funnel" id="stx-genderrate"></ol>
+            </section>
+            <section class="card" aria-labelledby="stx-agerate-title">
+              <h2 class="card-title" id="stx-agerate-title">Attendance by age</h2>
+              <p class="hint">Of the programs they were expected at.</p>
+              <ol class="funnel" id="stx-agerate"></ol>
+            </section>
+          </div>
+
           <section class="card page-section" id="stx-rank-card" aria-labelledby="stx-rank-title">
             <h2 class="card-title" id="stx-rank-title">Attendance by department</h2>
             <p class="hint">Of the times their workers were expected, how often they came.</p>
@@ -141,6 +195,8 @@
               <li><strong>Active workers</strong> counts each approved, active person once, however many departments they serve in. For one department, it counts its current members, whether it is their main department or a second one.</li>
               <li><strong>Serving in more than one department</strong> counts active workers who belong to two or more departments.</li>
               <li><strong>Attendance</strong> uses the same rule as My Attendance: present, late and left early count as attended; absent counts against; excused and “to be confirmed” are left out. Only sessions that have ended are counted. For one department, only its current members are counted.</li>
+              <li><strong>Suspended or on leave</strong>: nobody is expected at a program while suspended or on leave, so those programs don’t count against them.</li>
+              <li><strong>Taking part</strong> counts comments and replies under announcements, and taps on Noted.</li>
               <li><strong>New workers</strong> are counted in the month they were approved (whole church) or joined the department.</li>
               <li><strong>When people became workers</strong> uses the year each person gave when registering.</li>
               <li><strong>Duty coverage</strong> counts places on duty rosters for sessions in the coming days, draft and published. Someone who asked to swap still fills the place until a leader approves the swap.</li>

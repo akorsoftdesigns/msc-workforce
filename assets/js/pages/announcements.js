@@ -67,13 +67,12 @@
   }
   function actionsHTML(a) {
     if (!canManage(a) || a.withdrawnAt) return '';
-    return '<div class="row-actions">' +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(a.id) + '">' + icon('pencil') + ' Edit<span class="sr-only">: ' + esc(a.title) + '</span></button>' +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="withdraw|' + esc(a.id) + '">' + icon('x') + ' Withdraw<span class="sr-only">: ' + esc(a.title) + '</span></button>' +
+    var act = function (what, pic, words) { return '<button class="icon-act" type="button" title="' + words + '" data-act="' + what + '|' + esc(a.id) + '">' + icon(pic) + '<span class="sr-only">' + words + ': ' + esc(a.title) + '</span></button>'; };
+    return '<div class="row-actions icon-acts">' + act('edit', 'pencil', 'Edit') + act('withdraw', 'eye-off', 'Withdraw') +
       // Step 5.5: tell people on WhatsApp (only once it's showing)
       (window.SHARE && new Date(a.startsAt) <= new Date() ? window.SHARE.button('announcement', {
         title: a.title, text: window.SHARE.short(a.body, 280), link: window.SHARE.appLink('announcements.html')
-      }, a.title) : '') +
+      }, a.title, true) : '') +
       '</div>';
   }
   function itemHTML(a) {
@@ -87,7 +86,11 @@
   }
   /* Noted, comments and replies (talk.js), while it's showing */
   var TALK = window.TALK, talks = {};
-  function talkHTML(a) { return state(a) === 'showing' ? TALK.slot('announcement', a.id, talks[a.id]) : ''; }
+  function talkHTML(a) {
+    if (state(a) === 'showing') return TALK.slot('announcement', a.id, talks[a.id]);
+    // Ended: what it said and what people wrote, to read only
+    return state(a) === 'ended' ? '<div class="ann-past"><div class="ann-body">' + bodyHTML(a.body) + '</div>' + TALK.slot('announcement', a.id, talks[a.id], { readOnly: true }) + '</div>' : '';
+  }
   function getTalk(ids) { return TALK.announcements(ids, function (id) { return canManage(byId(id)); }).then(function (t) { Object.assign(talks, t); return t; }); }
   var PILL = { showing: ['status-active', 'Showing'], later: ['status-pending', 'Not yet showing'], ended: ['', 'Ended'], withdrawn: ['status-suspended', 'Withdrawn'] };
   function manageRowHTML(a) {
@@ -123,7 +126,7 @@
   }
   /** Fetches the talk of what is showing and isn't here yet */
   function drawTalk() {
-    var ids = DEMO.announcements.filter(function (a) { return state(a) === 'showing' && !(a.id in talks) && (isForMe(a) || canManage(a)); }).map(function (a) { return a.id; });
+    var ids = DEMO.announcements.filter(function (a) { return (state(a) === 'showing' || (state(a) === 'ended' && showSel.value === 'ended')) && !(a.id in talks) && (isForMe(a) || canManage(a)); }).map(function (a) { return a.id; });
     ids.forEach(function (id) { talks[id] = null; });
     if (ids.length) getTalk(ids).then(render).catch(function (e) { ids.forEach(function (id) { delete talks[id]; }); UI.toast(e.message); });
     WF.showFaces();

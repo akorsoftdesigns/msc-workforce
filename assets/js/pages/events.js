@@ -138,6 +138,7 @@
       }
       return !!opened[x.seriesId];
     });
+    document.querySelectorAll('[data-events]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-events') === show); });
     document.getElementById('event-count').textContent =
       events.length === 0 ? '' : events.length + ' event' + (events.length === 1 ? '' : 's');
     list.innerHTML = events.length ? events.map(function (x) { return rowHTML(x, folds[x.id]); }).join('')
@@ -147,7 +148,7 @@
   function emptyText(show) {
     return {
       upcoming: 'No upcoming events. Use “New event” to add one.',
-      draft: 'No drafts. A draft is an event that only organisers can see until it is published.',
+      draft: 'No drafts. A draft is an event that only organizers can see until it is published.',
       past: 'No completed events yet.',
       cancelled: 'No cancelled events.',
       all: 'No events yet. Use “New event” to add one.'
@@ -562,7 +563,7 @@
     if (scope) fields.unshift(scope);
     if (stored === 'draft') {
       fields.push({ name: 'publish', label: 'Publish now', type: 'checkbox', value: isNew,
-        hint: 'Untick to save it as a draft that only organisers and the Directorate can see.' });
+        hint: 'Untick to save it as a draft that only organizers and the Directorate can see.' });
     }
 
     UI.openForm({
@@ -858,6 +859,11 @@
   });
   document.getElementById('add-event').addEventListener('click', function () { openEditor(null); });
   showSel.addEventListener('change', render);
+  // Upcoming | Past: the quick way to the same choice
+  document.querySelector('.event-switch').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-events]');
+    if (b) { showSel.value = b.getAttribute('data-events'); render(); }
+  });
   catSel.addEventListener('change', render);
 
   var lead = { all: 'Meetings, workshops and conferences across the church. An event can have several sessions, for example one per day of a conference.',
