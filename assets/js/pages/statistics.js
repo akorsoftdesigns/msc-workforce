@@ -49,8 +49,26 @@
       '<span class="stat-label">' + esc(label) + '</span><span class="stat-value">' + value + '</span>' +
       (note ? '<span class="stat-note">' + esc(note) + '</span>' : '') + '</button>';
   }
-  function bar(key, label, numHTML, width, srLabel) {
-    return '<li class="funnel-step"><div class="funnel-head">' +
+  /** Long lists show their first lines (and the lowest, where it has its own color), then "See all (n)" opens the rest in place (31 Dec 2026) */
+  var FEW = 5, KEY_FEW = 6;
+  function shorten(box, few) {
+    if (!box) return;
+    var rows = Array.prototype.slice.call(box.children), next = box.nextElementSibling;
+    if (next && next.classList.contains('see-all')) next.remove();
+    if (rows.length <= few + 1) return;                        // one more line takes no more room than the button
+    var b = document.createElement('button'), open = false, ends = box.querySelectorAll('.is-lowest').length ? 1 : 0, name = box.closest('section').querySelector('h2').textContent;
+    b.type = 'button'; b.className = 'btn btn-outline see-all';
+    function set() {
+      rows.forEach(function (r, i) { r.classList.toggle('is-cut', !open && i >= few - ends && i < rows.length - ends); });
+      b.innerHTML = (open ? 'See less' : 'See all (' + rows.length + ')') + '<span class="sr-only">: ' + esc(name) + '</span>';
+      b.setAttribute('aria-expanded', open);
+    }
+    b.addEventListener('click', function () { open = !open; set(); if (!open) box.closest('section').scrollIntoView({ block: 'nearest' }); });
+    set();
+    box.after(b);
+  }
+  function bar(key, label, numHTML, width, srLabel, tone) {
+    return '<li class="funnel-step' + (tone ? ' is-' + tone : '') + '"><div class="funnel-head">' +
       '<button type="button" class="stx-bar-link" data-list="' + esc(key) + '">' + esc(label) +
       (srLabel ? '<span class="sr-only"> ' + esc(srLabel) + '</span>' : '') + '</button>' +
       '<span class="funnel-num">' + numHTML + '</span></div>' +
@@ -186,6 +204,9 @@
         n + ' <span class="funnel-pct">(' + Math.round(100 * n / active.length) + '%)</span>', Math.round(100 * n / mostYear), 'workers');
     }).join('') : '<li>' + empty('No active workers to count.') + '</li>';
 
+    ['stx-kind', 'stx-breaks', 'stx-rank', 'stx-train', 'stx-prof', 'stx-genderrate', 'stx-agerate'].forEach(function (id) { shorten($(id), FEW); });
+    shorten(document.querySelector('#stx-deptpie .donut-key'), KEY_FEW);
+
     $('stx-status').textContent = 'Showing ' + deptName + '. Counted ' + day(data.today) + '.';
     $('stx-body').hidden = false;
   }
@@ -238,6 +259,7 @@
       return { w: w, rows: own, rate: pct(own), last: last ? (data.statuses[last.sessionId] || {})[w.id] || '' : '' };
     });
     allShown = false;
+    drawKey(rows);
     drawFolk();
 
     // Departments
@@ -281,16 +303,21 @@
       }).join(''));
       (kinds[k] = kinds[k] || []).push(s);
     });
-    $('stx-kind').innerHTML = Object.keys(kinds).map(function (k) { return { k: k, s: kinds[k], r: STX.rate(kinds[k]) }; }).filter(function (x) { return x.r.percent != null; })
-      .sort(function (a, b) { return b.r.percent - a.r.percent; }).map(function (x, i) {
+    var kindRows = Object.keys(kinds).map(function (k) { return { k: k, s: kinds[k], r: STX.rate(kinds[k]) }; }).filter(function (x) { return x.r.percent != null; })
+      .sort(function (a, b) { return b.r.percent - a.r.percent; });
+    // The best and the lowest kind have their own colors; when all are equal there is neither
+    var high = kindRows.length && kindRows[0].r.percent, low = kindRows.length && kindRows[kindRows.length - 1].r.percent;
+    document.querySelector('.bar-key').hidden = high === low;
+    $('stx-kind').innerHTML = kindRows.map(function (x, i) {
+        var tone = high === low ? '' : x.r.percent === high ? 'best' : x.r.percent === low ? 'lowest' : '';
         return bar(keep('kind-' + i, x.k, plural(x.s.length, 'program', 'programs') + ', ' + x.r.percent + '% came.', programs(x.s.slice().reverse())), x.k,
-          x.r.percent + '% <span class="funnel-pct">(' + x.s.length + ')</span>', x.r.percent, 'attendance');
+          x.r.percent + '% <span class="funnel-pct">(' + x.s.length + ')</span>', x.r.percent, 'attendance' + (tone ? ', ' + tone : ''), tone);
       }).join('') || '<li>' + empty('Nothing to count yet.') + '</li>';
     // Only programs most of the group was expected at, so one small team meeting doesn't lead the list
     var top = Math.max.apply(null, data.attendance.map(function (s) { return s.attended + s.absent + s.excused; }).concat([0]));
     var big = data.attendance.filter(function (s) { return s.attended + s.absent + s.excused >= top / 2 && STX.rate([s]).percent != null; }).sort(function (a, b) { return STX.rate([b]).percent - STX.rate([a]).percent || (a.startsAt < b.startsAt ? 1 : -1); });
-    var few = Math.min(4, Math.floor(big.length / 2)), row = function (s) { var p = STX.rate([s]).percent; return bar('ses-' + s.sessionId, s.title + ', ' + dayShort(s.startsAt), p + '%', p, 'attendance'); };
-    $('stx-best').innerHTML = few ? '<h3 class="mini-title">Best</h3><ol class="funnel">' + big.slice(0, few).map(row).join('') + '</ol><h3 class="mini-title">Lowest</h3><ol class="funnel is-low">' + big.slice(-few).reverse().map(row).join('') + '</ol>' : empty('Nothing to compare yet.');
+    var few = Math.min(3, Math.floor(big.length / 2)), row = function (tone) { return function (s) { var p = STX.rate([s]).percent; return bar('ses-' + s.sessionId, s.title + ', ' + dayShort(s.startsAt), p + '%', p, 'attendance', tone); }; };
+    $('stx-best').innerHTML = few ? '<h3 class="mini-title is-best">Best</h3><ol class="funnel">' + big.slice(0, few).map(row('best')).join('') + '</ol><h3 class="mini-title is-lowest">Lowest</h3><ol class="funnel">' + big.slice(-few).reverse().map(row('lowest')).join('') + '</ol>' : empty('Nothing to compare yet.');
   }
   function dayShort(ts) { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: APP.timeZone || undefined }).format(new Date(ts)); }
 
@@ -367,7 +394,18 @@
         return '<li><a href="directory.html?w=' + encodeURIComponent(x.w.id) + '">' + esc(x.w.name) + '</a><span class="stx-meta">' + (x.r.percent == null ? 'Nothing counted yet' : x.r.percent + '% (' + x.r.attended + ' of ' + x.r.counted + ')') + '</span></li>';
       }).join('') + '</ul>';
   }
-  function drawFolk() {
+  /** What the small colored bar beside each worker means, before the first one is drawn */
+  function drawKey(rows) {
+    var said = { present: 'came on time', late: 'came for part of it', excused: 'had a good reason', absent: 'did not come', pending: 'still being checked' };
+    var P = CHART.attendanceParts(rows).filter(function (p) { return p.value || p.key !== 'pending'; }), show = { present: 6, late: 2, excused: 1, absent: 2, pending: 1 };
+    $('wk-key').innerHTML = !rows.length ? '' : '<div class="wk-key"><h3>What each person’s bar means</h3>' +
+      CHART.strip(P.map(function (p) { return { value: show[p.key], color: p.color }; })) +
+      '<p>The whole bar is every event they were expected at. The longer a color, the more often it happened.</p>' +
+      '<ul role="list">' + P.map(function (p) { return '<li><i style="background:var(' + p.color + ')"></i><span><b>' + esc(p.label) + ':</b> ' + said[p.key] + '</span></li>'; }).join('') +
+      '</ul><p><b>The number</b>, such as 85%, is how often they came. Excused events don’t count against them. <b>New</b> means nothing has been counted yet.</p></div>';
+  }
+  /** again: searched, sorted or opened: the numbers are just there, they count up only the first time */
+  function drawFolk(again) {
     var show = $('wk-show').value, find = window.MSC.normName($('wk-find').value);
     var got = folk.filter(function (x) {
       return (!find || window.MSC.normName(x.w.name).indexOf(find) !== -1) && (show !== 'missed' || x.last === 'absent') && (show !== 'none' || !x.rows.length);
@@ -375,14 +413,14 @@
     if (show === 'low' || show === 'high') got = got.filter(function (x) { return x.rate.percent != null; }).sort(function (a, b) { return (show === 'low' ? 1 : -1) * (a.rate.percent - b.rate.percent) || a.w.name.localeCompare(b.w.name); });
     else got.sort(function (a, b) { return a.w.name.localeCompare(b.w.name); });
     $('wk-count').textContent = plural(got.length, 'worker', 'workers') + '.';
-    var cut = allShown || find ? got : got.slice(0, 10);
+    var cut = allShown || got.length <= FEW + 1 ? got : got.slice(0, FEW);
     $('wk-list').innerHTML = cut.map(function (x) {
       var w = (WF.byId(x.w.id)) || { id: x.w.id, firstName: x.w.name };
-      return '<li><button type="button" class="wk-row" data-person="' + esc(x.w.id) + '">' + WF.face(w) +
+      return '<li><button type="button" class="wk-row' + (again ? ' is-filling' : '') + '" data-person="' + esc(x.w.id) + '">' + WF.face(w) +
         '<span class="wk-name"><b>' + esc(x.w.name) + '</b><span>' + esc([x.w.department, x.w.status === 'active' ? '' : STATUS[x.w.status]].filter(Boolean).join(' · ') || 'New worker') + '</span></span>' +
         '<span class="wk-rate' + (x.rate.percent == null ? ' is-new' : '') + '">' + (x.rate.percent == null ? 'New' : x.rate.percent + '%') + '</span>' +
         '<span class="wk-last">' + (x.rows.length ? CHART.strip(CHART.attendanceParts(x.rows)) + '<span>Last event:</span> ' + (x.last ? ATT.pill(x.last) : 'not expected') : 'No attendance yet' + (x.w.joined ? ', joined ' + esc(day(String(x.w.joined).slice(0, 10))) : '')) + '</span></button></li>';
-    }).join('') + (cut.length < got.length ? '<li><button type="button" class="btn btn-outline wk-more" id="wk-more">Show all ' + got.length + '</button></li>' : '') ||
+    }).join('') + (got.length > FEW + 1 ? '<li><button type="button" class="btn btn-outline see-all" id="wk-more" aria-expanded="' + allShown + '">' + (allShown ? 'See less' : 'See all (' + got.length + ')') + '</button></li>' : '') ||
       '<li class="empty-state">' + window.icon('users') + '<p>' + (show === 'missed' ? 'Nobody missed it.' : 'Nobody to show.') + '</p></li>';
     WF.showFaces();
   }
@@ -399,10 +437,14 @@
       : '<div class="empty-state">' + window.icon('calendar-check') + '<p>No attendance yet. It starts with the next event they’re expected at.</p></div>';
     UI.show({ title: x.w.name, intro: intro, html: html + '<p><a class="btn btn-outline" href="directory.html?w=' + encodeURIComponent(id) + '">' + window.icon('user') + ' Open their page</a></p>' });
   }
-  $('wk-show').addEventListener('change', function () { allShown = false; drawFolk(); });
-  $('wk-find').addEventListener('input', drawFolk);
+  $('wk-show').addEventListener('change', function () { allShown = false; drawFolk(true); });
+  $('wk-find').addEventListener('input', function () { drawFolk(true); });
   $('wk-list').addEventListener('click', function (e) {
-    if (e.target.closest('#wk-more')) { allShown = true; drawFolk(); return; }
+    if (e.target.closest('#wk-more')) {
+      allShown = !allShown; drawFolk(true);
+      if ($('wk-more')) $('wk-more').focus({ preventScroll: allShown });      // opened: stay where you were reading
+      return;
+    }
     var b = e.target.closest('[data-person]');
     if (b) { b.focus(); openPerson(b.getAttribute('data-person')); }
   });

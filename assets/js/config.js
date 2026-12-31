@@ -206,7 +206,7 @@ window.APP = {
   ],
 
   // Quick-action tiles on Home, in this order. Computers show the first eight: two rows of four.
-  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'statistics', 'event-register', 'my-departments', 'messages', 'profile', 'birthdays'],
+  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'statistics', 'activity', 'event-register', 'my-departments', 'messages', 'profile', 'birthdays'],
 
   // Leadership positions in each department, in display order.
   // Still to be confirmed by church leadership (v2.1 plan, decision 6).

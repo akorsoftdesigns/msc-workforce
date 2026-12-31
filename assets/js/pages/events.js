@@ -45,6 +45,39 @@
     catSel.value = keep;
   }
 
+  /* ---- What can be done with an event: the first three sit under it, the rest behind More ---- */
+  function actionsOf(e) {
+    var st = EV.status(e), q = '?e=' + encodeURIComponent(e.id), can = function (p) { return (APP.permissions[p] || {})[M.role]; };
+    if (st === 'cancelled') return [];
+    return [
+      { act: 'edit', icon: 'pencil', label: 'Edit', long: st === 'draft' ? 'Edit or publish' : 'Edit' },
+      st !== 'draft' && { act: 'replies', icon: 'users', label: 'Replies' },
+      // Step 5.5: tell people on WhatsApp (published events that aren't over)
+      st !== 'draft' && st !== 'completed' && window.SHARE && { icon: 'whatsapp', label: 'Share', long: 'Share on WhatsApp', out: true, href: window.SHARE.link('event', {
+        title: e.title, when: EV.when(e), place: e.format === 'virtual' ? 'Online' : e.location + (e.format === 'hybrid' ? ', or online' : ''),
+        link: window.SHARE.appLink('meetings.html') }) },
+      { icon: 'clipboard', label: 'Agenda', long: 'Agenda and minutes', href: 'meeting-notes.html' + q },
+      { icon: 'heart', label: 'Volunteers', href: 'volunteer.html' + q },
+      { icon: 'layers', label: 'Breakout groups', href: 'breakouts.html' + q },
+      { icon: 'utensils', label: 'Meals', href: 'meals.html' + q },
+      // The organizer and APP.permissions.recordPayments
+      (can('recordPayments') || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id)) && { icon: 'wallet', label: 'Payments', href: 'payments.html' + q },
+      can('manageMerchandise') && { icon: 'shirt', label: 'Merchandise', href: 'merchandise.html' + q },
+      st !== 'completed' && { act: 'cancel', icon: 'x', label: 'Cancel event', red: true }
+    ].filter(Boolean);
+  }
+  /** full: in the More list, with the whole wording */
+  function actHTML(e, x, full) {
+    var words = full && x.long || x.label, more = (x.long || x.label) + ': ' + e.title + (x.out ? ' (opens WhatsApp)' : '');
+    var inside = icon(x.icon) + '<span aria-hidden="true">' + esc(words) + '</span><span class="sr-only">' + esc(more) + '</span>', cls = 'event-act' + (x.red ? ' is-red' : '');
+    return x.href ? '<a class="' + cls + '" href="' + esc(x.href) + '"' + (x.out ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + inside + '</a>'
+      : '<button class="' + cls + '" type="button"' + (x.popup ? ' aria-haspopup="dialog"' : '') + ' data-act="' + x.act + '|' + esc(e.id) + '">' + inside + '</button>';
+  }
+  function openMore(e) {
+    UI.show({ title: e.title, intro: EV.when(e), html: '<div class="event-more">' + actionsOf(e).slice(3).map(function (x) { return actHTML(e, x, true); }).join('') + '</div>' })
+      .querySelector('.event-more').addEventListener('click', act);
+  }
+
   /** fold: for the first date of a series in the list, { n: its other dates listed, open } */
   function rowHTML(e, fold) {
     var st = EV.status(e);
@@ -60,39 +93,9 @@
             esc(EV.time(s.startsAt)) + '–' + esc(EV.time(s.endsAt)) + '</li>';
         }).join('') + '</ul></details>'
       : '';
-    var actions = st === 'cancelled' ? '' :
-      '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(e.id) + '">' + icon('pencil') +
-        (st === 'draft' ? 'Edit or publish' : 'Edit') + '<span class="sr-only"> ' + esc(e.title) + '</span></button>' +
-      (st === 'draft' ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="replies|' + esc(e.id) + '">' + icon('users') +
-        'Replies<span class="sr-only"> to ' + esc(e.title) + '</span></button>') +
-      // Step 5.5: tell people on WhatsApp (published events that aren't over)
-      (st === 'draft' || st === 'completed' || !window.SHARE ? '' : window.SHARE.button('event', {
-        title: e.title, when: EV.when(e),
-        place: e.format === 'virtual' ? 'Online' : e.location + (e.format === 'hybrid' ? ', or online' : ''),
-        link: window.SHARE.appLink('meetings.html')
-      }, e.title)) +
-      // Step 3.4: agenda, minutes and action items
-      '<a class="btn btn-outline btn-sm" href="meeting-notes.html?e=' + encodeURIComponent(e.id) + '">' + icon('clipboard') +
-        'Agenda and minutes<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
-      // Step 4.1: volunteer slots and who offered
-      '<a class="btn btn-outline btn-sm" href="volunteer.html?e=' + encodeURIComponent(e.id) + '">' + icon('heart') +
-        'Volunteers<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
-      // Step 4.4: groups that run at the same time within a session
-      '<a class="btn btn-outline btn-sm" href="breakouts.html?e=' + encodeURIComponent(e.id) + '">' + icon('layers') +
-        'Breakout groups<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
-      // Step 4.5: meal options and the catering list
-      '<a class="btn btn-outline btn-sm" href="meals.html?e=' + encodeURIComponent(e.id) + '">' + icon('utensils') +
-        'Meals<span class="sr-only">: ' + esc(e.title) + '</span></a>' +
-      // Step 4.6: the fee and payments, for the organiser and APP.permissions.recordPayments
-      (((APP.permissions.recordPayments || {})[M.role] || (e.organiserId && e.organiserId === (DEMO.currentWorker || {}).id))
-        ? '<a class="btn btn-outline btn-sm" href="payments.html?e=' + encodeURIComponent(e.id) + '">' + icon('wallet') +
-          'Payments<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
-      // Step 4.7: the event's merchandise, for APP.permissions.manageMerchandise only
-      ((APP.permissions.manageMerchandise || {})[M.role]
-        ? '<a class="btn btn-outline btn-sm" href="merchandise.html?e=' + encodeURIComponent(e.id) + '">' + icon('shirt') +
-          'Merchandise<span class="sr-only">: ' + esc(e.title) + '</span></a>' : '') +
-      (st === 'completed' ? '' : '<button class="btn-link" type="button" data-act="cancel|' + esc(e.id) + '">Cancel event' +
-        '<span class="sr-only"> ' + esc(e.title) + '</span></button>') + '</div>';
+    var acts = actionsOf(e), first = acts.slice(0, 3), rest = acts.slice(3);
+    var actions = !acts.length ? '' : '<div class="event-bar">' + first.map(function (x) { return actHTML(e, x); }).join('') +
+      (rest.length ? actHTML(e, { act: 'more', icon: 'dots', label: 'More', popup: true }) : '') + '</div>';
     return '<li class="unit-row event-row' + (st === 'cancelled' ? ' is-inactive' : '') + '"><div class="unit-row-main">' +
       '<span class="unit-row-name">' + esc(e.title) + '</span> ' + pills +
       '<span class="unit-row-meta">' + icon('calendar') + ' ' + esc(EV.when(e)) + '</span>' +
@@ -842,7 +845,7 @@
   function renderCategories() { document.getElementById('category-section').hidden = !canCategories; }
 
   /* ---- Wiring ------------------------------------------------------------------ */
-  list.addEventListener('click', function (ev) {
+  function act(ev) {
     var b = ev.target.closest('[data-act]');
     if (!b) return;
     var parts = b.getAttribute('data-act').split('|');
@@ -855,8 +858,9 @@
     }
     var e = byId(parts[1]);
     if (!e) return;
-    if (parts[0] === 'edit') openEditor(e); else if (parts[0] === 'replies') openReplies(e); else cancelEvent(e);
-  });
+    if (parts[0] === 'edit') openEditor(e); else if (parts[0] === 'replies') openReplies(e); else if (parts[0] === 'more') { b.focus(); openMore(e); } else cancelEvent(e);
+  }
+  list.addEventListener('click', act);
   document.getElementById('add-event').addEventListener('click', function () { openEditor(null); });
   showSel.addEventListener('change', render);
   // Upcoming | Past: the quick way to the same choice

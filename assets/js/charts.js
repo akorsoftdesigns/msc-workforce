@@ -45,10 +45,37 @@
       if (p < 1) requestAnimationFrame(step); else g.removeAttribute('mask');    // full: a tapped slice may grow past the ring
     });
   }
+  /** Numbers count up from 0 together with their chart (1 Jan 2027). Only the digits change ("88%", "(17)");
+      the exact words come back at the end. wait and ms: the same times as the bar or pie beside them. */
+  var counting = [];
+  function count(el, wait, ms) {
+    if (!el) return;
+    var walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, bits = [];
+    while ((node = walk.nextNode())) if (/\d/.test(node.nodeValue)) bits.push({ node: node, text: node.nodeValue });
+    if (!bits.length) return;
+    var from = 0, job = { done: false, end: function () { job.done = true; bits.forEach(function (b) { b.node.nodeValue = b.text; }); } };
+    function put(share) { bits.forEach(function (b) { b.node.nodeValue = b.text.replace(/\d+/g, function (d) { return String(Math.round(+d * share)); }); }); }
+    put(0);
+    counting.push(job);
+    requestAnimationFrame(function step(now) {
+      if (job.done) return;
+      from = from || now;
+      var p = Math.min(1, Math.max(0, (now - from - wait) / ms));
+      if (p < 1) { put(p * p * (3 - 2 * p)); requestAnimationFrame(step); } else { job.end(); counting.splice(counting.indexOf(job), 1); }
+    });
+  }
+  window.addEventListener('beforeprint', function () { counting.forEach(function (j) { j.end(); }); counting = []; });
+  function countIn(el, n) {
+    if (el.matches('.donut')) el.querySelectorAll('.donut-mid b, .donut-key b, .donut-key small').forEach(function (x) { count(x, PIE_WAIT, PIE_MS); });
+    else if (el.matches('.cols')) el.querySelectorAll('.col-num').forEach(function (x, i) { count(x, 400 + i * 280, 1000); });
+    else if (el.matches('.funnel-step')) count(el.querySelector('.funnel-num'), 300 + n * 280, 1100);
+    else count(el.querySelector('.stat-value, .wk-rate'), 200 + n * 120, 1600);       // a figure tile, or a worker's row
+  }
   function start(el, n) {
     el.style.setProperty('--turn', n);                        // bars that come into view together take turns
     el.classList.remove('is-waiting'); el.classList.add('is-filling');
     if (el.classList.contains('donut')) sweep(el);
+    countIn(el, n);
   }
   /** After the page has drawn: everything new waits, empty, until it is seen */
   function soon() {
@@ -59,7 +86,7 @@
       eye = eye || new IntersectionObserver(function (seen) {
         seen.filter(function (x) { return x.isIntersecting; }).forEach(function (x, n) { eye.unobserve(x.target); start(x.target.closest('.donut') || x.target, n); });
       }, { threshold: 0.85 });                                  // nearly all of it on the screen, so none of it is missed
-      document.querySelectorAll('.donut:not(.is-filling):not(.is-waiting), .cols:not(.is-filling):not(.is-waiting), .funnel > .funnel-step:not(.is-filling):not(.is-waiting)').forEach(function (el) {
+      document.querySelectorAll('.donut:not(.is-filling):not(.is-waiting), .cols:not(.is-filling):not(.is-waiting), .funnel > .funnel-step:not(.is-filling):not(.is-waiting), .stx-tile:not(.is-filling):not(.is-waiting), .wk-row:not(.is-filling):not(.is-waiting)').forEach(function (el) {
         el.classList.add('is-waiting'); eye.observe(el.querySelector('.donut-pic') || el);
       });
     });
