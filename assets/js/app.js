@@ -17,6 +17,7 @@
   var icon = window.icon;
   var STORE_ROLE = 'mscw.demoRole';
   var STORE_COLLAPSED = 'mscw.sidebarCollapsed';
+  var STORE_ASKED = 'mscw.theme-asked';         // the dark mode question was answered on this device
 
   /* ---- Small helpers ---------------------------------------------------- */
   function store(key, value) {
@@ -211,6 +212,7 @@
   document.addEventListener('change', function (e) {
     if (!e.target.closest || !e.target.closest('.theme-pick')) return;
     window.MSCTheme.choose(e.target.value);
+    store(STORE_ASKED, '1');                                 // they know where it is: no need to ask
     showTheme();
   });
   if (signOutHTML) sidebar.querySelector('#sidebar-nav').insertAdjacentHTML('beforeend', signOutHTML);
@@ -412,6 +414,41 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); }); // tap outside
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });      // Esc / phone back
   sheet.addEventListener('close', function () { moreBtn.focus(); });
+  }
+
+  /* ---- Dark mode, the first time (30 Dec 2026) -----------------------------
+     Light until the worker is in and sees their Worker ID (Home or My Worker ID).
+     Then the app follows the device and, if that is dark, asks once. */
+  var inside = worker.office || (info.status === 'active' && !worker.idPending && !worker.setupPending);
+  if (inside && (pageKey === 'home' || pageKey === 'id') && store(STORE_ASKED) !== '1') {
+    var first = !window.MSCTheme.started();
+    if (first || window.MSCTheme.choice() === 'auto') setTimeout(function () {
+      if (first) fadeTheme('auto');
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) setTimeout(askDark, first ? 900 : 0);
+    }, 900);
+  }
+  function fadeTheme(c) {
+    var go = function () { window.MSCTheme.choose(c); showTheme(); };
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+  }
+  function askDark() {
+    if (document.querySelector('dialog[open]') || store(STORE_ASKED) === '1' || window.MSCTheme.choice() !== 'auto') return;   // busy: next time
+    var light = false, ask = document.createElement('dialog'), back = document.createElement('button');
+    ask.className = 'sheet help-sheet theme-ask';
+    ask.setAttribute('aria-labelledby', 'theme-ask-title');
+    ask.innerHTML =
+      '<div class="sheet-head"><h2 id="theme-ask-title">Do you like dark mode?</h2>' +
+        '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close</span></button></div>' +
+      '<div class="sheet-body"><p>Your device is on dark mode, so we matched it. You can change this anytime under Theme in the menu.</p>' +
+        '<button class="btn btn-primary" type="button" data-keep>Keep dark mode</button>' +
+        '<button class="btn btn-outline" type="button" data-light>Return to light mode</button></div>';
+    app.appendChild(ask);
+    slidingSheet(ask, back);
+    ask.addEventListener('close', function () { store(STORE_ASKED, '1'); ask.remove(); if (light) fadeTheme('light'); });
+    ask.querySelector('[data-keep]').addEventListener('click', function () { ask.querySelector('[data-close]').click(); });
+    ask.querySelector('[data-light]').addEventListener('click', function () { light = true; ask.querySelector('[data-close]').click(); });
+    back.click();
+    ask.querySelector('[data-keep]').focus({ focusVisible: false });
   }
 
   // Demo role switcher: remember the choice and redraw

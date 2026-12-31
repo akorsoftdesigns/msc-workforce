@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-28';
+var VERSION = 'mscw-ui-29';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
