@@ -188,8 +188,13 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshUnread(); });
   if (window.MSCSave && window.MSCSave.client()) phoneIcon(unread);
 
+  // Which menu item is lit: every page has one. A page for one event (meals.html?e=…) belongs to Events for the
+  // people who manage events; an item this person doesn't have gives way to the next one, and at last to Home.
+  var menuKey = [new URLSearchParams(location.search).get('e') && document.body.getAttribute('data-menu-event'), activeKey, currentModule && currentModule.navElse, 'home']
+    .filter(function (k) { var m = k && findModule(k); return m && APP.nav.indexOf(m) !== -1 && canSee(m); })[0];
+
   function navLinkHTML(item) {
-    var current = item.key === activeKey ? ' aria-current="page"' : '';
+    var current = item.key === menuKey ? ' aria-current="page"' : '';
     var soon = item.href ? '' : '<span class="soon-tag">Soon</span>';
     return '<a class="nav-link" href="' + esc(hrefFor(item)) + '" data-label="' + esc(item.label) + '"' + current + '>' +
       icon(item.icon) + '<span class="nav-label">' + esc(item.label) + '</span>' + soon + '</a>';
@@ -503,6 +508,16 @@
   showTheme();
 
   /* ---- Behaviour --------------------------------------------------------- */
+  /** The side menu stays where it was from page to page, and the lit item always comes well into view */
+  function showActive() {
+    var link = sidebar.querySelector('[aria-current="page"]'), room = sidebar.clientHeight;
+    if (!link || !room) return;                               // phones: no side menu
+    var top = link.getBoundingClientRect().top - sidebar.getBoundingClientRect().top, head = sidebar.querySelector('.sidebar-top').offsetHeight;
+    if (top < head + 8 || top + link.offsetHeight > room * 0.85) sidebar.scrollTop += top - room * 0.4;
+  }
+  function keepMenuPlace() { try { sessionStorage.setItem('mscw.menuTop', String(sidebar.scrollTop)); } catch (e) { /* blocked */ } }
+  window.addEventListener('pagehide', keepMenuPlace);
+  window.addEventListener('resize', showActive);
   // Collapse / expand the sidebar (remembered between visits)
   var toggle = sidebar.querySelector('.sidebar-toggle');
   function setCollapsed(collapsed) {
@@ -516,9 +531,12 @@
     });
   }
   setCollapsed(store(STORE_COLLAPSED) === '1');
+  try { sidebar.scrollTop = Number(sessionStorage.getItem('mscw.menuTop')) || 0; } catch (e) { /* blocked */ }
+  showActive();
   toggle.addEventListener('click', function () {
     var collapsed = !app.classList.contains('is-collapsed');
     setCollapsed(collapsed);
+    showActive();
     store(STORE_COLLAPSED, collapsed ? '1' : '0');
   });
 

@@ -22,13 +22,13 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-39';
+var VERSION = 'mscw-ui-40';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
 
 var CORE_FILES = [
-  './', 'admin.html', 'admins.html', 'announcements.html', 'attendance.html', 'birthdays.html', 'breakouts.html',
+  './', 'activity.html', 'admin.html', 'admins.html', 'announcements.html', 'attendance.html', 'birthdays.html', 'breakouts.html',
   'calendar.html', 'checkin.html', 'colleagues.html', 'coming-soon.html', 'datacall.html', 'departments.html',
   'directory.html', 'duplicates.html', 'duties.html', 'events.html', 'id.html', 'index.html', 'meals.html',
   'meeting-notes.html', 'meetings.html', 'merchandise.html', 'messages.html', 'ministries.html', 'my-attendance.html',
@@ -47,7 +47,7 @@ var CORE_FILES = [
   'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/push.js', 'assets/js/qr.js', 'assets/js/idcard.js',
   'assets/js/register-words.js', 'assets/js/report-print.js', 'assets/js/resources.js', 'assets/js/review.js',
   'assets/js/scanner.js', 'assets/js/share.js', 'assets/js/shared.js', 'assets/js/statistics.js',
-  'assets/js/volunteers.js', 'assets/js/workforce.js', 'assets/js/pages/admin.js', 'assets/js/pages/admins.js',
+  'assets/js/volunteers.js', 'assets/js/workforce.js', 'assets/js/pages/activity.js', 'assets/js/pages/admin.js', 'assets/js/pages/admins.js',
   'assets/js/pages/announcements.js', 'assets/js/pages/attendance.js', 'assets/js/pages/birthdays.js',
   'assets/js/pages/breakouts.js', 'assets/js/pages/calendar.js', 'assets/js/pages/checkin.js',
   'assets/js/pages/colleagues.js', 'assets/js/pages/coming-soon.js', 'assets/js/pages/datacall.js',

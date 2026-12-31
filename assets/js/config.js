@@ -186,18 +186,20 @@ window.APP = {
     { key: 'duplicates',     label: 'Duplicate Records', icon: 'copy',     group: 'admin', roles: ['directorate'], href: 'duplicates.html' },
     { key: 'administration', label: 'Admin dashboard', icon: 'bar-chart', group: 'admin', roles: ['directorate'], href: 'admin.html' },
     // Who helps to run the app: church-wide access, and each department's leaders
-    { key: 'admins',         label: 'Admins and Access', icon: 'shield', group: 'admin', roles: ['directorate'], href: 'admins.html' }
+    { key: 'admins',         label: 'Admins and Access', icon: 'shield', group: 'admin', roles: ['directorate'], href: 'admins.html' },
+    // Who did what, and when (31 Dec 2026): read from the audit log, the Directorate only
+    { key: 'activity',       label: 'Activity History', icon: 'clock', group: 'admin', roles: ['directorate'], href: 'activity.html' }
   ],
 
   // Phone/tablet bottom bar: these, then "More" for everything else.
   // Notifications is the bell at the top right of every screen (30 Dec 2026).
   mobileNav: ['home', 'meetings', 'schedule', 'profile'],
 
-  // Actions that aren't menu items of their own ('nav' = which menu item to highlight).
+  // Actions that aren't menu items of their own ('nav' = which menu item to highlight, 'navElse' = the one for people without that item).
   extraModules: [
     // Check In (Step 2.5): people who record attendance. The database decides which events each may record.
     { key: 'checkin',        label: 'Check In',           icon: 'qr-code',  roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'checkin.html', nav: 'attendance' },
-    { key: 'event-register', label: 'Register for Event', icon: 'ticket',   roles: 'all', phase: 3, nav: 'events' },
+    { key: 'event-register', label: 'Register for Event', icon: 'ticket',   roles: 'all', phase: 3, nav: 'events', navElse: 'meetings' },
     { key: 'my-departments', label: 'My Departments',     icon: 'building', roles: 'all', href: 'profile.html#service', nav: 'profile' },
     { key: 'register',       label: 'Register',           icon: 'user',     roles: 'all', href: 'register.html' },
     { key: 'signin',         label: 'Sign in',            icon: 'lock',     roles: 'all', href: 'signin.html' }

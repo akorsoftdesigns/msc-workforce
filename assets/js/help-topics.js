@@ -106,6 +106,7 @@ window.HELP_TOPICS = [
     { q: 'How do I add my own date of birth, phone and address?', a: ['Open **My Profile**.', 'Tap **Add my details** (or **Edit my details**), fill in what you want and save.'], note: 'Only you can see them. Your name also goes on your Worker ID.', open: 'profile', also: 'birthday my details personal information update edit name', roles: ['directorate'] },
     { q: 'Who was suspended or on leave this year?', a: ['Open **Statistics** and go to **Suspended or on leave**.', 'It shows each person, how long, why, and how often they come since.'], open: 'statistics', also: 'suspension suspended leave break month', roles: ['directorate'] },
     { q: 'How do I get my own Worker ID?', a: ['Add your photo on **My Profile**.', 'Open **My Worker ID** and type the name for the card.'], open: 'id', also: 'directorate card', roles: ['directorate'] },
+    { q: 'How do I see who did what in the app?', a: ['Open **Activity History**.', 'Type a name, or choose a kind and a time.'], note: 'Only the Directorate can see it. Nobody can change or delete it.', open: 'activity', also: 'log audit changes record track history' },
     { q: 'How do I change the app’s settings?', a: ['Open **Settings**.', 'Tap **Change** beside a setting. **Recent changes** shows who changed what.'], open: 'settings', roles: ['directorate', 'it_admin'], also: 'reminder currency time zone' }
   ] }
 ];

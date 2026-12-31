@@ -309,7 +309,7 @@
       var a = (ownReg && ownReg.answers) || {}, chosen = d.profile.notify_choices || {};
       currentWorker = {
         id: null,
-        office: roleKeys.length > 0, photoPath: roleKeys.length ? d.profile.photo_path || '' : '',
+        profileId: user.id, office: roleKeys.length > 0, photoPath: roleKeys.length ? d.profile.photo_path || '' : '',
         notify: chosen.app || {}, notifyEmail: chosen.email || {},
         title: a.title || '', firstName: a.firstName || '', lastName: a.lastName || '', preferredName: a.preferredName || '',
         email: user.email, departmentId: deptId(a.departmentId),
