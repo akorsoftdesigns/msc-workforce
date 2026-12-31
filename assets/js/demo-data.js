@@ -522,6 +522,28 @@ window.DEMO = {
   ];
 })();
 
+/* Demo talk under announcements, and messages (30 Dec 2026, fictional). The
+   signed-in worker is w01; talk: { 'announcement|id' or 'message|id' }. */
+(function () {
+  var D = window.DEMO, ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+  var c = function (id, by, min, body, parent, tags) { return { tags: tags || [], id: id, authorId: by, at: ago(min), body: body, parentId: parent || null }; };
+  D.currentWorker.notify.message = true;
+  D.talk = {
+    'announcement|a3': { noted: ['w03', 'w04', 'w05', 'w06'], comments: [
+      c('k1', 'w05', 150, 'Noted, sir 👍🏿'), c('k2', 'w04', 120, 'Please can I swap January 17 with someone?'),
+      c('k3', 'w02', 95, 'Yes. @Bro. Tosan Mogbeyi can you take it?', 'k2', [{ id: 'w05', name: 'Bro. Tosan Mogbeyi' }]), c('k4', 'w05', 60, 'I can 🙌🏿', 'k2')] },
+    'announcement|a1': { noted: ['w02', 'w07', 'w08'], comments: [c('k5', 'w07', 900, 'Can we come with our children?')] },
+    'message|m1': { noted: ['w05'], comments: [c('k6', 'w04', 40, 'Should we bring the long HDMI cable too?'), c('k7', 'w02', 22, 'Yes please, both of them.', 'k6')] },
+    'message|m2': { noted: [], comments: [c('k8', 'w01', 170, 'Good evening, sir. Yes, I’ll be there by 7.'), c('k9', 'w02', 165, 'Thank you. Please bring the spare batteries 🔋')] },
+    'message|m3': { noted: ['w01'], comments: [] }
+  };
+  D.messages = [
+    { id: 'm1', kind: 'department', departmentId: 'mul', fromId: 'w02', body: 'Good morning, team. Sunday’s setup starts at 6:30am. Please come with your cables.', at: ago(75), unread: true },
+    { id: 'm2', kind: 'person', fromId: 'w02', toId: 'w01', body: 'Adaeze, can you operate camera 2 this Sunday?', at: ago(190), unread: true },
+    { id: 'm3', kind: 'team', departmentId: 'mul', teamId: 'mul-av', fromId: 'w02', body: 'The new microphones have arrived. We’ll test them on Thursday at 6pm.', at: ago(60 * 26), unread: false }
+  ];
+})();
+
 /* Step 3.3 · demo birthdays (fictional), counted from today so the
    Birthdays page always has some: Babatunde today, Idara in 2 days, w19 in 5,
    Tosan in 12. Onome in 3. Everyone is celebrated (27 Dec 2026). */

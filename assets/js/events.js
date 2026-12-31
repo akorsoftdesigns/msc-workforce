@@ -369,9 +369,13 @@
   /* ---- "My meetings and events" (Meetings page and the Home card) --------- */
   /** Events the signed-in person is invited to: 'upcoming' (with those in
       progress, soonest first), 'past' (most recent first) or 'cancelled'. */
+  /** The Directorate sees every meeting and event, invited or not, drafts too */
+  function seesAll() { return !!window.MSCW && window.MSCW.role === 'directorate'; }
   function myEvents(which) {
-    var list = (DEMO.events || []).filter(invitedToMe).filter(function (e) {
+    var all = seesAll();
+    var list = (DEMO.events || []).filter(function (e) { return all || invitedToMe(e); }).filter(function (e) {
       var st = status(e);
+      if (st === 'draft') return all && which === 'upcoming';
       if (which === 'past') return st === 'completed';
       if (which === 'cancelled') return st === 'cancelled';
       return st === 'upcoming' || st === 'in_progress';
@@ -387,7 +391,8 @@
     var esc = window.MSC.esc, icon = window.icon, T = APP.events || {}, F = T.formats || {}, S = T.statuses || {};
     var st = status(e), first = firstStart(e);
     var pills = st === 'in_progress' ? '<span class="pill status-pill status-active">' + esc(S.in_progress || 'In progress') + '</span>'
-      : st === 'cancelled' ? '<span class="pill status-pill status-suspended">' + esc(S.cancelled || 'Cancelled') + '</span>' : '';
+      : st === 'cancelled' ? '<span class="pill status-pill status-suspended">' + esc(S.cancelled || 'Cancelled') + '</span>'
+      : st === 'draft' ? '<span class="pill status-pill status-pending">' + esc(S.draft || 'Draft') + '</span>' : '';
     if (e.rescheduled && st !== 'cancelled' && st !== 'completed') pills += ' <span class="pill status-pill status-pending">' + esc(S.rescheduled || 'Rescheduled') + '</span>';
     var place = e.format === 'virtual' ? (F.virtual || 'Online')
       : e.location + (e.format === 'hybrid' ? ', or online' : '');
@@ -414,6 +419,7 @@
       (date ? '<span class="meeting-date" aria-hidden="true"><span class="meeting-day">' + (+date.date.slice(8)) + '</span>' +
         '<span class="meeting-month">' + esc(monthFmt.format(first)) + '</span></span>' : '') +
       '<div class="meeting-body"><h3 class="meeting-title">' + esc(e.title) + '</h3>' + (pills ? ' ' + pills : '') + (full ? '' : ' ' + replyPill(e)) +
+      (seesAll() ? '<p class="meeting-meta">' + icon('building') + ' ' + esc(groupName(e)) + '</p>' : '') +
       '<p class="meeting-meta">' + icon('calendar') + ' ' + esc(when(e)) + '</p>' +
       '<p class="meeting-meta">' + icon(e.format === 'virtual' ? 'video' : 'map-pin') + ' ' + esc(place) + '</p>' +
       more + '</div></li>';
@@ -548,7 +554,7 @@
   }
 
   window.EV = {
-    myEvents: myEvents, meetingHTML: meetingHTML,
+    myEvents: myEvents, seesAll: seesAll, meetingHTML: meetingHTML,
     replyOf: replyOf, myReply: myReply, replyCounts: replyCounts, placesTaken: placesTaken, placesText: placesText,
     registrationClosed: registrationClosed, isFull: isFull, canReply: canReply, replyProblem: replyProblem,
     seriesDates: seriesDates, ruleText: ruleText, series: series, repeatsText: repeatsText, shiftSessions: shiftSessions,

@@ -24,6 +24,12 @@
     cancelled: 'None of your meetings or events has been cancelled.'
   };
 
+  if (EV.seesAll()) {   // the Directorate: every department's meetings
+    document.querySelector('.page-head .lead').textContent = 'Every meeting and event, from every department.';
+    document.getElementById('meeting-list-title').textContent = 'All meetings and events';
+    EMPTY = { upcoming: 'No upcoming meetings or events yet.', past: 'No past meetings or events yet.', cancelled: 'No meeting or event has been cancelled.' };
+  }
+
   function render() {
     var which = showSel.value, events = EV.myEvents(which);
     count.textContent = events.length ? events.length + (events.length === 1 ? ' meeting or event' : ' meetings and events') : '';

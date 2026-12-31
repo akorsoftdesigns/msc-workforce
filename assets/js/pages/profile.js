@@ -88,7 +88,7 @@
   var reviews = M.canSee(M.findModule('registrations') || { roles: [] });
   if (listEl) {
     listEl.innerHTML = Object.keys(kinds).filter(function (k) {
-      return kinds[k].choice && (kinds[k].office ? reviews : !w.office);
+      return kinds[k].choice && (kinds[k].office ? reviews : kinds[k].officeToo || !w.office);
     }).map(function (k) {
       var t = window.MSC.esc(kinds[k].choice), box = function (way, word) {
         return '<td><label class="switch"><input type="checkbox" role="switch" data-way="' + way + '" data-kind="' + k + '"' + (ways[way][k] !== false ? ' checked' : '') +

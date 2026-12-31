@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-30';
+var VERSION = 'mscw-ui-31';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
@@ -31,7 +31,7 @@ var CORE_FILES = [
   './', 'admin.html', 'admins.html', 'announcements.html', 'attendance.html', 'birthdays.html', 'breakouts.html',
   'calendar.html', 'checkin.html', 'colleagues.html', 'coming-soon.html', 'datacall.html', 'departments.html',
   'directory.html', 'duplicates.html', 'duties.html', 'events.html', 'id.html', 'index.html', 'meals.html',
-  'meeting-notes.html', 'meetings.html', 'merchandise.html', 'ministries.html', 'my-attendance.html',
+  'meeting-notes.html', 'meetings.html', 'merchandise.html', 'messages.html', 'ministries.html', 'my-attendance.html',
   'notifications.html', 'payments.html', 'profile.html', 'register.html', 'registrations.html', 'reports.html',
   'resources.html', 'schedule.html', 'settings.html', 'signin.html', 'statistics.html', 'teams.html',
   'volunteer.html',
@@ -40,10 +40,11 @@ var CORE_FILES = [
   'assets/icons/apple-touch-icon.png', 'assets/images/welcome-worship.webp', 'assets/vendor/supabase-2.121.0.js',
   'assets/js/theme.js', 'assets/js/admin-ui.js', 'assets/js/app.js', 'assets/js/attendance.js', 'assets/js/auth.js',
   'assets/js/birthdays.js', 'assets/js/breakouts.js', 'assets/js/celebrate.js', 'assets/js/config.js',
-  'assets/js/data.js', 'assets/js/datacall.js', 'assets/js/demo-data.js', 'assets/js/duties.js',
+  'assets/js/data.js', 'assets/js/datacall.js', 'assets/js/demo-data.js', 'assets/js/duties.js', 'assets/js/emoji.js',
+  'assets/js/emoji-data.js', 'assets/js/talk.js', 'assets/js/pages/messages.js',
   'assets/js/events.js', 'assets/js/icons.js', 'assets/js/ics.js', 'assets/js/install.js', 'assets/js/location.js',
   'assets/js/meals.js', 'assets/js/meeting-notes.js', 'assets/js/merch.js', 'assets/js/offline.js',
-  'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/push.js', 'assets/js/qr.js',
+  'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/push.js', 'assets/js/qr.js', 'assets/js/idcard.js',
   'assets/js/register-words.js', 'assets/js/report-print.js', 'assets/js/resources.js', 'assets/js/review.js',
   'assets/js/scanner.js', 'assets/js/share.js', 'assets/js/shared.js', 'assets/js/statistics.js',
   'assets/js/volunteers.js', 'assets/js/workforce.js', 'assets/js/pages/admin.js', 'assets/js/pages/admins.js',

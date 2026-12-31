@@ -299,6 +299,9 @@
     document.getElementById('w-lead').textContent = [w.lite ? '' : w.regNo || 'No registration number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');
 
     var actions = '';
+    if (w.id !== me.id && !w.lite && !w.setupPending && w.registration === 'approved' && w.status === 'active' && WF.covers(role, 'postAnnouncements', w)) {
+      actions += '<a class="btn btn-primary" href="messages.html?to=' + encodeURIComponent(w.id) + '">' + icon('message-circle') + 'Message</a>';
+    }
     if (canChangeStatus(w)) actions += '<button class="btn btn-outline" type="button" id="change-status" data-act="status|' + esc(w.id) + '">' + icon('pencil') + 'Change status</button>';
     var official = w.registration === 'approved' && w.status === 'active', mine = official && headOver(w);
     if (official && WF.can(role, 'manageDepartments') && placesOf(w).length) {

@@ -163,10 +163,30 @@
   const door = (key, t) => `<button type="button" class="door ${key}" data-door="${key}">${t}${icon('arrow-right')}</button>`;
   const SAMPLES = () => `<div class="eg">${[['', 'Like this'], ['shades', 'No sunglasses'], ['group', 'Just you'], ['far', 'Not dark or far']].map(([k, t]) => `<figure${k ? '' : ' class="yes"'}><div>${face(k)}</div><figcaption>${t}</figcaption></figure>`).join('')}</div>`;
   const pickBtn = (id, look, ic, words, cam) => `<input type="file" id="${id}" accept="image/*"${cam ? ' capture="user"' : ''} aria-describedby="photo-note"><label for="${id}" class="${look}">${icon(ic)}${words}</label>`;
-  /** An office account (a role, no worker record) adding its own photo: nobody checks it, and there's no Worker ID */
+  /** An office account (a role, no worker record) adding its own photo: nobody checks it */
   const office = () => !!(worker && worker.office);
+  /** Change photo, opened from the profile or Home: first the photo they have now (photo.now), to change, adjust or delete */
+  const having = () => at === 'newphoto' && !!photo.url && !!photo.now;
+  function nowArea() {
+    return `<div class="face now"><div class="pic"><img src="${esc(photo.url)}" alt="Your photo now"></div>` + (photo.sure
+      ? `<p class="sure" role="alert"><b>Delete your photo?</b><br>You won’t be able to open your Worker ID until you add another one.</p><button type="button" class="go" data-delete="yes">Yes, delete it</button><button type="button" class="pick" data-delete="no">Keep my photo</button>`
+      : pickBtn('photo', 'go', 'upload', 'Change photo') + (I.isPhone() ? pickBtn('snap', 'pick', 'camera', 'Take a new photo', 1) : '') +
+        `<div class="two"><button type="button" class="pick" data-adjust>${icon('turn-right')}Adjust</button><button type="button" class="pick bin" data-delete="ask">${icon('trash')}Delete</button></div>`) +
+      `</div><p class="sr-only" id="photo-note">${office() ? 'A clear picture of your face.' : 'The Workers’ Directorate checks every new photo.'}</p>`;
+  }
+  /** The next screen must show the change: the offline helper drops what it holds (as data.js does) */
+  const freshNext = () => { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({ type: 'forget' }); };
+  function deletePhoto(btn) {
+    btn.disabled = true; btn.textContent = 'Deleting…';
+    return (LIVE ? rpc('delete_my_photo').then(old => { if (old) db.storage.from('worker-photos').remove([old]).then(() => {}, () => {}); }) : Promise.resolve()).then(() => {
+      freshNext();
+      try { localStorage.removeItem('mscw.offline.id'); } catch (e) { /* no offline copy */ }   // no photo, no Worker ID, offline either
+      photo = { url: '', saved: false, note: '', gone: true }; source = view = null; draw(true);
+    }).catch(err => { photo.sure = false; draw(false, plain(err)); });
+  }
   function photoArea() {
     if (crop) return cropArea();
+    if (having()) return nowArea();
     return `<div class="face">${photo.url ? `<div class="pic"><img src="${esc(photo.url)}" alt="Your photo"></div>`   : `<label for="photo" class="drop" aria-hidden="true">${icon('camera')}<b>Add photo</b></label>`}
       ${photo.url ? '<div class="two"><button type="button" class="pick" data-adjust>' + icon('turn-right') + 'Adjust</button>' + pickBtn('photo', 'pick', 'upload', 'Change') + '</div>'
         : pickBtn('photo', 'go', 'upload', 'Upload a photo') + (I.isPhone() ? pickBtn('snap', 'pick', 'camera', 'Take a photo', 1) : '')}</div>
@@ -252,7 +272,7 @@
     goodnews: { big: 1, full: 1, icon: 'check-circle', conf: 1, h: () => `Congratulations, ${me()}!`, p: () => 'The Workers’ Directorate has approved you. Welcome to the MSC Workforce!', next: 'Thank you!',
       act: () => { const then = d._then; d.cheered = true; delete d._then; if (then) { at = then; return 'stay'; } } },
     approved: { big: 1, foot: () => safe('smartphone', 'Have a clear photo of your face ready, or take one with your phone.'), icon: 'heart', h: () => `Let’s finish up, ${me()}.`, p: () => 'Just a few more details, then your homepage opens.', next: 'Let’s go' },
-    photo: { tall: 1, h: () => crop ? 'Make it fit the ring.' : photo.url && office() ? 'Looking good!' : photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => crop ? 'Move, zoom or turn it until your face fills the ring.' : photo.url && office() ? 'Your new photo is saved.' : photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : office() ? 'It shows at the top of every screen.' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => crop || photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], get next() { return crop ? 'Use this photo' : 'Yes, that’s me!'; }, hide: () => !photo.url && !crop, act: () => { if (crop) return savePhoto(); } },
+    photo: { tall: 1, h: () => crop ? 'Make it fit the ring.' : having() ? 'Your photo' : photo.url && office() ? 'Looking good!' : photo.url ? fill(said[0]) : photo.note ? 'Add another photo.' : 'Add your photo.', p: () => crop ? 'Move, zoom or turn it until your face fills the ring.' : having() ? (photo.waiting ? 'The Workers’ Directorate is still checking this one.' : 'This is what people see now.') : photo.gone ? 'Your photo is deleted. You can add another one here.' : photo.url && office() ? 'Your new photo is saved.' : photo.url ? fill(said[1]) : photo.note ? 'The Workers’ Directorate said: “' + photo.note + '”' : office() ? 'It shows at the top of every screen.' : `We’d love to see your ${FACE()} face, ${me()}! It goes on your Worker ID.`, a: photoArea, ok: () => crop || photo.saved ? '' : ['photo', 'Add your photo to carry on. We can’t wait to see you!'], get next() { return crop ? 'Use this photo' : 'Yes, that’s me!'; }, hide: () => !crop && (!photo.url || having()), act: () => { if (crop) return savePhoto(); } },
     phone: { foot: () => verse('Bear ye one another’s burdens.', 'Galatians 6:2'), h: () => 'What’s your phone number?', p: () => 'We’d love to be able to reach you, superstar!', a: phoneBox, save: () => readPhone(), ok: () => readPhone(true) ? '' : ['number', val('number') ? 'That number doesn’t look right. Check the country and the digits.' : 'Enter a phone number we can call.'] },
     street: { h: () => 'Where do you live?', p: () => `Thanks, ${bro()}. Only the Workers’ Directorate will see this.`, a: addressBoxes,
       ok: () => need('street', 'Enter your street address, or tap “I’d rather not say”.') || need('city', 'Enter your city.') || need('state', 'Choose your state.') || (ZIP.test(val('zip')) ? '' : ['zip', 'Enter your ZIP code, such as 20877.']),
@@ -369,6 +389,7 @@
   /** What Back does on this page; null on the few pages with nothing before them (welcome, approved…). */
   function goBack() {
     const p = page(), i = list().indexOf(at);
+    if (at === 'newphoto' && photo.sure) return () => { photo.sure = false; draw(true); };
     if (crop) return () => { crop = null; draw(true); };      // leave the photo as it was
     if (edit) return () => { edit = false; at = CHECKPAGE[stage]; draw(true); };
     if (p.back) return p.back();
@@ -436,7 +457,7 @@
   root.addEventListener('submit', e => {
     e.preventDefault();
     const p = page(), b = root.querySelector('button.go:not([type])'), bad = p.ok && p.ok();
-    if (b && b.disabled) return;
+    if (!b || b.disabled) return;   // Enter on a page with no main button does nothing
     if (bad) { complain(bad); return; }
     const secret = { pass: val('pass'), otp: val('otp') };
     collect();
@@ -470,6 +491,12 @@
     if (!b) return;
     const x = b.dataset;
     if ('keep' in x) { photo.kept = true; draw(false); root.querySelector('[data-keep]').focus({ preventScroll: true }); return; }
+    if (x.delete) {
+      if (x.delete === 'yes') { deletePhoto(b); return; }
+      photo.sure = x.delete === 'ask'; draw(false);
+      root.querySelector(photo.sure ? '[data-delete="no"]' : '[data-delete="ask"]').focus({ preventScroll: true });
+      return;
+    }
     if ('adjust' in x) { openCrop(source || photo.url, view).catch(err => complain([null, plain(err)])); return; }
     if (x.turn) { turnBy(+x.turn); return; }
     if (x.zoom) { zoomTo(crop.z + +x.zoom); return; }
@@ -655,6 +682,7 @@
         .then(() => rpc(office() ? 'set_office_photo' : 'set_my_photo', { p_path: path }))
         .then(old => { if (old) store.remove([old]).then(() => {}, () => {}); });
     }).then(() => {
+      freshNext();
       photo = { url: URL.createObjectURL(blob), saved: true, note: '' };
       crop = null; view = placed;
       compliment();
@@ -717,8 +745,7 @@
         if (r[2]) {                                   // a role holder who isn't a worker
           if (location.hash !== '#photo') { home(); return; }
           worker = { id: user.id, office: true };
-          go('single', 'newphoto');
-          return;
+          return first(db.from('profiles').select('photo_path').eq('id', user.id).limit(1)).then(p => showNow(p && p.photo_path));
         }
         const x = reg && reg.answers;
         if (x && reg.status !== 'approved' && reg.status !== 'linked') {
@@ -740,6 +767,15 @@
     }).catch(err => { if (window.console) console.error(err); go('single', 'trouble'); }).then(() => 'gone');
   }
 
+  /** The Change photo page, with the photo they have now if there is one */
+  function showNow(path, waiting) {
+    const open = () => go('single', 'newphoto');
+    if (!path) return open();
+    return db.storage.from('worker-photos').download(path).then(f => {
+      if (f.data) Object.assign(photo, { url: URL.createObjectURL(f.data), saved: true, now: true, waiting: !!waiting });
+    }).catch(() => {}).then(open);
+  }
+
   function part2() {
     d.first = worker.first_name; d.gender = (reg && reg.answers && reg.answers.gender) || (/^(Sis|Mrs|Miss|Ms)/.test(worker.title) ? 'Female' : 'Male');
     d.called = worker.title ? 'title' : 'name';
@@ -757,11 +793,11 @@
       depts = r[0].map(x => Object.assign(x, { teams: r[1].filter(t => t.department_id === x.id).map(t => t.name) }));
       const ph = r[2];
       photo.note = ph && ph.status === 'removed' ? ph.note : '';
-      const show = ph && ph.path && !wantsPhoto ? db.storage.from('worker-photos').download(ph.path).then(f => {
+      const show = ph && ph.path && !(wantsPhoto && !worker.setup_pending) ? db.storage.from('worker-photos').download(ph.path).then(f => {
         if (f.data) { photo.url = URL.createObjectURL(f.data); photo.saved = true; compliment(); }
       }) : Promise.resolve();
       return show.then(() => {
-        if (wantsPhoto && !worker.setup_pending) { go('single', 'newphoto'); return; }
+        if (wantsPhoto && !worker.setup_pending) return showNow(ph && ph.path, ph && ph.status === 'waiting');
         const k = kept('more'), who = { first: d.first, gender: d.gender, called: d.called, serving: d.serving };
         if (!k) { d = Object.assign({ also: [] }, who); go('more', 'goodnews'); return; }
         Object.assign(k.d, who);

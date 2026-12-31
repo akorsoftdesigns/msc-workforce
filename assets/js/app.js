@@ -61,6 +61,12 @@
   // 'info' = still pending, and the Directorate has asked for more information.
   var statusParam = new URLSearchParams(location.search).get('status');
   if (APP.dataMode !== 'connected' && ['active', 'pending', 'suspended'].indexOf(statusParam) !== -1) worker.status = statusParam;
+  if (APP.dataMode !== 'connected' && statusParam === 'nophoto') { worker.photo = ''; worker.photoPath = ''; }
+  // ?role=directorate&status=office: the Directorate's own account (no worker record)
+  if (APP.dataMode !== 'connected' && statusParam === 'office') {
+    worker = DEMO.currentWorker = { id: null, office: true, status: 'active', registration: 'pending', regNo: '', notify: {}, notifyEmail: {}, secondaryDepartments: [], ministries: [], consents: {},
+      photo: APP.officePhoto, photoPath: 'demo', officeCard: { name: 'Samuel Adeyemi', number: 'MSC-DIR-0001', token: 'demo-directorate-0001' } };
+  }
   if (APP.dataMode !== 'connected' && statusParam === 'info') {
     worker.status = 'pending';
     worker.registrationStatus = 'info_needed';
@@ -101,6 +107,9 @@
     };
   }
   var info = workerInfo(worker);
+  /** The Worker ID opens only with a photo on it (the database holds back the QR code too) */
+  info.hasPhoto = worker.photoStatus !== 'removed' && !!(worker.photo || worker.photoPath);
+  if (APP.dataMode === 'connected' && !info.hasPhoto) try { localStorage.removeItem('mscw.offline.id'); } catch (e) { /* no storage: no offline copy either */ }
 
   /* ---- Markup builders --------------------------------------------------- */
   function countBadge() {
@@ -114,22 +123,50 @@
         return w && !w.mergedInto && w.status === 'active' && !w.setupPending && (w.idPending ? w.photoStatus !== 'removed' : w.photoStatus === 'waiting');
       }).length;
   }
-  function waitingBadge() {
-    var n = waitingCount();
-    return '<span class="count-badge" data-waiting' + (n ? '' : ' hidden') + '>' + n + '<span class="sr-only"> waiting for you</span></span>';
+  /* The bell at the top right is the only counter in the app (30 Dec 2026). The app's icon on
+     the phone follows it: alerts already read leave the phone's tray, because Android counts
+     those on the icon, and an iPhone gets the same number as the bell. */
+  function phoneIcon(n) {
+    try {
+      if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(function () {});
+      if (!n && navigator.clearAppBadge) navigator.clearAppBadge().catch(function () {});
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg || !reg.getNotifications) return;
+        return reg.getNotifications().then(function (shown) {
+          if (!shown.length) return;
+          var db = window.MSCSave && window.MSCSave.client();
+          if (!n || !db) { if (!n) shown.forEach(function (x) { x.close(); }); return; }
+          return db.rpc('my_notifications', { p_limit: 200 }).then(function (r) {   // an alert's tag is its notification's id
+            var open = (r.data || []).filter(function (x) { return !x.read_at; }).map(function (x) { return x.id; });
+            if (!r.error) shown.forEach(function (x) { if (open.indexOf(x.tag) === -1) x.close(); });
+          });
+        });
+      }).catch(function () {});
+    } catch (e) { /* not on this device */ }
   }
-  // A decision was saved: the numbers follow
-  document.addEventListener('mscw:saved', function () {
-    var n = waitingCount();
-    document.querySelectorAll('[data-waiting]').forEach(function (b) { b.hidden = !n; b.firstChild.nodeValue = n; });
-  });
+  /** The bell shows n unread; the phone's icon follows */
+  function setUnread(n) {
+    unread = n; DEMO.unreadNotifications = n;
+    document.querySelectorAll('.header-bell').forEach(function (a) {
+      var b = a.querySelector('.count-badge');
+      if (b) b.remove();
+      if (n) a.insertAdjacentHTML('beforeend', countBadge());
+    });
+    phoneIcon(n);
+  }
+  /** Asks the database again: when the app comes back on screen, or something was read elsewhere */
+  function refreshUnread() {
+    var db = window.MSCSave && window.MSCSave.client();
+    if (db) db.rpc('unread_notifications').then(function (r) { if (!r.error) setUnread(Number(r.data) || 0); }, function () {});
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshUnread(); });
+  if (window.MSCSave && window.MSCSave.client()) phoneIcon(unread);
 
   function navLinkHTML(item) {
     var current = item.key === activeKey ? ' aria-current="page"' : '';
     var soon = item.href ? '' : '<span class="soon-tag">Soon</span>';
-    var badge = item.key === 'notifications' ? countBadge() : item.key === 'registrations' ? waitingBadge() : '';
     return '<a class="nav-link" href="' + esc(hrefFor(item)) + '" data-label="' + esc(item.label) + '"' + current + '>' +
-      icon(item.icon) + '<span class="nav-label">' + esc(item.label) + '</span>' + soon + badge + '</a>';
+      icon(item.icon) + '<span class="nav-label">' + esc(item.label) + '</span>' + soon + '</a>';
   }
 
   function navGroupsHTML(items, idPrefix) {
@@ -233,7 +270,7 @@
         '<span>' + esc(item.label.replace(/^My /, '')) + '</span></a></li>';
     }).join('') +
     '<li><button class="bottom-link' + (moreActive ? ' is-active' : '') + '" type="button" aria-haspopup="dialog" aria-controls="more-sheet">' +
-      '<span class="bottom-icon">' + icon('menu') + (moreItems.some(function (i) { return i.key === 'registrations'; }) ? waitingBadge() : '') + '</span><span>More</span></button></li></ul></div>';
+      '<span class="bottom-icon">' + icon('menu') + '</span><span>More</span></button></li></ul></div>';
 
   /* Main screens vs inner screens (phone and tablet).
      Main screens are the ones in the bottom bar (APP.mobileNav), opened at their
@@ -291,26 +328,20 @@
     var startAt = (!reduceMotion && lastTab >= 0 && lastTab < tabCount) ? lastTab : markIndex;
     indicator.style.setProperty('--tab', startAt);
     var settle = function () { bottom.classList.add('is-settled'); };   // icon rises into the circle
-    var land = function () {                                            // the circle has arrived: rise and bounce
-      if (bottom.classList.contains('is-settled')) return;
-      settle();
-      bottom.classList.add('is-landing');
-      setTimeout(function () { bottom.classList.remove('is-landing'); }, 800);
-    };
     if (startAt !== markIndex) {
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           bottom.classList.add('is-sliding');
           indicator.style.setProperty('--tab', markIndex);
-          indicator.addEventListener('transitionend', land, { once: true });
-          setTimeout(land, 450);                                       // in case no transitionend
+          indicator.addEventListener('transitionend', settle, { once: true });
+          setTimeout(settle, 450);                                       // in case no transitionend
         });
       });
     } else {
       settle();
     }
-    // A tab bounces when touched. The one you're on stays put: it bounces and goes back to the top.
-    bottom.addEventListener('pointerdown', function (e) { var tab = e.target.closest('.bottom-link'); if (tab) bounce(tab); });
+    // Going to another tab: the circle just slides. The tab you're on bounces when touched and goes back to the top.
+    bottom.addEventListener('pointerdown', function (e) { var tab = e.target.closest('.bottom-link'); if (tab && tab.matches('[aria-current="page"], .is-active')) bounce(tab); });
     bottom.addEventListener('click', function (e) {
       var tab = e.target.closest('a[aria-current="page"]');
       if (!tab || isInner) return;
@@ -323,7 +354,6 @@
 
   function bounce(tab) {
     [tab].concat(tab.matches('[aria-current="page"], .is-active') ? [bottom] : []).forEach(function (el) {
-      bottom.classList.remove('is-landing');
       el.classList.remove('is-bouncing'); void el.offsetWidth; el.classList.add('is-bouncing');
     });
   }
@@ -511,6 +541,8 @@
     denied: !!denied,      // page scripts stop when true
     canSee: canSee,
     waitingCount: waitingCount,
+    setUnread: setUnread,          // the bell shows this many unread
+    refreshUnread: refreshUnread,
     findModule: findModule,
     hrefFor: hrefFor,
     esc: esc,

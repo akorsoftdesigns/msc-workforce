@@ -560,11 +560,26 @@ body:has(.big):not(:has(.full)) .shots::after { background: linear-gradient(rgba
 .reg .tall .eg { max-width: 420px; margin-inline: auto; }
 @media (max-width: 999.98px) {
   body:has(.tall) .shots { display: none; }
-  .reg .reg-page.tall .say { min-height: 10vh; min-height: 10svh; padding-bottom: 8px; justify-content: center; }
-  .reg .reg-page.tall .ans { min-height: 90vh; min-height: 90svh; padding-top: 24px !important; }
+  /* Only the Back arrow stays above it: with the phone's own top strip that makes 90% of the glass (user, 30 Dec 2026) */
+  .reg .reg-page.tall { --above: calc(56px + env(safe-area-inset-top, 0px)); }
+  .reg .reg-page.tall .say { min-height: var(--above); padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; justify-content: center; }
+  .reg .reg-page.tall .ans { min-height: calc(100vh - var(--above)); min-height: calc(100svh - var(--above)); padding-top: 24px !important; }
 }
 @media (min-width: 1000px) {
   .reg .tall { --ring: clamp(200px, 100svh - 2 * var(--seat) - 480px, 400px); --drop: clamp(120px, 100svh - 2 * var(--seat) - 640px, 260px); }
   .reg .ask { max-width: 420px; }
   .reg .reg-page.tall .say { padding-bottom: 0; }
+}
+
+/* My photo: the photo they have now, with Change, Adjust and Delete */
+.reg .now { width: 100%; max-width: 420px; margin-inline: auto; }
+.reg .tall .now .pic { width: min(100%, var(--ring), 340px); }
+.reg .now .bin { color: var(--coral-text); }
+.reg .now .sure { margin: 0; color: var(--text); text-align: center; line-height: 1.5; }
+.reg .now .sure b { color: var(--ink); font-size: 1.125rem; }
+.reg .now .pick:not(.two .pick) { justify-content: center; }
+/* Phones and tablets: heading, photo and buttons sit in the middle of the tall sheet */
+@media (max-width: 999.98px) {
+  .reg .reg-page.tall .ans > .ask { margin-top: auto; }
+  .reg .reg-page.tall .ans > form { margin-bottom: auto; }
 }

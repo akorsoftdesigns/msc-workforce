@@ -27,7 +27,7 @@
     return new Date(p.on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   }
   function commentHTML(c, p) {
-    return '<li class="bd-wish"><span class="bd-wish-face">' + WF.face(Object.assign({}, c, { id: c.authorId })) + '</span><div class="bd-wish-main"><div class="bd-bubble"><b>' + esc(named(c)) + '</b><p>' + esc(c.body) + '</p></div>' +
+    return '<li class="bd-wish"><span class="bd-wish-face">' + WF.face(Object.assign({}, c, { id: c.authorId })) + '</span><div class="bd-wish-main"><div class="bd-bubble"><b>' + esc(named(c)) + '</b><p' + (/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{1F1E6}-\u{1F1FF}\u200D\uFE0F\s]){1,14}$/u.test(c.body) ? ' class="is-emoji"' : '') + '>' + esc(c.body) + '</p></div>' +
       '<p class="bd-wish-foot"><span>' + esc(agoText(c.at)) + '</span>' + (c.canRemove ? '<button class="btn-link" type="button" data-unwish="' + esc(c.id) + '">Delete<span class="sr-only"> the wish from ' + esc(named(c)) + '</span></button>' : '') + '</p></div></li>';
   }
   function postHTML(p) {
@@ -40,7 +40,7 @@
         (p.comments.length ? '<ul class="bd-wishes" role="list">' + p.comments.map(function (c) { return commentHTML(c, p); }).join('') + '</ul>' : '<p class="hint">' + (p.canComment && !p.isMe ? 'Be the first to celebrate ' + esc(name) + '.' : 'No wishes yet.') + '</p>') +
         (!p.canComment ? '' : (p.isMe ? '' : '<div class="bd-quick">' + (window.APP.birthdays.quick || []).map(function (q) { return '<button type="button" class="bd-chip" data-quick="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>') +
           '<form class="bd-form" novalidate><label class="sr-only" for="w-' + esc(p.workerId) + '">' + (p.isMe ? 'Your reply' : 'Your wish for ' + esc(name)) + '</label>' +
-          '<input class="input" id="w-' + esc(p.workerId) + '" type="text" maxlength="' + BD.MAX + '" autocomplete="off" placeholder="' + (p.isMe ? 'Say thank you' : 'Write a birthday wish') + '">' +
+          '<div class="bd-field"><input class="input" id="w-' + esc(p.workerId) + '" type="text" maxlength="' + BD.MAX + '" autocomplete="off" placeholder="' + (p.isMe ? 'Say thank you' : 'Write a birthday wish') + '">' + window.EMO.button('w-' + p.workerId) + '</div>' +
           '<button class="btn btn-primary" type="submit" aria-label="Post your ' + (p.isMe ? 'reply' : 'wish') + '">' + icon('send') + '</button></form>') +
         '<p class="hint bd-who">' + icon('users') + ' Only ' + esc(p.department || 'the same department') + ' can see and write here.</p></div>') + '</article>';
   }

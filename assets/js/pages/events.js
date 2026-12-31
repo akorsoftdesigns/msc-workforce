@@ -561,8 +561,8 @@
     var scope = isNew ? null : scopeField(e, 'edit');
     if (scope) fields.unshift(scope);
     if (stored === 'draft') {
-      fields.push({ name: 'publish', label: 'Publish now', type: 'checkbox', value: false,
-        hint: 'Leave unticked to save it as a draft that only organisers can see.' });
+      fields.push({ name: 'publish', label: 'Publish now', type: 'checkbox', value: isNew,
+        hint: 'Untick to save it as a draft that only organisers and the Directorate can see.' });
     }
 
     UI.openForm({

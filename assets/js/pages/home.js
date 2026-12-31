@@ -15,6 +15,27 @@
 
   // (Name, registration number etc. marked data-worker are filled by app.js.)
 
+  // A church picture behind the blue card: the next one each time Home opens or the app comes back
+  var hero = document.getElementById('hero-photo'), pictures = window.APP.heroPictures || [], HERO = 'mscw.hero';
+  function nextPicture() {
+    var i = -1;
+    try { i = parseInt(localStorage.getItem(HERO), 10); } catch (e) { /* not remembered */ }
+    i = i >= 0 ? (i + 1) % pictures.length : Math.floor(Math.random() * pictures.length);
+    try { localStorage.setItem(HERO, i); } catch (e) { /* not remembered */ }
+    var img = new Image();
+    img.alt = ''; img.style.objectPosition = pictures[i][1];
+    img.onload = function () {
+      hero.appendChild(img); void img.offsetWidth;
+      hero.querySelectorAll('img').forEach(function (x) { x.classList.toggle('is-on', x === img); if (x !== img) setTimeout(function () { x.remove(); }, 1000); });
+    };
+    img.src = 'assets/images/hero-' + pictures[i][0] + '.webp';     // no picture (offline): the plain blue stays
+  }
+  if (hero && pictures.length) {
+    nextPicture();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) nextPicture(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) nextPicture(); });
+  }
+
   // Photo taken down, or the Worker ID still with the Directorate
   var noticeEl = document.getElementById('home-notice');
   if (noticeEl && (w.photoStatus === 'removed' || w.idPending)) {
@@ -43,7 +64,19 @@
     document.getElementById('id-banner-number').hidden = true;
     var link = document.getElementById('id-banner-link'), regs = M.findModule('registrations');
     link.hidden = !regs || !M.canSee(regs);
-    if (!link.hidden) { link.href = M.hrefFor(regs); link.innerHTML = window.icon('clipboard') + ' Open Registrations'; }
+    if (w.officeCard) {                                      // the Directorate has a Worker ID too (id.js)
+      link.hidden = false;
+      if (w.officeCard.number) {
+        var num = document.getElementById('id-banner-number'); num.hidden = false; num.querySelector('strong').textContent = w.officeCard.number;
+      }
+    } else if (!link.hidden) { link.href = M.hrefFor(regs); link.innerHTML = window.icon('clipboard') + ' Open Registrations'; }
+  }
+
+  // No photo, no Worker ID (id.js): the button leads to adding one
+  if ((!w.office || w.officeCard) && !info.hasPhoto) {
+    var add = document.getElementById('id-banner-link');
+    add.href = 'register.html#photo';
+    add.innerHTML = window.icon('camera') + ' Add my photo';
   }
 
   // "My service" card
@@ -65,7 +98,7 @@
   if (checklist) {
     var items = [
       { done: true, text: 'Registration approved' },
-      { done: !!w.photo || (!!w.photoStatus && w.photoStatus !== 'removed'), text: w.photo || (w.photoStatus && w.photoStatus !== 'removed') ? 'Photo added' : 'Add a photo for your Worker ID', link: 'register.html#photo' },
+      { done: !!w.photo || (!!w.photoStatus && w.photoStatus !== 'removed'), text: w.photo || (w.photoStatus && w.photoStatus !== 'removed') ? 'Photo added' : 'Add a photo to open your Worker ID', link: 'register.html#photo' },
       { done: !!info.birthday, text: info.birthday ? 'Date of birth added' : 'Tell the Workers’ Directorate your date of birth' },
       { done: !!(w.consents && w.consents.processing), text: 'Privacy choices made' }
     ];

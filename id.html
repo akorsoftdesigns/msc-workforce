@@ -33,44 +33,8 @@
         </div>
 
         <div class="id-layout">
-          <!-- The card -->
-          <article class="worker-card" id="worker-card" aria-labelledby="card-name">
-            <div class="worker-card-head">
-              <span class="worker-card-brand" data-brand></span>
-              <span class="worker-card-type" data-app="workerId.cardTitle">Worker ID</span>
-            </div>
-
-            <div class="worker-card-body">
-              <div class="worker-card-person">
-                <span class="avatar avatar-lg worker-card-photo" id="card-photo" aria-hidden="true" data-worker="initials"></span>
-                <div class="worker-card-who">
-                  <h2 class="worker-card-name" id="card-name" data-worker="cardName"></h2>
-                  <p class="worker-card-role" data-worker="roleLabel"></p>
-                </div>
-              </div>
-
-              <dl class="worker-card-details">
-                <div><dt>Registration no.</dt><dd class="worker-card-regno" data-worker="regNo"></dd></div>
-                <div><dt>Status</dt><dd><span class="pill status-pill" id="card-status"></span></dd></div>
-                <div><dt>Department</dt><dd id="card-department"></dd></div>
-                <div><dt>Team</dt><dd id="card-team"></dd></div>
-              </dl>
-
-              <!-- QR code (active workers) -->
-              <div class="worker-card-qr" id="card-qr" hidden>
-                <div class="qr-box" id="qr-small"></div>
-                <p class="qr-caption">Scan to check this ID</p>
-              </div>
-
-              <!-- Message instead of the QR code (pending or not active) -->
-              <div class="worker-card-message" id="card-message" hidden>
-                <span data-icon="clock"></span>
-                <p id="card-message-text"></p>
-              </div>
-            </div>
-
-            <p class="worker-card-foot"><span data-app="church.name">Mercy Seat Chapel</span> · Valid while the status is active</p>
-          </article>
+          <!-- The card (drawn by idcard.js and pages/id.js) -->
+          <div class="id-stage" id="id-stage"></div>
 
           <!-- Help and actions -->
           <div class="id-side">
@@ -124,6 +88,7 @@
   <!-- data.js loads the demo data or the database, then these (in order) -->
   <script src="assets/js/data.js" data-offline="id"
           data-then="assets/js/qr.js
+                     assets/js/idcard.js
                      assets/js/app.js
                      assets/js/pages/id.js"></script>
 </body>

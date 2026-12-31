@@ -149,6 +149,8 @@ window.APP = {
     { key: 'colleagues',    label: 'My Colleagues',    icon: 'users',          group: 'workspace', roles: ['worker', 'team_leader', 'asst_dept_head', 'dept_head', 'attendance_officer', 'pastor'], href: 'colleagues.html' },
     { key: 'calendar',      label: 'Calendar',         icon: 'calendar',       group: 'workspace', roles: 'all', href: 'calendar.html' },
     { key: 'announcements', label: 'Announcements',    icon: 'megaphone',      group: 'workspace', roles: 'all', href: 'announcements.html' },
+    // Messages (30 Dec 2026): leaders write to their group or one person (permissions.postAnnouncements); everyone answers
+    { key: 'messages',      label: 'Messages',         icon: 'message-circle', group: 'workspace', roles: 'all', href: 'messages.html' },
     { key: 'birthdays',     label: 'Birthdays',        icon: 'cake',           group: 'workspace', roles: 'all', href: 'birthdays.html' },
     { key: 'notifications', label: 'Notifications',    icon: 'bell',           group: 'workspace', roles: 'all', href: 'notifications.html' },
     { key: 'resources',     label: 'Resources and SOPs', icon: 'book',         group: 'workspace', roles: 'all', href: 'resources.html' },
@@ -192,7 +194,7 @@ window.APP = {
   ],
 
   // Quick-action tiles on Home, in this order.
-  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'event-register', 'my-departments', 'notifications', 'profile'],
+  quickActions: ['id', 'meetings', 'schedule', 'checkin', 'event-register', 'my-departments', 'messages', 'profile'],
 
   // Leadership positions in each department, in display order.
   // Still to be confirmed by church leadership (v2.1 plan, decision 6).
@@ -431,6 +433,20 @@ window.APP = {
   // The Directorate's picture until they add their own (My Profile, Change photo)
   officePhoto: 'assets/images/people/directorate.webp',
 
+  // The pictures behind Home's blue card (assets/images/hero-<name>.webp), and the part to
+  // keep in view. Another one shows each time (home.js).
+  heroPictures: [
+    ['praise', '50% 28%'],     // the praise team in red
+    ['altar', '50% 30%'],      // the church and altar, from the seats
+    ['singers', '50% 40%'],    // the choir singing
+    ['prayer', '50% 25%'],     // a man praying
+    ['worship', '50% 25%'],    // singing with the whole heart
+    ['word', '50% 35%'],       // around an open Bible
+    ['hands', '50% 45%'],      // hands joined together
+    ['outreach', '50% 30%'],   // packing food for others
+    ['youth', '50% 45%']       // young workers on the stage
+  ],
+
   notifications: {
     show: 50,                // how many of the latest notifications the page lists
     kinds: {
@@ -439,6 +455,8 @@ window.APP = {
       cancellation: { label: 'Cancelled',    icon: 'x',              choice: 'When an event I’m invited to is cancelled' },
       reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder before it starts' },
       announcement: { label: 'Announcement', icon: 'megaphone',      choice: 'When there’s a new announcement for me' },
+      // Messages, and answers to my comments or announcements ('office': an office account gets this choice too)
+      message:      { label: 'Message',      icon: 'message-circle', choice: 'When someone messages me, tags me, or answers my post or comment', officeToo: true },
       // One choice covers both birthday kinds (the notice has no choice of its own)
       birthday:        { label: 'Birthday',  icon: 'cake',           choice: 'Birthday greetings, and birthdays in my department' },
       birthday_notice: { label: 'Birthday',  icon: 'cake' },
@@ -568,7 +586,7 @@ window.APP = {
     greetings: true,          // a greeting in the app on the worker's birthday
     departmentNotice: true,   // a notice to everyone on the day (email: their department only)
     // One-tap wishes under a birthday
-    quick: ['Happy birthday!', 'God bless your new age!', 'Long life and prosperity!']
+    quick: ['Happy birthday! 🎂', 'God bless your new age! 🙏', 'Long life and prosperity! 🎉']
   },
 
   // Announcements (Step 3.2). How long a new announcement shows unless the

@@ -48,16 +48,10 @@
   /* ---- Showing ------------------------------------------------------------- */
   function unreadCount() { return list.filter(function (n) { return !n.readAt; }).length; }
 
-  // The bell and menu badges (drawn by app.js) follow the unread count
+  // The bell and the app's icon follow the unread count (app.js)
   function updateBadges() {
     var n = unreadCount();
-    DEMO.unreadNotifications = n;
-    document.querySelectorAll('.header-bell, .nav-link[href="notifications.html"]').forEach(function (a) {
-      var b = a.querySelector('.count-badge');
-      if (!n) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement('span'); b.className = 'count-badge'; a.appendChild(b); }
-      b.innerHTML = n + '<span class="sr-only"> unread</span>';
-    });
+    window.MSCW.setUnread(n);
   }
 
   function when(iso) {

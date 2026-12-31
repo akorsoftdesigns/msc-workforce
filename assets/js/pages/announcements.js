@@ -83,8 +83,12 @@
       '<p class="ann-meta">' + esc(groupName(a)) + ' · ' + (a.postedBy ? esc(a.postedBy) + ' · ' : '') +
         '<time datetime="' + esc(a.startsAt) + '">' + esc(EV.day(a.startsAt)) + '</time></p>' +
       '<div class="ann-body">' + bodyHTML(a.body) + '</div>' +
-      actionsHTML(a) + '</li>';
+      actionsHTML(a) + talkHTML(a) + '</li>';
   }
+  /* Noted, comments and replies (talk.js), while it's showing */
+  var TALK = window.TALK, talks = {};
+  function talkHTML(a) { return state(a) === 'showing' ? TALK.slot('announcement', a.id, talks[a.id]) : ''; }
+  function getTalk(ids) { return TALK.announcements(ids, function (id) { return canManage(byId(id)); }).then(function (t) { Object.assign(talks, t); return t; }); }
   var PILL = { showing: ['status-active', 'Showing'], later: ['status-pending', 'Not yet showing'], ended: ['', 'Ended'], withdrawn: ['status-suspended', 'Withdrawn'] };
   function manageRowHTML(a) {
     var st = state(a), pill = PILL[st];
@@ -95,7 +99,7 @@
         '<span class="unit-row-meta">' + (st === 'withdrawn'
           ? 'Withdrawn: ' + esc(a.withdrawnReason || 'no reason given')
           : (st === 'ended' ? 'Ended on ' : 'Shows until the end of ') + esc(lastDay(a))) + '</span>' +
-      '</div>' + actionsHTML(a) + '</li>';
+      '</div>' + actionsHTML(a) + (isForMe(a) ? '' : talkHTML(a)) + '</li>';
   }
   var EMPTY = {
     showing: 'Nothing showing for your group right now.',
@@ -107,6 +111,7 @@
     forCount.textContent = list.length ? list.length + (list.length === 1 ? ' announcement' : ' announcements') : '';
     forYou.innerHTML = list.length ? list.map(itemHTML).join('')
       : '<li class="empty-state">' + icon('megaphone') + '<p>No announcements for you right now. New ones appear here, and in your notifications.</p></li>';
+    drawTalk();
     if (!canPost) return;
     var which = showSel.value;
     var rows = DEMO.announcements.filter(canManage).filter(function (a) {
@@ -114,6 +119,14 @@
     }).sort(newestFirst);
     manageList.innerHTML = rows.length ? rows.map(manageRowHTML).join('')
       : '<li class="empty-state">' + icon('megaphone') + '<p>' + esc(EMPTY[which]) + '</p></li>';
+    WF.showFaces();
+  }
+  /** Fetches the talk of what is showing and isn't here yet */
+  function drawTalk() {
+    var ids = DEMO.announcements.filter(function (a) { return state(a) === 'showing' && !(a.id in talks) && (isForMe(a) || canManage(a)); }).map(function (a) { return a.id; });
+    ids.forEach(function (id) { talks[id] = null; });
+    if (ids.length) getTalk(ids).then(render).catch(function (e) { ids.forEach(function (id) { delete talks[id]; }); UI.toast(e.message); });
+    WF.showFaces();
   }
 
   /* ---- Writing and editing ----------------------------------------------------- */
@@ -212,6 +225,7 @@
     if (!a) return;
     if (p[0] === 'edit') openEditor(a); else openWithdraw(a);
   }
+  [forYou, manageList].forEach(function (el) { TALK.wire(el, 'announcement', function (id) { return getTalk([id]).then(function (t) { return t[id]; }); }); });
   forYou.addEventListener('click', onAct);
   manageList.addEventListener('click', onAct);
 

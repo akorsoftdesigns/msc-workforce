@@ -161,7 +161,7 @@
       rows(db.rpc('event_places')),
       // Step 2.8: own notification choices, and the unread count (the database
       // also makes any reminders that are due when this is asked)
-      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, notify_registration, email_notifications, email_choices, birthday_public, photo_visible')),
+      rows(db.from('worker_preferences').select('worker_id, notify_invitation, notify_cancellation, notify_reschedule, notify_reminder, notify_announcement, notify_birthday, notify_action_item, notify_duty, notify_volunteer, notify_registration, notify_message, email_notifications, email_choices, birthday_public, photo_visible')),
       db.rpc('unread_notifications').then(function (x) { return x.error ? 0 : Number(x.data) || 0; }),
       // Step 3.2: the announcements for me now, and those posters may manage
       // (their group's, including ended and withdrawn; the access rules decide)
@@ -294,7 +294,7 @@
         reschedule: pref.notify_reschedule !== false, reminder: pref.notify_reminder !== false,
         announcement: pref.notify_announcement !== false, birthday: pref.notify_birthday !== false,
         action_item: pref.notify_action_item !== false, duty: pref.notify_duty !== false,
-        volunteer: pref.notify_volunteer !== false, registration: pref.notify_registration !== false };
+        volunteer: pref.notify_volunteer !== false, registration: pref.notify_registration !== false, message: pref.notify_message !== false };
       currentWorker.notifyEmail = Object.assign({}, pref.email_choices);
       if (pref.email_notifications === false) Object.keys(currentWorker.notify).forEach(function (k) { currentWorker.notifyEmail[k] = false; });
       // The current birthday choice (My Profile can change it): kept with the preferences
@@ -681,6 +681,14 @@
       img.src = url;
     }).catch(function () {});                  // no picture: the initials show
   }
+  /** The Directorate's own Worker ID (an office account): {name, number, token}; number and
+      token only once it has a name and a photo. Needed on Home and My Worker ID. */
+  function officeCard() {
+    var w = window.DEMO.currentWorker;
+    if (!w.office || window.DEMO.connectedRole !== 'directorate' || ['home', 'id'].indexOf(document.body.getAttribute('data-page')) < 0) return Promise.resolve();
+    return db.rpc('my_office_card').then(function (r) { w.officeCard = r.data || null; }, function () {});
+  }
+
   /** The worker's own photo, on the pages that show it. Kept as the picture itself, so the offline Worker ID has it too. */
   function ownPhoto(kept) {
     var w = window.DEMO.currentWorker;
@@ -807,7 +815,7 @@
         db.rpc('set_my_time_zone', { p_zone: APP.timeZone }).then(function () {}, function () {});
         if (fresh) hold(fresh);
         smallPhoto(user.id);
-        return ownPhoto(kept).then(function () { return loadAll(pageScripts); }).then(function () {
+        return Promise.all([ownPhoto(kept), officeCard()]).then(function () { return loadAll(pageScripts); }).then(function () {
           keepCopy(user.id);
           keepHelperAwake();
           if (kept && Date.now() - kept.at > STILL_FRESH) setTimeout(function () { readAgain(before); }, 300);

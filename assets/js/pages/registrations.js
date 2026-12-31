@@ -256,25 +256,18 @@
 
   /** The Worker ID exactly as they'll see it on My Worker ID (id.html), before and just after it's released */
   function idCard(w) {
-    var set = APP.workerId || {}, role = (APP.roles.filter(function (r) { return r.key === 'worker'; })[0] || {}).label || '';
-    var name = [w.firstName, w.lastName].filter(Boolean).join(' ');
-    var row = function (label, html) { return '<div><dt>' + label + '</dt><dd' + html + '</dd></div>'; };
-    return '<div class="worker-card" role="group" aria-label="Worker ID of ' + esc(name) + '">' +
-      '<div class="worker-card-head"><span class="worker-card-brand">' + window.MSC.brandHTML('white') + '</span><span class="worker-card-type">' + esc(set.cardTitle || 'Worker ID') + '</span></div>' +
-      '<div class="worker-card-body"><div class="worker-card-person"><span class="avatar avatar-lg worker-card-photo" data-pic>' + icon('user') + '</span>' +
-      '<div class="worker-card-who"><h3 class="worker-card-name">' + esc(name) + '</h3><p class="worker-card-role">' + esc(role) + '</p></div></div>' +
-      '<dl class="worker-card-details">' + row('Registration no.', ' class="worker-card-regno" id="id-number">' + esc(w.regNo || w.nextNo || '…')) +
-      row('Status', '><span class="pill status-pill status-active">' + esc((set.statusText || {}).active || 'Active') + '</span>') +
-      row('Department', '>' + esc(w.department || '—')) + row('Team', '>' + esc(w.team || '—')) + '</dl>' +
-      '<div class="worker-card-message">' + icon('qr-code') + '<p>' + (w.idPending ? 'Their QR code is added here when you release it.' : 'Their QR code is on it now. Only they can show it.') + '</p></div></div>' +
-      '<p class="worker-card-foot">' + esc(APP.church.name) + ' · Valid while the status is active</p></div>';
+    return window.IDCARD.html({
+      name: [w.firstName, w.lastName].filter(Boolean).join(' '), photo: w.photo, department: w.department, team: w.team,
+      number: w.regNo || w.nextNo || '…', status: 'active', statusText: ((APP.workerId || {}).statusText || {}).active || 'Active worker',
+      foot: '<p class="worker-card-message">' + (w.idPending ? 'Their QR code is added here when you release it.' : 'Their QR code is on it now. Only they can show it.') + '</p>'
+    });
   }
   /** The number they'll get. The database gives the real one again at release, so two releases can never share it. */
   function nextNumber(w) {
     if (!w.idPending || w.nextNo) return;
     var put = function (n) {
       w.nextNo = n;
-      if (shown === w && w.idPending && $('id-number')) $('id-number').textContent = n || 'Given on release';
+      if (shown === w && w.idPending && $('last-id').querySelector('[data-number]')) $('last-id').querySelector('[data-number]').textContent = n || 'Given on release';
     };
     if (!Save.client()) { put(REV.nextRegNo(w.departmentId)); return; }
     Save.client().rpc('next_worker_number', { p_worker: w.id }).then(function (r) { put(r.error ? '' : r.data); }, function () { put(''); });
