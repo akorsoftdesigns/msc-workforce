@@ -46,7 +46,11 @@
   let codeAgain = false;       // the code stopped working after everything was answered
 
   /* ---- Names and words --------------------------------------------------- */
-  const title = () => d.gender === 'Female' ? 'Sis' : 'Bro';
+  // d.title = another title they chose ("Dcn."); empty = Bro or Sis
+  const base = () => d.gender === 'Female' ? 'Sis' : 'Bro';
+  const title = () => d.title ? d.title.replace(/\.$/, '') : base();
+  const otherTitles = () => APP.titles[d.gender === 'Female' ? 'Female' : 'Male'].slice(1);
+  const other = t => !t || /^(Bro|Sis)\.?$/.test(t) ? '' : t;
   // Someone who asked for just their name is never called Bro or Sis again
   const justName = () => d.called === 'name' && !!d.first;
   const bro = () => justName() ? d.first : title();
@@ -244,7 +248,9 @@
     believe: { when: () => !serving(), foot: () => verse('Serve the LORD with gladness.', 'Psalm 100:2'), h: () => 'How are you feeling?', p: () => 'We believe you were blessed, and you’re ready to come in and work for God.', a: () => picks('feel', [['ready', 'Blessed and ready to serve!'], ['nervous', 'Excited, and a little nervous'], ['learn', 'Ready to keep learning']]) },
     first: { foot: () => verse('I have called thee by thy name; thou art mine.', 'Isaiah 43:1'), h: () => 'What’s your first name?', p: () => ({ ready: 'That’s what we love to hear!', nervous: 'That’s okay. God is with you, and so are we.', learn: 'We love that heart!' })[d.feel] || 'Let’s start with what we can call you.', a: () => txt('first', 'Your first name', { auto: 'given-name', max: 40, name: 1 }), ok: () => nameOk('first', 'Tell us your first name, so we know what to call you.') },
     gender: { foot: () => verse('So God created man in his own image.', 'Genesis 1:27'), h: () => 'Are you male or female?', p: () => `Nice to meet you, ${d.first}!`, a: () => picks('gender', ['Male', 'Female']) },
-    called: { foot: () => verse('A good name is rather to be chosen than great riches.', 'Proverbs 22:1'), h: () => `Do you like the name ${title()} ${d.first}?`, p: () => `Or are you okay with just ${d.first}? Pick the one you’d like us to call you.`, a: () => picks('called', [['title', `${title()} ${d.first}`], ['name', `Just ${d.first}`]]) },
+    called: { foot: () => verse('A good name is rather to be chosen than great riches.', 'Proverbs 22:1'), h: () => d.tother ? 'What’s your title?' : `Do you like the name ${base()} ${d.first}?`, p: () => d.tother ? 'It goes on your Worker ID. You can change it later on your profile.' : `Or are you okay with just ${d.first}? Pick the one you’d like us to call you.`,
+      a: () => d.tother ? picks('title', otherTitles().map(x => [x[0], x[1]])) : picks('called', [['title', `${base()} ${d.first}`], ['name', `Just ${d.first}`]]),
+      skip: () => d.tother ? `Call me ${base()} or just my name` : 'I have another title', onskip: () => { d.tother = !d.tother; draw(true); } },
     last: { foot: () => verse('One generation shall praise thy works to another.', 'Psalm 145:4'), h: () => 'What’s your surname?', p: () => `Lovely, ${me()} it is! Now let’s complete your name.`, a: () => txt('middle', 'Middle name', { opt: 1, auto: 'additional-name', name: 1 }) + txt('last', 'Surname', { auto: 'family-name', name: 1 }), ok: () => nameOk('middle') || nameOk('last', 'We need your surname too.') },
     marital: { h: () => 'What’s your marital status?', p: () => `Thank you, ${bro()}. This one’s quick.`, a: () => picks('marital', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']) },
     /* Only people who already serve; new workers have "trained" instead */
@@ -294,7 +300,7 @@
   const SERVING = {
     first: { foot: () => verse('God is not unrighteous to forget your work and labour of love.', 'Hebrews 6:10'), p: () => 'Thank you for serving with us. Let’s add you to the app.' },
     gender: { p: () => `Good to have you here, ${d.first}.` },
-    called: { h: () => 'What would you like us to call you?', p: () => 'Pick the one you like to hear.' },
+    called: { h: () => d.tother ? 'What’s your title?' : 'What would you like us to call you?', p: () => d.tother ? 'It goes on your Worker ID. You can change it later on your profile.' : 'Pick the one you like to hear.' },
     last: { p: () => `Thank you, ${me()}. Now let’s complete your name.` },
     code: { p: () => 'Just type the 4 letters and 4 numbers the Workers’ Directorate gave you.' },
     dob: { p: () => 'Let’s bring your details up to date.' },
@@ -507,7 +513,9 @@
       setTimeout(() => { document.body.classList.remove('picked-door'); join(x.door === 'old'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
     } else if (x.pick) {
       if (x.pick === 'dept' && d.dept !== x.v) { d.team = ''; d.also = d.also.filter(k => k !== x.v); }
-      if (x.pick === 'gender' && d.gender !== x.v) deck = [];
+      if (x.pick === 'gender' && d.gender !== x.v) { deck = []; d.title = ''; d.tother = false; }
+      if (x.pick === 'called') d.title = '';
+      if (x.pick === 'title') d.called = 'title';
       d[x.pick] = x.v; onward();
     } else if (x.edit) { at = x.edit; edit = true; draw(true); }
     else if (b.classList.contains('skip')) PAGES[at].onskip();
@@ -547,7 +555,7 @@
     if (!LIVE) { say(APP.demoMode ? 'In this demo, the code is always 123456.' : 'We’ve sent a new code. Use the one in the newest email.'); return; }
     A.resendConfirmation(d.email, returnTo()).then(r => say(r.ok ? 'We’ve sent a new code. Use the one in the newest email.' : r.message));
   }
-  const answers = () => ({ firstName: d.first, middleName: d.middle || '', lastName: d.last, gender: d.gender, callMe: d.called === 'name' ? 'name' : 'title', maritalStatus: d.marital, workerKind: serving() ? 'serving' : 'new',
+  const answers = () => ({ firstName: d.first, middleName: d.middle || '', lastName: d.last, gender: d.gender, callMe: d.called === 'name' ? 'name' : 'title', title: d.called === 'name' ? '' : d.title || base() + '.', maritalStatus: d.marital, workerKind: serving() ? 'serving' : 'new',
     birthDay: +d.day, birthMonth: MONTHS.indexOf(d.month) + 1, birthYear: +d.year,
     trainedYear: +d.tyear || 0, trainedMonth: d.tonly || serving() ? 0 : MONTHS.indexOf(d.tmonth) + 1, trainedDay: d.tonly || serving() ? 0 : +d.tday || 0,   // 0 = not known
     consents: { processing: !!d.agree, birthday: true, email: true } });
@@ -749,7 +757,7 @@
         }
         const x = reg && reg.answers;
         if (x && reg.status !== 'approved' && reg.status !== 'linked') {
-          d = { also: [], serving: x.workerKind === 'serving', first: x.firstName, middle: x.middleName, last: x.lastName, gender: x.gender, called: x.callMe === 'name' ? 'name' : 'title', marital: x.maritalStatus, agree: true,
+          d = { also: [], serving: x.workerKind === 'serving', first: x.firstName, middle: x.middleName, last: x.lastName, gender: x.gender, called: x.callMe === 'name' ? 'name' : 'title', title: other(x.title), tother: !!other(x.title), marital: x.maritalStatus, agree: true,
             day: x.birthDay ? String(x.birthDay) : '', month: MONTHS[x.birthMonth - 1] || '', year: x.birthYear ? String(x.birthYear) : '',
             tday: x.trainedDay ? String(x.trainedDay) : '', tmonth: MONTHS[x.trainedMonth - 1] || '', tyear: x.trainedYear ? String(x.trainedYear) : '', tonly: !!x.trainedYear && !x.trainedDay };
           if (reg.status === 'info_needed') go('fix', 'info');
@@ -777,8 +785,8 @@
   }
 
   function part2() {
-    d.first = worker.first_name; d.gender = (reg && reg.answers && reg.answers.gender) || (/^(Sis|Mrs|Miss|Ms)/.test(worker.title) ? 'Female' : 'Male');
-    d.called = worker.title ? 'title' : 'name';
+    d.first = worker.first_name; d.gender = (reg && reg.answers && reg.answers.gender) || (/^(Sis|Dcns|Mrs|Miss|Ms)/.test(worker.title) ? 'Female' : 'Male');
+    d.called = worker.title ? 'title' : 'name'; d.title = other(worker.title);
     d.serving = !!(reg && reg.answers && reg.answers.workerKind === 'serving');
     const wantsPhoto = location.hash === '#photo';
     if (!worker.setup_pending && !wantsPhoto) {
@@ -798,7 +806,7 @@
       }) : Promise.resolve();
       return show.then(() => {
         if (wantsPhoto && !worker.setup_pending) return showNow(ph && ph.path, ph && ph.status === 'waiting');
-        const k = kept('more'), who = { first: d.first, gender: d.gender, called: d.called, serving: d.serving };
+        const k = kept('more'), who = { first: d.first, gender: d.gender, called: d.called, title: d.title, serving: d.serving };
         if (!k) { d = Object.assign({ also: [] }, who); go('more', 'goodnews'); return; }
         Object.assign(k.d, who);
         if (!depts.some(x => x.id === k.d.dept)) { k.d.dept = k.d.team = ''; if (LISTS.more.indexOf(k.at) > LISTS.more.indexOf('dept')) k.at = 'dept'; }

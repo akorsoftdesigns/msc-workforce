@@ -198,11 +198,21 @@ window.APP = {
 
   // Leadership positions in each department, in display order.
   // Still to be confirmed by church leadership (v2.1 plan, decision 6).
+  // card = how it reads on the Worker ID.
   positions: [
-    { key: 'moc',  label: 'Minister-in-Charge' },
-    { key: 'hod',  label: 'Head of Department' },
-    { key: 'ahod', label: 'Assistant Head of Department' }
+    { key: 'moc',  label: 'Minister-in-Charge',           card: 'Min-In-Charge' },
+    { key: 'hod',  label: 'Head of Department',           card: 'HoD' },
+    { key: 'ahod', label: 'Assistant Head of Department', card: 'Asst. HoD' }
   ],
+  // On the Worker ID, for everyone who holds none of the positions above
+  cardPositions: { teamLead: 'Team Lead', member: 'Member' },
+
+  // Titles a worker can choose when registering, and later on My Profile: [short, in full].
+  // The first one is offered first. The database keeps the same list (private.titles).
+  titles: {
+    Male:   [['Bro.', 'Brother'], ['Dcn.', 'Deacon'], ['Elder', 'Elder'], ['Min.', 'Minister'], ['Evang.', 'Evangelist'], ['Pst.', 'Pastor'], ['Rev.', 'Reverend']],
+    Female: [['Sis.', 'Sister'], ['Dcns.', 'Deaconess'], ['Elder', 'Elder'], ['Min.', 'Minister'], ['Evang.', 'Evangelist'], ['Pst.', 'Pastor'], ['Rev.', 'Reverend']]
+  },
 
   // Department abbreviations: used in registration numbers (MSC-MUL-0001)
   abbreviation: { minLength: 2, maxLength: 4 },

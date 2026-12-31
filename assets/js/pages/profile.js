@@ -1,7 +1,7 @@
 /* ==========================================================================
    MSC Workforce — My Profile (profile.html)
    Fills each <dd data-profile="…"> and <dd data-consent="…"> from the
-   worker's record. Read only for now, except the photo and how to be notified.
+   worker's record. Read only for now, except the title, the photo and how to be notified.
    ========================================================================== */
 (function () {
   'use strict';
@@ -11,7 +11,7 @@
   var info = M.info;
 
   var values = {
-    title: w.title,
+    position: w.id ? M.positionOf(w) : '',
     name: [w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
     preferredName: w.preferredName,
     birthday: info.birthDate, trainedOn: M.trainedOn(w), gender: w.gender, maritalStatus: w.maritalStatus,
@@ -33,6 +33,26 @@
     el.textContent = value || 'Not given';
     el.classList.toggle('is-empty', !value);
   });
+
+  // Title: Bro., Dcn., Pst.… (saved by set_my_title). It shows wherever their name does, their Worker ID too.
+  var pick = document.getElementById('my-title');
+  if (pick && w.id) {
+    var T = window.APP.titles, list = T[w.gender || (/^(Sis|Dcns)/.test(w.title) ? 'Female' : /^(Bro|Dcn)\./.test(w.title) ? 'Male' : '')] || T.Male.concat(T.Female.filter(function (x) { return !T.Male.some(function (y) { return y[0] === x[0]; }); }));
+    if (w.title && !list.some(function (x) { return x[0] === w.title; })) list = [[w.title, w.title]].concat(list);
+    pick.innerHTML = list.map(function (x) { return '<option value="' + window.MSC.esc(x[0]) + '">' + window.MSC.esc(x[0] === x[1] ? x[0] : x[0] + ' (' + x[1] + ')') + '</option>'; }).join('') + '<option value="">No title</option>';
+    pick.value = w.title || '';
+    pick.addEventListener('change', function () {
+      var now = pick.value, Save = window.MSCSave, UI = window.MSCAdmin;
+      pick.disabled = true;
+      Promise.resolve(Save.save(function (db) { return db.rpc('set_my_title', { p_title: now }); }, function () {
+        w.title = now;
+        document.querySelectorAll('.me-name').forEach(function (el) { el.textContent = [now.replace(/\.$/, ''), w.preferredName || w.firstName].filter(Boolean).join(' '); });
+        document.querySelectorAll('[data-worker="fullName"]').forEach(function (el) { el.textContent = [now, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '); });
+        UI.toast('Your title is changed, on your Worker ID too' + Save.note + '.');
+      })).catch(function (err) { pick.value = w.title || ''; UI.toast((err && err.message) || 'That couldn’t be saved. Try again.'); })
+        .then(function () { pick.disabled = false; pick.focus(); });
+    });
+  }
 
   // Privacy choices: words and an icon, so the meaning never relies on colour
   var consents = w.consents || (w.consents = {});

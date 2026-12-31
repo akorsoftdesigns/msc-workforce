@@ -176,7 +176,7 @@
   function answersHTML(r) {
     var a = r.answers, c = a.consents || {}, w = workerOf(r), older = a.departmentId || a.phone;   // older forms asked everything at once
     return section('personal', 'Personal information', [
-        ['Registered as', a.workerKind ? (a.workerKind === 'serving' ? 'Already a worker' : 'New worker') : ''], ['Name', nameOf(r)], ['Male or female', a.gender], ['Likes to be called', a.callMe ? (a.callMe === 'name' ? '' : { Male: 'Bro ', Female: 'Sis ' }[a.gender] || '') + a.firstName : ''], ['Marital status', a.maritalStatus], ['Date of birth', fullDate(a)], [a.workerKind === 'serving' ? 'Became a worker' : 'Finished training', M.trainedOn(a)], ['Email', a.email]
+        ['Registered as', a.workerKind ? (a.workerKind === 'serving' ? 'Already a worker' : 'New worker') : ''], ['Name', nameOf(r)], ['Male or female', a.gender], ['Likes to be called', a.callMe ? (a.callMe === 'name' ? '' : a.title ? a.title.replace(/\.$/, '') + ' ' : { Male: 'Bro ', Female: 'Sis ' }[a.gender] || '') + a.firstName : ''], ['Marital status', a.maritalStatus], ['Date of birth', fullDate(a)], [a.workerKind === 'serving' ? 'Became a worker' : 'Finished training', M.trainedOn(a)], ['Email', a.email]
       ]) +
       (w && !w.setupPending ? laterHTML(w) : !older ? '' : section('contact', 'Contact information', [
         ['Email', a.email], ['Phone', a.phone],
@@ -257,7 +257,7 @@
   /** The Worker ID exactly as they'll see it on My Worker ID (id.html), before and just after it's released */
   function idCard(w) {
     return window.IDCARD.html({
-      name: [w.firstName, w.lastName].filter(Boolean).join(' '), photo: w.photo, department: w.department, team: w.team,
+      name: [w.title, w.firstName, w.lastName].filter(Boolean).join(' '), photo: w.photo, position: M.positionOf(w), department: w.department, team: w.team,
       number: w.regNo || w.nextNo || '…', status: 'active', statusText: ((APP.workerId || {}).statusText || {}).active || 'Active worker',
       foot: '<p class="worker-card-message">' + (w.idPending ? 'Their QR code is added here when you release it.' : 'Their QR code is on it now. Only they can show it.') + '</p>'
     });
@@ -282,7 +282,7 @@
     $('last-id').hidden = !card;
     $('last-id').innerHTML = card ? idCard(w) : '';
     $('last-title').textContent = w.idPending ? 'Check their Worker ID' : card ? 'Their Worker ID' : 'Their photo';
-    $('last-text').textContent = w.idPending ? 'This is the Worker ID ' + WF.displayName(w) + ' will get. Check the name, photo, department and team.'
+    $('last-text').textContent = w.idPending ? 'This is the Worker ID ' + WF.displayName(w) + ' will get. Check the title, name, photo, position, department and team.'
       : card ? 'Released. ' + WF.displayName(w) + ' can now open this Worker ID in the app.'
       : down ? 'You took this photo down: “' + w.photoNote + '”' : w.photoStatus === 'waiting' ? 'This is a new photo. Does it follow the rules?' : 'You’ve accepted this photo.';
     $('last-hint').textContent = !w.idPending ? '' : block ? 'Can’t release yet: ' + block

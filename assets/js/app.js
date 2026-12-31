@@ -73,6 +73,25 @@
     worker.infoRequest = DEMO.infoRequestExample || '';
   }
 
+  /** Their position, as on the Worker ID. The one in their own department comes first;
+      one held in another department or team names it: "HoD, Evangelism". */
+  function positionOf(w) {
+    var names = APP.cardPositions, found = '';
+    var depts = (DEMO.departments || []).slice().sort(function (a, b) { return (b.id === w.departmentId) - (a.id === w.departmentId); });
+    if (!w.id) return '';
+    depts.forEach(function (d) {
+      (APP.positions || []).forEach(function (p) {
+        if (!found && (d.leaders || {})[p.key] === w.id) found = p.card + (d.id === w.departmentId ? '' : ', ' + d.name);
+      });
+    });
+    if (!found) depts.forEach(function (d) {
+      (d.teams || []).forEach(function (t) {
+        if (t.leaderId === w.id && (!found || t.name === w.team)) found = names.teamLead + (t.name === w.team ? '' : ', ' + t.name);
+      });
+    });
+    return found || names.member;
+  }
+
   /** Ready-made display values for the worker, shared by all pages. */
   function workerInfo(w) {
     var depts = DEMO.departments || [];
@@ -89,7 +108,7 @@
       // Top bar: "Sis Grace"; an office account with no worker record shows its role
       callName: w.firstName ? [String(w.title || '').replace(/\.$/, ''), w.preferredName || w.firstName].filter(Boolean).join(' ') : (roleObj.label || 'Welcome').replace(/ \(.*\)$/, '').replace(/^Workers' /, ''),
       fullName: [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' '),
-      cardName: [w.firstName, w.lastName].filter(Boolean).join(' '),
+      cardName: [w.title, w.firstName, w.lastName].filter(Boolean).join(' '),
       initials: ((w.firstName || '?').charAt(0) + (w.lastName || '').charAt(0)).toUpperCase(),
       // The registration number is issued when the registration is approved
       regNo: w.status === 'pending' ? 'Given once approved' : w.idPending ? 'On its way' : (w.regNo || ''),
@@ -535,6 +554,7 @@
 
   window.MSCW = {
     trainedOn: trainedOn,
+    positionOf: positionOf,
     role: role,
     worker: worker,
     info: info,

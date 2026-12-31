@@ -43,13 +43,13 @@
         <!-- data-worker-only: hidden for an office account, which has no worker record -->
         <p class="note profile-note" data-worker-only>
           <span data-icon="help"></span>
-          <span>You can’t edit these details here yet. Please ask the Workers’ Directorate to correct anything that’s wrong.</span>
+          <span>You can change your title here. For anything else that’s wrong, please ask the Workers’ Directorate.</span>
         </p>
 
         <section class="card page-section" aria-labelledby="personal-title" data-worker-only>
           <h2 class="card-title" id="personal-title">Personal details</h2>
           <dl class="detail-list">
-            <div class="detail-row"><dt>Title</dt><dd data-profile="title"></dd></div>
+            <div class="detail-row"><dt>Title</dt><dd><select class="select my-title" id="my-title" aria-label="Title"></select></dd></div>
             <div class="detail-row"><dt>Full name</dt><dd data-profile="name"></dd></div>
             <div class="detail-row"><dt>Preferred name</dt><dd data-profile="preferredName"></dd></div>
             <div class="detail-row"><dt>Date of birth</dt><dd data-profile="birthday"></dd></div>
@@ -74,6 +74,7 @@
           <h2 class="card-title" id="service-title">Where I serve</h2>
           <dl class="detail-list">
             <div class="detail-row"><dt>Registration no.</dt><dd data-profile="regNo"></dd></div>
+            <div class="detail-row"><dt>Position</dt><dd data-profile="position"></dd></div>
             <div class="detail-row"><dt>Department</dt><dd data-profile="department"></dd></div>
             <div class="detail-row"><dt>Team</dt><dd data-profile="team"></dd></div>
             <div class="detail-row"><dt>Other departments</dt><dd data-profile="secondaryDepartments"></dd></div>

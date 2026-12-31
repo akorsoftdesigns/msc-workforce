@@ -40,7 +40,7 @@
   function askName() {
     document.querySelector('.id-layout').outerHTML = '<form class="card id-locked" id="id-name"><span class="id-locked-icon">' + window.icon('id-card') + '</span>' +
       '<h2 class="card-title"><label for="id-name-box">What name goes on your Worker ID?</label></h2>' +
-      '<input class="input" id="id-name-box" autocomplete="name" maxlength="60" required placeholder="First and last name" value="' + M.esc(office.name || '') + '">' +
+      '<input class="input" id="id-name-box" autocomplete="name" maxlength="60" required placeholder="For example Pst. John Bello" value="' + M.esc(office.name || '') + '">' +
       '<button class="btn btn-primary" type="submit" disabled>Show my Worker ID</button><p class="field-error" role="alert" hidden></p></form>';
     var form = $('id-name'), box = $('id-name-box'), go = form.querySelector('button');
     var ready = function () { go.disabled = box.value.trim().length < 2; };
@@ -70,7 +70,7 @@
   }
   var stage = $('id-stage');
   stage.innerHTML = window.IDCARD.hanging({
-    name: info.cardName, photo: w.photo, department: office ? 'Workers’ Directorate' : w.department, team: w.team, number: info.regNo,
+    name: info.cardName, photo: w.photo, position: office ? '' : M.positionOf(w), department: office ? 'Workers’ Directorate' : w.department, team: w.team, number: info.regNo,
     status: status, statusText: (settings.statusText || {})[status] || status, foot: foot
   });
   window.IDCARD.tilt(stage);

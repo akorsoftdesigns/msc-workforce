@@ -845,6 +845,7 @@ ul[role="list"] { list-style: none; margin: 0; padding: 0; }
 .worker-card-photo img { border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
 .worker-card-photo .icon { width: 56px; height: 56px; }
 .worker-card-name { margin: 12px 0 0; padding: 0 18px; font-size: 1.3125rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; transform: translateZ(22px); }
+.worker-card-position { max-width: calc(100% - 36px); margin: 6px 0 0; padding: 3px 12px; border-radius: 99px; background: var(--soft-blue); color: var(--ink); font-family: var(--font-head); font-weight: 700; font-size: 0.8125rem; line-height: 1.35; transform: translateZ(18px); }
 .worker-card-dept { margin: 6px 0 0; padding: 0 18px; color: var(--ink-strong); font-weight: 700; font-size: 1rem; line-height: 1.25; transform: translateZ(16px); }
 .worker-card-team { margin: 2px 0 0; padding: 0 18px; color: var(--muted); font-size: 0.9375rem; line-height: 1.3; transform: translateZ(16px); }
 .worker-card-regno { margin: 0; font-family: var(--font-head); font-weight: 800; letter-spacing: 1px; color: var(--ink); white-space: nowrap; }
@@ -2285,3 +2286,6 @@ details.aud-section[open] > summary { margin-bottom: 10px; }
 .id-locked .btn { margin-top: 10px; }
 .id-locked-icon { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--soft-blue, #EEF2F9); color: var(--ink); }
 .id-locked-icon .icon { width: 40px; height: 40px; }
+
+/* My Profile: the title can be changed there */
+.my-title { max-width: 260px; }

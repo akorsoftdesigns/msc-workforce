@@ -3,7 +3,7 @@
    A standard portrait ID: photo, name, department, team, ID number, QR code.
    IDCARD.html(o)   the card, used on My Worker ID (id.html) and on
                     Registrations, where the Directorate checks it before release.
-                    o = { name, photo, department, team, number, status,
+                    o = { name, photo, position, department, team, number, status,
                           statusText, foot } ; foot = the QR code or a message.
    IDCARD.hanging(o) the same card on its lanyard (My Worker ID).
    IDCARD.tilt(el)  drops it in from the top, then it swings and leans in 3D with
@@ -23,6 +23,7 @@
         '<span class="worker-card-type">' + esc((window.APP.workerId || {}).cardTitle || 'Worker ID') + '</span></div>' +
       '<div class="worker-card-photo" data-pic>' + (o.photo ? '<img src="' + esc(o.photo) + '" alt="">' : window.icon('user')) + '</div>' +
       '<h2 class="worker-card-name">' + esc(o.name) + '</h2>' +
+      (o.position ? '<p class="worker-card-position"><span class="sr-only">Position: </span>' + esc(o.position) + '</p>' : '') +
       '<p class="worker-card-dept"><span class="sr-only">Department: </span>' + esc(o.department || '—') + '</p>' +
       (o.team ? '<p class="worker-card-team"><span class="sr-only">Team: </span>' + esc(o.team) + '</p>' : '') +
       '<p class="worker-card-regno"><span class="sr-only">ID number: </span><span data-number>' + esc(o.number) + '</span></p>' +
