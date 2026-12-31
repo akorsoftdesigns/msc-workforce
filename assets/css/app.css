@@ -871,10 +871,13 @@ body[data-page="id"] .app-main { overflow-x: clip; }
 .id-hang .worker-card { transform-origin: 50% 17px; }
 main:has([data-offline-copy]) .id-hang { transform: none !important; }   /* the saved copy doesn't move */
 .id-strap { position: absolute; left: 50%; bottom: calc(100% + 50px); width: 0; height: 900px; }
-.id-strap i { position: absolute; bottom: 0; left: -13px; width: 26px; height: 100%; transform-origin: 50% 100%; transform: rotate(-7deg);
+.id-strap i { position: absolute; bottom: 0; left: -13px; width: 26px; height: 100%; transform-origin: 50% 100%; transform: rotate(-7deg) scaleX(var(--thin, 1));
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.22)), linear-gradient(90deg, var(--coral) 0 3px, #1B3068 3px 23px, var(--coral) 23px);
   box-shadow: 0 0 8px rgba(16, 28, 51, 0.18); }
-.id-strap i + i { transform: rotate(7deg); }
+.id-strap i + i { transform: rotate(7deg) scaleX(var(--thin, 1)); }
+.id-hang { cursor: grab; z-index: 2; }
+.id-hang.is-held { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.id-hang img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .id-holder { position: absolute; left: 50%; top: -62px; width: 60px; height: 100px; margin-left: -30px; pointer-events: none; }
 .id-holder.is-front { filter: drop-shadow(0 2px 2.5px rgba(8, 15, 38, 0.4)); }
 @media (max-width: 1023.98px) {   /* the title is already in the top bar */

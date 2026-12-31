@@ -61,17 +61,20 @@
   /* The movement. Three springs: the drop (y), the swing (left and right, like a
      pendulum) and the 3D lean. SWING = the most it hangs to one side, in degrees. */
   var SWING = 5;
-  function spring(pull, damp) { return { at: 0, to: 0, v: 0, step: function (t) {
-    this.v += ((this.to - this.at) * pull * pull - 2 * damp * pull * this.v) * t; this.at += this.v * t;
+  /* STRETCH = the furthest the holder stretches when the card is pulled down, in pixels. */
+  var STRETCH = 190;
+  function spring(pull, damp) { return { at: 0, to: 0, v: 0, pull: pull, damp: damp, step: function (t) {
+    this.v += ((this.to - this.at) * this.pull * this.pull - 2 * this.damp * this.pull * this.v) * t; this.at += this.v * t;
     return Math.abs(this.v) + Math.abs(this.to - this.at) > 0.03; } }; }
   function tilt(stage) {
     var hang = stage && stage.querySelector('.id-hang'), card = stage && stage.querySelector('.worker-card');
     if (!hang || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var drop = spring(9, 0.42), swing = spring(5.2, 0.13), leanX = spring(11, 0.9), leanY = spring(11, 0.9);
-    var rest = null, frame = 0, last = 0;
+    var rest = null, frame = 0, last = 0, held = false;
     function within(n, most) { return Math.max(-most, Math.min(most, n)); }
     function paint() {
       hang.style.setProperty('--drop', drop.at.toFixed(1) + 'px');
+      hang.style.setProperty('--thin', (1 - Math.max(0, Math.min(1, drop.at / STRETCH)) * 0.3).toFixed(3));   // a stretched strap gets narrower
       hang.style.setProperty('--swing', (9 * Math.tanh(swing.at / 9)).toFixed(2) + 'deg');
       card.style.setProperty('--rx', leanX.at.toFixed(2) + 'deg');
       card.style.setProperty('--ry', leanY.at.toFixed(2) + 'deg');
@@ -105,6 +108,7 @@
       if (!rest) rest = { side: side, front: front };
       // The way it's held slowly becomes the new "straight" for the lean
       rest.side += (side - rest.side) * 0.006; rest.front += (front - rest.front) * 0.006;
+      if (held) return;                                      // the finger decides
       swing.to = within(-side * 0.3, SWING);
       lean(-(front - rest.front) * 0.7, (side - rest.side) * 0.6);
     }
@@ -116,17 +120,57 @@
     }
     document.addEventListener('visibilitychange', function () { rest = null; last = 0; next(); });
 
-    // A tap gives it a push; on a computer it also leans towards the mouse
-    card.addEventListener('pointerdown', function (e) {
-      var b = card.getBoundingClientRect();
-      swing.v += e.clientX < b.left + b.width / 2 ? -26 : 26; next();
+    /* Pull it down (or sideways) and let go: the strap stretches, then fires the card
+       back up. Swiping up still scrolls the page, and so does any swipe once the page is
+       scrolled. preventDefault keeps the phone from refreshing the page meanwhile. */
+    var from = null, moved = false;
+    function grab(x, y) { from = { x: x, y: y }; moved = false; }
+    function pull(x, y) {
+      var dx = x - from.x, dy = Math.max(0, y - from.y);
+      if (!held) { held = moved = true; hang.classList.add('is-held'); drop.v = 0; }
+      drop.at = drop.to = STRETCH * (1 - Math.exp(-dy / (STRETCH * 1.25)));   // harder the further it goes
+      swing.to = Math.atan2(-dx, 420 + drop.at) * 180 / Math.PI;
+      leanX.to = -within(dy / 30, 6);
+      next();
+    }
+    function letGo() {
+      from = null;
+      if (!held) return;
+      held = false; hang.classList.remove('is-held');
+      if (drop.at > 60 && navigator.vibrate) navigator.vibrate(12);
+      drop.pull = 15; drop.damp = 0.2; drop.to = 0; drop.v = 0;               // quick, with a few bounces
+      swing.to = 0; leanX.to = 0; next();
+    }
+    card.addEventListener('touchstart', function (e) { if (e.touches.length === 1) grab(e.touches[0].clientX, e.touches[0].clientY); else letGo(); }, { passive: true });
+    card.addEventListener('touchmove', function (e) {
+      if (!from) return;
+      var x = e.touches[0].clientX, y = e.touches[0].clientY, dx = Math.abs(x - from.x), dy = y - from.y;
+      if (!held) {
+        if (dx < 3 && Math.abs(dy) < 3) return;
+        if (!e.cancelable || (dy <= 0 && dx < -dy) || (window.scrollY > 0 && dx < Math.abs(dy))) { from = null; return; }   // it's a scroll
+      }
+      e.preventDefault(); pull(x, y);
+    }, { passive: false });
+    card.addEventListener('touchend', letGo); card.addEventListener('touchcancel', letGo);
+    // The mouse does the same on a computer
+    card.addEventListener('mousedown', function (e) { if (!e.button) grab(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', function (e) {
+      if (from && e.buttons === 1 && (held || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 4)) { e.preventDefault(); pull(e.clientX, e.clientY); }
     });
+    window.addEventListener('mouseup', letGo);
+    card.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    card.addEventListener('click', function (e) {
+      if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; }   // it was a pull, not a tap on the QR code
+      var b = card.getBoundingClientRect();                                            // a tap gives it a push
+      swing.v += e.clientX < b.left + b.width / 2 ? -26 : 26; next();
+    }, true);
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       stage.addEventListener('pointermove', function (e) {
+        if (held) return;
         var b = stage.getBoundingClientRect();
         lean(-((e.clientY - b.top) / b.height - 0.5) * 2 * MAX, ((e.clientX - b.left) / b.width - 0.5) * 2 * MAX);
       });
-      stage.addEventListener('pointerleave', function () { lean(0, 0); });
+      stage.addEventListener('pointerleave', function () { if (!held) lean(0, 0); });
     }
   }
 
