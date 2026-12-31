@@ -4,7 +4,8 @@
    - Departments: choosing a Minister-in-Charge, Head or Assistant Head
      (set_department_leaders) gives that person access to that department, and
      takes it from whoever held it (the database does both).
-   admins.html?give=<worker id> opens the form with that person chosen.
+   admins.html?give=<worker id> opens the form with that person chosen,
+   ?directorate=<worker id> the one that adds them to the Directorate.
    ========================================================================== */
 (function () {
   'use strict';
@@ -12,6 +13,7 @@
   if (!M || !WF || M.denied) return;
   var APP = window.APP, DEMO = window.DEMO, KINDS = APP.access, esc = M.esc, icon = window.icon;
   var me = DEMO.currentWorker || {}, connected = APP.dataMode === 'connected', $ = function (id) { return document.getElementById(id); };
+  var OTHERS = Object.keys(KINDS).filter(function (k) { return k !== 'directorate'; });
   var list = [];     // [{ profileId, workerId, role, me }]
 
   function registered(w) { return !connected || !!w.profileId; }
@@ -21,8 +23,8 @@
     if (w) return WF.face(w);
     return '<span class="avatar" aria-hidden="true">' + (isMe ? '<img src="' + esc(me.photoSmall || me.photo || APP.officePhoto) + '" alt="">' : icon('user')) + '</span>';
   }
-  function churchHTML() {
-    return Object.keys(KINDS).map(function (role) {
+  function churchHTML(kinds) {
+    return kinds.map(function (role) {
       return list.filter(function (x) { return x.role === role; }).map(function (x) {
         var w = x.workerId ? WF.byId(x.workerId) : null, name = w ? WF.displayName(w) : 'Workers’ Directorate';
         return '<li class="access-row">' + faceOf(w, x.me) + '<div class="access-who"><b>' + esc(name) + (x.me ? ' (you)' : '') + '</b>' +
@@ -42,7 +44,11 @@
         }).join('') + '</ul></section>';
     }).join('');
   }
-  function render() { $('church-list').innerHTML = churchHTML(); $('departments').innerHTML = departmentsHTML(); WF.showFaces(); }
+  function render() {
+    $('directorate-list').innerHTML = churchHTML(['directorate']);
+    $('church-list').innerHTML = churchHTML(OTHERS) || '<li class="hint">Nobody yet.</li>';
+    $('departments').innerHTML = departmentsHTML(); WF.showFaces();
+  }
 
   function reload() {
     if (!connected) return Promise.resolve();
@@ -62,7 +68,7 @@
         { name: 'who', label: 'Who', type: 'select', required: true, value: chosen || '',
           hint: connected ? 'Only people who have registered in the app are listed.' : '',
           options: [{ value: '', label: 'Choose a person' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) + ' (' + ((WF.department(w.departmentId) || {}).abbr || '') + ')' }; })) },
-        { name: 'role', label: 'Access', type: 'custom', html: Object.keys(KINDS).map(function (k) {
+        { name: 'role', label: 'Access', type: 'custom', html: OTHERS.map(function (k) {
           return '<label class="check"><input type="radio" name="kind" value="' + k + '"><span><span class="check-title">' + esc(KINDS[k].name) + '</span><span class="check-desc">' + esc(KINDS[k].does) + '</span></span></label>'; }).join('') }
       ],
       onReady: function (form) {               // the button lights up once both are chosen
@@ -84,6 +90,35 @@
           else reload().then(render, function () {});
           render();
           UI.toast(WF.displayName(w) + ' now has ' + KINDS[v.role].name + ' access' + Save.note + '.');
+        });
+      }
+    });
+  }
+
+  /** One more person with full control: who, then a tick to be sure. The database lets only a
+      Directorate member do it (give_access, permission roles.manage). */
+  function addDirectorate(chosen) {
+    var people = WF.officialWorkers().filter(registered).filter(function (w) { return !list.some(function (x) { return x.workerId === w.id && x.role === 'directorate'; }); }).sort(byName);
+    if (!people.length) { UI.confirm({ title: 'Nobody to choose yet', message: 'People can join the Directorate once they have registered in the app.', confirmLabel: 'OK', onConfirm: function () {} }); return; }
+    UI.openForm({
+      title: 'Add to the Directorate', submitLabel: 'Add to the Directorate',
+      intro: 'We tell them in the app and by email. The next time they sign in, they set up a code on their phone to keep this access safe.',
+      fields: [
+        { name: 'who', label: 'Who', type: 'select', required: true, value: chosen || '', hint: connected ? 'Only people who have registered in the app are listed.' : '',
+          options: [{ value: '', label: 'Choose a person' }].concat(people.map(function (w) { return { value: w.id, label: WF.displayName(w) + ' (' + ((WF.department(w.departmentId) || {}).abbr || '') + ')' }; })) },
+        { name: 'sure', label: 'I understand they can see and change everything, including home addresses and who has access', type: 'checkbox', value: false }
+      ],
+      onReady: function (form) {
+        var go = form.querySelector('[type="submit"]'), check = function () { go.disabled = !(form.elements.who.value && form.elements.sure.checked); };
+        form.addEventListener('change', check); check();
+      },
+      validate: function (v) { var e = {}; if (!v.who) e.who = 'Choose a person.'; if (!v.sure) e.sure = 'Tick this first.'; return e; },
+      onSave: function (v) {
+        return Save.save(function (db) { return db.rpc('give_access', { p_worker: v.who, p_role: 'directorate' }); }, function () {
+          if (!connected) list.push({ profileId: v.who, workerId: v.who, role: 'directorate' });
+          else reload().then(render, function () {});
+          render();
+          UI.toast(WF.displayName(WF.byId(v.who)) + ' is now in the Workers’ Directorate' + Save.note + '.');
         });
       }
     });
@@ -131,13 +166,15 @@
     if (a[0] === 'lead') lead(a[1], a[2]);
   });
   $('give').addEventListener('click', function () { give(); });
+  $('add-directorate').addEventListener('click', function () { addDirectorate(); });
 
   // Demo: this account, a pastor and an attendance officer
   if (!connected) list = [{ profileId: 'office', workerId: '', role: 'directorate', me: true }, { profileId: 'w09', workerId: 'w09', role: 'pastor' }, { profileId: 'w16', workerId: 'w16', role: 'attendance_officer' }];
   reload().then(function () {
     render();
-    var ask = new URLSearchParams(location.search).get('give');
+    var qs = new URLSearchParams(location.search), ask = qs.get('give'), dir = qs.get('directorate');
     if (ask && WF.byId(ask)) give(ask);
+    if (dir && WF.byId(dir)) addDirectorate(dir);
   }).catch(function () {
     $('church-list').innerHTML = '<li class="hint">We couldn’t load this list. Check your internet and open the page again.</li>';
     $('departments').innerHTML = departmentsHTML(); WF.showFaces();

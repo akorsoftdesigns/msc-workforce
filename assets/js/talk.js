@@ -4,7 +4,8 @@
    A post is 'announcement' or 'message' and its id. Everyone the post is for
    sees the comments; replies go one level deep, as on Facebook.
    Connected: the database decides who may read, write and delete
-   (announcement_talk, add_comment, set_noted, remove_comment).
+   (announcement_talk, add_comment, set_noted, edit_words, remove_comment).
+   Edit and Delete are behind a press and hold (said.js).
    Typing @ lists the people who can open the post; the one picked is told
    (talk_people). @everyone is for whoever may post to that group.
    Demo: DEMO.talk, until the page is reloaded.
@@ -34,7 +35,7 @@
   function demoTalk(on, id, tidy) {
     var s = store(on, id);
     return { tagAll: !!tidy, noted: s.noted.map(card), iNoted: s.noted.indexOf(me().id) !== -1, comments: s.comments.map(function (c) {
-      return { id: c.id, parentId: c.parentId || null, by: card(c.authorId), body: c.body, tags: c.tags || [], at: c.at, mine: c.authorId === me().id, canRemove: tidy || c.authorId === me().id };
+      return { id: c.id, parentId: c.parentId || null, by: card(c.authorId), body: c.body, tags: c.tags || [], at: c.at, editedAt: c.editedAt || '', mine: c.authorId === me().id, canRemove: tidy || c.authorId === me().id };
     }) };
   }
   /** {id: talk} for these announcements. tidy(id): demo only, may this person delete others' comments there? */
@@ -80,11 +81,13 @@
       '<button class="btn btn-primary tk-send" type="submit" aria-label="Send">' + icon('send') + '</button></div></form>';
   }
   function commentHTML(c, kids, key, canWrite) {
-    var on = replyTo[key];
-    return '<li class="tk-item">' + face(c.by) + '<div class="tk-main"><div class="tk-bubble"><b>' + esc(name(c.by)) + '</b>' + words(c.body, c.tags) + '</div>' +
-      '<p class="tk-foot"><time datetime="' + esc(c.at) + '">' + esc(ago(c.at)) + '</time>' +
-        (canWrite ? '<button class="btn-link" type="button" data-reply="' + esc(c.id) + '">Reply<span class="sr-only"> to ' + esc(name(c.by)) + '</span></button>' : '') +
-        (c.canRemove ? '<button class="btn-link" type="button" data-remove="' + esc(c.id) + '">Delete<span class="sr-only"> the comment from ' + esc(name(c.by)) + '</span></button>' : '') + '</p>' +
+    var on = replyTo[key], p = key.split('|'), k = 'c|' + c.id, held = window.SAID.on(k, { what: 'comment', at: c.at, mine: c.mine && canWrite, canRemove: c.canRemove, body: c.body, max: MAX,
+      warn: kids && kids.length ? 'Its replies are deleted too.' : '',
+      edit: function (t) { return edit(p[0], p[1], c.id, t).then(function () { return reload(key); }); },
+      remove: function () { return remove(p[0], p[1], c.id).then(function () { return reload(key); }); } });
+    return '<li class="tk-item">' + face(c.by) + '<div class="tk-main"><div class="tk-bubble"' + held + '><b>' + esc(name(c.by)) + '</b>' + words(c.body, c.tags) + window.SAID.arrow(k) + '</div>' +
+      '<p class="tk-foot"><time datetime="' + esc(c.at) + '">' + esc(ago(c.at)) + '</time>' + window.SAID.edited(c) +
+        (canWrite ? '<button class="btn-link" type="button" data-reply="' + esc(c.id) + '">Reply<span class="sr-only"> to ' + esc(name(c.by)) + '</span></button>' : '') + '</p>' +
       (kids && kids.length ? '<ul class="tk-list tk-kids" role="list">' + kids.map(function (k) { return commentHTML(k, null, key, canWrite); }).join('') + '</ul>' : '') +
       (kids && on && (on.id === c.id || kids.some(function (k) { return k.id === on.id; }))
         ? formHTML(key + '|r', 'tr-' + key.split('|')[1], 'Your reply to ' + on.name, 'Reply to ' + on.name, '<p class="tk-to">Replying to <b>' + esc(on.name) + '</b> <button class="btn-link" type="button" data-noreply>Cancel</button></p>') : '') + '</div></li>';
@@ -239,15 +242,17 @@
       else if (b.hasAttribute('data-who')) {
         UI.show({ title: 'Noted by ' + people(T.noted.length), html: '<ul class="tk-names" role="list">' + T.noted.map(function (x) { return '<li>' + face(x) + '<span>' + esc(name(x)) + '</span></li>'; }).join('') + '</ul>' });
         WF.showFaces();
-      } else if (b.hasAttribute('data-remove')) {
-        var cid = b.getAttribute('data-remove'), kids = T.comments.filter(function (x) { return x.parentId === cid; }).length;
-        UI.confirm({ title: 'Delete this comment?', message: kids ? 'Its replies are deleted too.' : 'It’s removed for everyone.', confirmLabel: 'Delete', onConfirm: function () { return remove(p[0], p[1], cid).then(function () { return reload(key); }); } });
       }
+    });
+  }
+  function edit(on, id, cid, text) {
+    return ask('edit_words', { p_on: 'comment', p_id: cid, p_body: text }, function () {
+      store(on, id).comments.forEach(function (c) { if (c.id === cid) { c.body = text; c.editedAt = new Date().toISOString(); } });
     });
   }
   function remove(on, id, cid) {
     return ask('remove_comment', { p_id: cid }, function () { var s = store(on, id); s.comments = s.comments.filter(function (c) { return c.id !== cid && c.parentId !== cid; }); });
   }
 
-  window.TALK = { slot: slot, wire: wire, announcements: announcements, demoTalk: demoTalk, store: store, comment: comment, remove: remove, ask: ask, card: card, name: name, face: face, ago: ago, words: words, form: formHTML, fit: fit, drafts: drafts };
+  window.TALK = { slot: slot, wire: wire, announcements: announcements, demoTalk: demoTalk, store: store, comment: comment, edit: edit, remove: remove, MAX: MAX, ask: ask, card: card, name: name, face: face, ago: ago, words: words, form: formHTML, fit: fit, drafts: drafts };
 })();

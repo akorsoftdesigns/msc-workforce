@@ -58,6 +58,8 @@
     // Meals (Step 4.5)
     'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
     'arrow-right': '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5"/>',
+    'chevron-down': '<path d="m6 9 6 6 6-6"/>',
     'arrow-left':'<path d="M19 12H5M12 19l-7-7 7-7"/>',
     'plus':      '<path d="M12 5v14M5 12h14"/>',
     'cart':      '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',

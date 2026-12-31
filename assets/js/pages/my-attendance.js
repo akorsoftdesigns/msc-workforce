@@ -8,7 +8,7 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var M = window.MSCW, EV = window.EV, ATT = window.ATT, Save = window.MSCSave;
+  var M = window.MSCW, EV = window.EV, ATT = window.ATT, CHART = window.CHART, Save = window.MSCSave;
   if (!M || !EV || !ATT || M.denied) return;
   var APP = window.APP, DEMO = window.DEMO, esc = M.esc, icon = window.icon;
   var MONTHS = (APP.attendance && APP.attendance.historyMonths) || 12;
@@ -69,14 +69,14 @@
     return rows.filter(function (r) { var t = new Date(r.startsAt).getTime(); return t <= now && t > from.getTime(); });
   }
   function drawSummary(past) {
-    var rate = ATT.rate(past), c = ATT.counts(past), order = Object.keys(APP.attendance.statuses);
-    var head = rate.percent == null
-      ? '<p class="att-rate">No sessions to count yet.</p>'
-      : '<p class="att-rate"><strong>' + rate.percent + '%</strong> <span>attended: ' + rate.attended + ' of ' + rate.counted + ' session' + (rate.counted === 1 ? '' : 's') + '</span></p>';
-    var chips = order.filter(function (k) { return c[k]; }).map(function (k) {
-      return '<li>' + ATT.pill(k) + ' <span class="att-num">' + c[k] + '</span></li>';
-    }).join('');
-    summary.innerHTML = head + (chips ? '<ul class="att-counts" role="list">' + chips + '</ul>' : '');
+    if (!past.length) { summary.innerHTML = '<p class="att-rate">No sessions to count yet.</p>'; return; }
+    var rate = ATT.rate(past), months = [], now = new Date();
+    for (var i = Math.min(+period.value, 12) - 1; i >= 0; i--) months.push(new Date(now.getFullYear(), now.getMonth() - i, 1));
+    summary.innerHTML = CHART.donut('ma-pie', { big: rate.percent == null ? '–' : rate.percent + '%', small: rate.attended + ' of ' + rate.counted, parts: CHART.attendanceParts(past) }) +
+      '<h3 class="card-title page-section">Each month</h3>' + CHART.columns('ma-cols', months.map(function (d) {
+        var r = ATT.rate(past.filter(function (x) { var t = new Date(x.startsAt); return t.getMonth() === d.getMonth() && t.getFullYear() === d.getFullYear(); }));
+        return { label: d.toLocaleDateString('en-US', { month: 'short' }), long: d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), value: r.percent, shown: r.percent + '%', note: r.percent == null ? 'Nothing counted' : r.attended + ' of ' + r.counted + ' (' + r.percent + '%)' };
+      }), { top: 100 });
   }
   function draw() {
     var past = inPeriod(), want = statusSel.value;

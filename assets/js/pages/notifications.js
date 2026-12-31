@@ -66,7 +66,7 @@
 
   function itemHTML(n) {
     var k = K[n.kind] || { label: n.kind, icon: 'bell' }, unread = !n.readAt;
-    return '<li class="nt-item' + (unread ? ' is-unread' : '') + '">' +
+    return '<li class="nt-item' + (unread ? ' is-unread' : '') + (n.link ? ' is-link' : '') + '">' +
       '<span class="nt-icon nt-' + esc(n.kind) + '" aria-hidden="true">' + icon(k.icon) + '</span>' +
       '<div class="nt-main">' +
         '<p class="nt-kind">' + esc(k.label) + (unread ? ' <span class="nt-new">New</span>' : '') + '</p>' +
@@ -116,8 +116,9 @@
       var id = t.getAttribute('data-open'), n = list.filter(function (x) { return x.id === id; })[0];
       if (n && !n.readAt) {
         e.preventDefault();
-        var go = function () { location.href = t.getAttribute('href'); };
+        var gone = false, go = function () { if (!gone) { gone = true; location.href = t.getAttribute('href'); } };
         mark([id], true).then(go, go);
+        setTimeout(go, 700);                       // a slow connection never holds the page back
       }
       return;
     }

@@ -31,17 +31,13 @@ window.APP = {
     phone: ''              // to be confirmed
   },
 
-  // The Help button at the top right of every screen: quick answers, each opening a
-  // screen ('module' = a key from the menu below). Under them, how to reach the
-  // Directorate: its email and phone show by themselves once filled in above.
+  // The Help button at the top right of every screen. The questions and answers are in
+  // help-topics.js. Under them, how to reach the Directorate: its email and phone show
+  // by themselves once filled in above.
   help: {
     title: 'How can we help?',
-    items: [
-      { icon: 'id-card',   text: 'Show my Worker ID',            module: 'id' },
-      { icon: 'user',      text: 'Change my photo',              module: 'profile' },
-      { icon: 'clipboard', text: 'See when I’m serving',         module: 'schedule' },
-      { icon: 'book',      text: 'Read guides and resources',    module: 'resources' }
-    ],
+    search: 'What do you want to do?',
+    none: 'We found nothing for that. Try one simple word, like “photo” or “meeting”.',
     contact: 'Still need help? Please speak to the Workers’ Directorate at church.',
     contactReach: 'Still need help? The Workers’ Directorate is happy to hear from you.'   // when an email or phone is set
   },
@@ -762,6 +758,7 @@ window.APP = {
   // Supabase secret and never goes in the app's files.
   push: {
     publicKey: 'BOw2rDRkuXAI_rncorkv9-eUSVRq7-8G7vDbEBtsqn6_lZYMipltGqxvCNTc5IDV2dk5gBMmVdwbK30LFkn1CNA',
+    ask: { title: 'Turn on alerts', text: 'Know at once when someone writes to you.', yes: 'Turn on', later: 'Not now' },   // on Home, until it's answered
     title: 'Alerts on this device',
     lead: 'Get a phone or computer alert when a new notification arrives, such as an invitation, a changed time or a reminder. It tells you what the notification says, and tapping it opens the right page.',
     turnOn: 'Turn on alerts',

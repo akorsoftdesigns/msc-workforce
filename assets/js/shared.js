@@ -105,6 +105,53 @@
     window.addEventListener('pageshow', show);
   }
 
-  window.MSC = { drawn: drawn, greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
+  /* ---- Back: always to the screen you came from (31 Dec 2026) -----------------
+     The app keeps its own list of the screens opened in this tab (sessionStorage:
+     addresses only, gone when the tab closes). The browser's "referrer" isn't enough:
+     it is lost when a screen draws itself again with fresh information.
+     Sign-in and registration are never gone back to. */
+  var TRAIL = 'mscw.trail';
+  function trail(list) {
+    try {
+      if (list) sessionStorage.setItem(TRAIL, JSON.stringify(list.slice(-40)));
+      return list || JSON.parse(sessionStorage.getItem(TRAIL) || '[]');
+    } catch (e) { return list || []; }
+  }
+  function here() { return location.pathname.replace(/\/index\.html$/, '/') + location.search; }
+  function stepTo(back) {                          // a new screen, or one gone back to
+    var t = trail(), now = here(), at = t.lastIndexOf(now);
+    if (t[t.length - 1] === now) return;
+    trail(back && at !== -1 ? t.slice(0, at + 1) : t.concat(now));
+  }
+  var nav = (window.performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  stepTo(nav.type === 'back_forward');
+  window.addEventListener('pageshow', function (e) { if (e.persisted) stepTo(true); });
+  window.addEventListener('popstate', function () { stepTo(true); });
+  ['pushState', 'replaceState'].forEach(function (k) {       // screens that change without loading (Messages, Duty rosters)
+    var real = history[k];
+    history[k] = function () {
+      real.apply(history, arguments);
+      if (k === 'pushState') { stepTo(); return; }
+      var t = trail(); t[Math.max(t.length - 1, 0)] = here(); trail(t);
+    };
+  });
+  /** The address of the screen before this one, or '' */
+  function cameFrom() {
+    var t = trail(), now = here();
+    for (var i = t.length - 2; i >= 0; i--) if (t[i] !== now && !/\/(signin|register)\.html/.test(t[i])) return t[i];
+    return '';
+  }
+  /** Goes back to it. False when there is none: the caller then opens the screen above this one. */
+  function goBack() {
+    var to = cameFrom(), t = trail();
+    if (!to) return false;
+    var N = window.navigation, last = N && N.entries && N.currentEntry && N.entries()[N.currentEntry.index - 1];
+    if (last && last.url && last.url.split('#')[0] === new URL(to, location.origin).href.split('#')[0].replace(/\/$/, last.url.split('#')[0].slice(-11) === '/index.html' ? '/index.html' : '/')) { history.back(); return true; }   // keeps the place on that screen
+    trail(t.slice(0, t.lastIndexOf(to) + 1));
+    location.href = to;
+    return true;
+  }
+
+  window.MSC = { cameFrom: cameFrom, goBack: goBack, drawn: drawn, greeting: greeting, keepGreeting: keepGreeting, clearOffline: clearOffline, esc: esc, findModule: findModule, hrefFor: hrefFor, brandHTML: brandHTML, fillPage: fillPage,
     normEmail: normEmail, normPhone: normPhone, normName: normName, addressLine: addressLine };
 })();

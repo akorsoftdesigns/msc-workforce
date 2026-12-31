@@ -6,7 +6,7 @@
    one person is a conversation only the two of them can read.
    Who may start one: APP.permissions.postAnnouncements, for their own
    department or team (the Directorate: anyone). The database decides
-   (send_message, my_messages, read_message, remove_message).
+   (send_message, my_messages, read_message, edit_words, remove_message).
    Demo: DEMO.messages, until the page is reloaded.
    ========================================================================== */
 (function () {
@@ -27,7 +27,7 @@
       var mine = m.fromId === me.id, tidy = m.kind !== 'person' && (mine || EV.canManage(role, m.departmentId, m.teamId, PERM)), t = TALK.demoTalk('message', m.id, tidy);
       var team = m.teamId && EV.team(m.teamId), dept = WF.department(m.departmentId);
       return Object.assign(t, { id: m.id, kind: m.kind, departmentId: m.departmentId, teamId: m.teamId, group: team ? team.team.name : dept ? dept.name : '',
-        from: TALK.card(m.fromId), to: m.toId ? TALK.card(m.toId) : null, body: m.body, at: m.at, mine: mine, canRemove: mine || tidy, unread: !!m.unread && !mine,
+        from: TALK.card(m.fromId), to: m.toId ? TALK.card(m.toId) : null, body: m.body, at: m.at, editedAt: m.editedAt || '', mine: mine, canRemove: mine || tidy, unread: !!m.unread && !mine,
         lastAt: t.comments.reduce(function (x, c) { return c.at > x ? c.at : x; }, m.at) });
     }).sort(function (a, b) { return a.lastAt < b.lastAt ? 1 : -1; });
   }
@@ -37,7 +37,7 @@
   function called(p) { return p.office ? p.firstName : [String(p.title || '').replace(/\.$/, ''), p.firstName].filter(Boolean).join(' '); }
   /** One conversation as lines, oldest first */
   function lines(m) {
-    return (m.body ? [{ id: '', by: m.from, body: m.body, at: m.at, mine: m.mine, canRemove: m.mine }] : []).concat(m.comments);
+    return (m.body ? [{ id: '', by: m.from, body: m.body, at: m.at, editedAt: m.editedAt, mine: m.mine, canRemove: m.mine }] : []).concat(m.comments);
   }
 
   /* ---- Moving between the list, a message and a new one (the back button works) ---- */
@@ -76,10 +76,22 @@
   }
 
   /* ---- One message ---------------------------------------------------------------- */
+  /** Edit and Delete, behind a press and hold (said.js). c: a line of a conversation, or the message itself (id '') */
+  function held(id, c, group) {
+    return window.SAID.on('m|' + (c.id || id), { what: 'message', at: c.at, mine: c.mine, canRemove: c.canRemove, body: c.body, max: 1000,
+      warn: group ? 'It’s removed for everyone, with its comments.' : 'It’s removed for both of you.',
+      edit: function (t) { return (c.id ? TALK.edit('message', id, c.id, t) : editMessage(id, t)).then(function () { return group ? load().then(draw) : redrawPair(id); }); },
+      remove: function () {
+        return (c.id ? TALK.remove('message', id, c.id) : removeMessage(id)).then(load).then(function () {
+          if (one(id)) return redrawPair(id);
+          go({}, true); UI.toast('Message deleted.');
+        });
+      } });
+  }
   function lineHTML(c, i, all) {
-    var next = all[i + 1], lastOfRun = !next || next.mine !== c.mine;
-    return '<li class="msg-line' + (c.mine ? ' is-mine' : '') + (lastOfRun ? ' is-last' : '') + '"><div class="msg-bubble"><span class="sr-only">' + esc(c.mine ? 'You' : TALK.name(c.by)) + ': </span>' + TALK.words(c.body) + '</div>' +
-      (lastOfRun || c.canRemove && c.mine ? '<p class="tk-foot"><time datetime="' + esc(c.at) + '">' + esc(TALK.ago(c.at)) + '</time>' + (c.canRemove && c.mine ? '<button class="btn-link" type="button" data-unline="' + esc(c.id) + '">Delete</button>' : '') + '</p>' : '') + '</li>';
+    var id = where().m, mark = c.mine ? held(id, c) : '', next = all[i + 1], lastOfRun = !next || next.mine !== c.mine;
+    return '<li class="msg-line' + (c.mine ? ' is-mine' : '') + (lastOfRun ? ' is-last' : '') + '"><div class="msg-bubble"' + mark + '><span class="sr-only">' + esc(c.mine ? 'You' : TALK.name(c.by)) + ': </span>' + TALK.words(c.body) + (mark ? window.SAID.arrow('m|' + (c.id || id)) : '') + '</div>' +
+      (lastOfRun || c.editedAt ? '<p class="tk-foot">' + window.SAID.edited(c) + '<time datetime="' + esc(c.at) + '">' + esc(TALK.ago(c.at)) + '</time></p>' : '') + '</li>';
   }
   function pairLines(m) { return lines(m).map(lineHTML).join(''); }
   function drawPair(m) {
@@ -91,10 +103,10 @@
       TALK.form(key, 'msg-text', 'Your message to ' + TALK.name(p), 'Write a message') + '</div></section>';
   }
   function drawGroup(m) {
-    view.innerHTML = back() + '<article class="card msg-post"><header class="msg-who">' + TALK.face(m.from) + '<div><h1 id="msg-name" tabindex="-1">' + esc(m.mine ? 'You' : TALK.name(m.from)) + '</h1>' +
-      '<p class="hint">To ' + esc(m.group) + ' · <time datetime="' + esc(m.at) + '">' + esc(TALK.ago(m.at)) + '</time></p></div>' +
-      (m.canRemove ? '<button class="icon-btn msg-bin" type="button" data-bin>' + icon('trash') + '<span class="sr-only">Delete this message</span></button>' : '') + '</header>' +
-      '<div class="msg-body">' + TALK.words(m.body) + '</div>' + TALK.slot('message', m.id, m) + '</article>';
+    var mark = held(m.id, Object.assign({}, m, { id: '' }), true);
+    view.innerHTML = back() + '<article class="card msg-post"><div' + mark + '><header class="msg-who">' + TALK.face(m.from) + '<div><h1 id="msg-name" tabindex="-1">' + esc(m.mine ? 'You' : TALK.name(m.from)) + '</h1>' +
+      '<p class="hint">To ' + esc(m.group) + ' · <time datetime="' + esc(m.at) + '">' + esc(TALK.ago(m.at)) + '</time>' + (m.editedAt ? ' · Edited' : '') + '</p></div>' + window.SAID.arrow('m|' + m.id, true) + '</header>' +
+      '<div class="msg-body">' + TALK.words(m.body) + '</div></div>' + TALK.slot('message', m.id, m) + '</article>';
   }
   function drawOne(id) {
     var m = one(id);
@@ -128,18 +140,14 @@
     answer(id, t.value).then(function () { t.value = ''; TALK.fit(t); var q = view.querySelector('.bd-quick'); if (q) q.remove(); }).catch(function (err) { UI.toast(err.message); }).then(function () { b.disabled = false; t.focus(); });
   });
   view.addEventListener('click', function (e) {
-    var id = where().m, q = e.target.closest('[data-quick]'), x = e.target.closest('[data-unline]'), bin = e.target.closest('[data-bin]');
+    var id = where().m, q = e.target.closest('[data-quick]');
     if (q) { q.disabled = true; answer(id, q.getAttribute('data-quick')).then(function () { var r = view.querySelector('.bd-quick'); if (r) r.remove(); }).catch(function (err) { q.disabled = false; UI.toast(err.message); }); }
-    if (x) {
-      var cid = x.getAttribute('data-unline');
-      UI.confirm({ title: 'Delete this message?', message: 'It’s removed for both of you.', confirmLabel: 'Delete', onConfirm: function () {
-        return (cid ? TALK.remove('message', id, cid) : removeMessage(id)).then(function () { return load(); }).then(function () { if (one(id)) return redrawPair(id); go({}, true); });
-      } });
-    }
-    if (bin) UI.confirm({ title: 'Delete this message?', message: 'It’s removed for everyone, with its comments.', confirmLabel: 'Delete', onConfirm: function () {
-      return removeMessage(id).then(load).then(function () { go({}, true); UI.toast('Message deleted.'); });
-    } });
   });
+  function editMessage(id, text) {
+    return TALK.ask('edit_words', { p_on: 'message', p_id: id, p_body: text }, function () {
+      DEMO.messages.forEach(function (x) { if (x.id === id) { x.body = text; x.editedAt = new Date().toISOString(); } });
+    });
+  }
   function removeMessage(id) {
     return TALK.ask('remove_message', { p_id: id }, function () {
       var m = DEMO.messages.filter(function (x) { return x.id === id; })[0];

@@ -27,8 +27,11 @@
     return new Date(p.on + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   }
   function commentHTML(c, p) {
-    return '<li class="bd-wish"><span class="bd-wish-face">' + WF.face(Object.assign({}, c, { id: c.authorId })) + '</span><div class="bd-wish-main"><div class="bd-bubble"><b>' + esc(named(c)) + '</b><p' + (/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{1F1E6}-\u{1F1FF}\u200D\uFE0F\s]){1,14}$/u.test(c.body) ? ' class="is-emoji"' : '') + '>' + esc(c.body) + '</p></div>' +
-      '<p class="bd-wish-foot"><span>' + esc(agoText(c.at)) + '</span>' + (c.canRemove ? '<button class="btn-link" type="button" data-unwish="' + esc(c.id) + '">Delete<span class="sr-only"> the wish from ' + esc(named(c)) + '</span></button>' : '') + '</p></div></li>';
+    var held = window.SAID.on('w|' + c.id, { what: 'wish', at: c.at, mine: c.mine, canRemove: c.canRemove, body: c.body, max: BD.MAX,      // Edit and Delete: press and hold (said.js)
+      edit: function (t) { return BD.rewish(c.id, t).then(function () { return reload(); }); },
+      remove: function () { return BD.unwish(c.id).then(function () { return reload(); }); } });
+    return '<li class="bd-wish"><span class="bd-wish-face">' + WF.face(Object.assign({}, c, { id: c.authorId })) + '</span><div class="bd-wish-main"><div class="bd-bubble"' + held + '><b>' + esc(named(c)) + '</b><p' + (/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{1F1E6}-\u{1F1FF}\u200D\uFE0F\s]){1,14}$/u.test(c.body) ? ' class="is-emoji"' : '') + '>' + esc(c.body) + '</p>' + window.SAID.arrow('w|' + c.id) + '</div>' +
+      '<p class="bd-wish-foot"><span>' + esc(agoText(c.at)) + '</span>' + window.SAID.edited(c) + '</p></div></li>';
   }
   function postHTML(p) {
     var name = called(p), id = 'bp-' + esc(p.workerId), today = BD.isToday(p);
@@ -62,9 +65,8 @@
   }
   box.addEventListener('submit', function (e) { e.preventDefault(); send(e.target.closest('[data-post]'), e.target.querySelector('input').value); });
   box.addEventListener('click', function (e) {
-    var q = e.target.closest('[data-quick]'), d = e.target.closest('[data-unwish]');
+    var q = e.target.closest('[data-quick]');
     if (q) send(q.closest('[data-post]'), q.getAttribute('data-quick'));
-    if (d) UI.confirm({ title: 'Delete this wish?', message: 'It’s removed for everyone.', confirmLabel: 'Delete', onConfirm: function () { return BD.unwish(d.getAttribute('data-unwish')).then(function () { return reload(); }); } });
   });
   reload().catch(function () { box.innerHTML = '<section class="card"><div class="empty-state" role="alert">' + icon('alert') + '<p>We couldn’t load today’s birthdays. Check your internet and open this page again.</p></div></section>'; });
 

@@ -466,6 +466,36 @@ window.DEMO = {
   mark('e01-s1', 'w01', 'excused', 'Travelling that weekend', 'w02');
 })();
 
+/* Six months of fictional past events with attendance (31 Dec 2026), so Statistics has
+   something to show. The same "dice" every time. Some workers joined during those months
+   (joined, below); the newest have no attendance yet. w04 missed the last event. */
+(function () {
+  var D = window.DEMO, NEW = { w04: 170, w21: 140, w10: 105, w19: 75, w16: 50 }, back = function (n, h) { var d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d; };
+  var iso = function (d, plus) { return new Date(d.getTime() + (plus || 0) * 60000).toISOString(); };
+  var dice = function (t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  var all = [D.currentWorker].concat(D.workers).filter(function (w) { return w.id && !w.office && (!w.registration || w.registration === 'approved') && !w.setupPending && !w.idPending; });
+  all.forEach(function (w) { if (!w.approvedOn || NEW[w.id]) w.approvedOn = iso(NEW[w.id] ? back(NEW[w.id], 9) : back(400 + Math.floor(dice(w.id) * 700), 9)).slice(0, 10); });
+  D.workers.forEach(function (w) { if (w.idPending || w.setupPending) w.approvedOn = iso(new Date()).slice(0, 10); });
+  var list = [];
+  for (var n = 3; n < 180; n += 14) list.push(['Sunday workers’ briefing', n + (back(n, 8).getDay()), 8, 45, '']);
+  for (n = 12; n < 180; n += 30) { list.push(['General workers’ meeting', n, 10, 120, '']); list.push(['Workers’ prayer night', n + 13, 19, 90, '']); list.push(['Multimedia monthly meeting', n + 6, 19, 90, 'mul']); list.push(['Choir rehearsal', n + 4, 18, 120, 'cho']); list.push(['Evangelism planning meeting', n + 8, 18, 90, 'evg']); }
+  list.push(['Year-end workers’ meeting', 1, 19, 90, ''], ['Community outreach day', 75, 9, 300, '']);
+  list.forEach(function (x, i) {
+    var start = back(x[1], x[2]), sid = 'past' + i + '-s1';
+    D.events.push({ id: 'past' + i, title: x[0], description: '', categoryId: x[4] ? 'cat-department' : 'cat-general', format: 'in_person', location: 'Main Auditorium', virtualLink: '', organiserId: '', departmentId: x[4], teamId: '', status: 'scheduled', cancelReason: '', rescheduled: false,
+      sessions: [{ id: sid, title: '', startsAt: iso(start), endsAt: iso(start, x[3]) }] });
+    [D.currentWorker].concat(D.workers).forEach(function (w) {
+      if (!w.id) return;
+      if (all.indexOf(w) === -1 || w.approvedOn > iso(start).slice(0, 10)) { D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'not_applicable', reason: 'Not a worker yet', markedBy: '', markedAt: iso(start) }); return; }
+      if (x[4] && w.departmentId !== x[4] && (w.secondaryDepartments || []).indexOf(x[4]) === -1) return;
+      var a = dice(sid + w.id + x[0]), b = dice(w.id + x[0] + sid);
+      if (x[1] === 1 && w.id === 'w04') return;
+      if (a < 0.72 + 0.24 * dice('w' + w.id)) D.attendance.push({ sessionId: sid, workerId: w.id, checkInAt: iso(start, b > 0.87 ? 20 : b * 20 - 15), checkOutAt: '', method: 'qr' });
+      else if (b < 0.38) D.attendanceMarks.push({ sessionId: sid, workerId: w.id, status: 'excused', reason: 'Travelling', markedBy: '', markedAt: iso(start) });
+    });
+  });
+})();
+
 /* Step 2.8 · demo notifications for the signed-in worker (fictional). In the
    live app the database makes these itself, and only the worker can read
    their own. Times are counted back from now so the demo always looks fresh. */
@@ -890,7 +920,7 @@ window.DEMO = {
   D.workers.push(
     { id: 'w90', title: 'Bro.', firstName: 'Tega', lastName: 'Umukoro', email: 'tega.umukoro@example.org', phone: '0800 000 0390', birthYear: 2001, birthMonth: 8, birthDay: 12, gender: 'Male', maritalStatus: 'Single',
       city: 'Gaithersburg', state: 'MD', country: 'United States', departmentId: 'mul', team: 'Photography', secondaryDepartments: [], ministries: [],
-      registration: 'approved', status: 'active', regNo: '', address: '8 Palm Road', department: 'Multimedia', professionCategory: 'Education and training', profession: 'Teacher', idPending: true, photoStatus: 'waiting', photo: 'assets/images/people/tega-umukoro.webp' },
+      registration: 'approved', status: 'active', regNo: '', address: '8 Palm Road', department: 'Multimedia', professionCategory: 'Education and training', profession: 'Teacher', idPending: true, approvedOn: new Date().toISOString().slice(0, 10), photoStatus: 'waiting', photo: 'assets/images/people/tega-umukoro.webp' },
     { id: 'w91', title: 'Sis.', firstName: 'Ebiere', lastName: 'Dokubo', email: 'ebiere.dokubo@example.org', phone: '0800 000 0291', birthYear: 1999, birthMonth: 10, birthDay: 21, gender: 'Female', maritalStatus: 'Single',
       city: 'Germantown', state: 'MD', country: 'United States', departmentId: '', team: '', secondaryDepartments: [], ministries: [],
       registration: 'pending', status: 'active', regNo: '', setupPending: true, photo: 'assets/images/people/ebiere-dokubo.webp' });

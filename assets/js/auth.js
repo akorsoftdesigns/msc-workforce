@@ -135,6 +135,7 @@
    * make the browser forget the address. Never holds sign-out up for long.
    */
   function forgetDevice() {
+    try { sessionStorage.removeItem('mscw.push.seen'); } catch (e) { /* no storage */ }   // the next person gets their own (push.js)
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !navigator.serviceWorker.controller) return Promise.resolve();
     var done = navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
       if (!sub) return null;

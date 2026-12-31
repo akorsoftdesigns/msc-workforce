@@ -53,23 +53,64 @@
         <div class="note" id="stx-problem" role="alert" hidden></div>
 
         <div id="stx-body" hidden>
+          <div class="page-section detail-grid">
+            <section class="card" aria-labelledby="stx-pie-title">
+              <h2 class="card-title" id="stx-pie-title">Attendance</h2>
+              <p class="hint" id="stx-att-hint"></p>
+              <div id="stx-pie"></div>
+            </section>
+            <section class="card" aria-labelledby="stx-att-title">
+              <h2 class="card-title" id="stx-att-title">Attendance each month</h2>
+              <p class="hint">Tap a month to see its events.</p>
+              <div id="stx-att"></div>
+            </section>
+          </div>
+
+          <section class="card page-section" id="stx-last-card" aria-labelledby="stx-last-title">
+            <h2 class="card-title" id="stx-last-title">The last event</h2>
+            <div id="stx-last"></div>
+          </section>
+
+          <section class="card page-section" aria-labelledby="stx-wk-title">
+            <h2 class="card-title" id="stx-wk-title">Every worker’s attendance</h2>
+            <p class="hint">Tap a person to see their chart and each event.</p>
+            <div class="wk-tools">
+              <div class="field"><label class="label" for="wk-find">Find someone</label><input class="input" type="search" id="wk-find" autocomplete="off" placeholder="Type a name"></div>
+              <div class="field"><label class="label" for="wk-show">Show</label><select class="select" id="wk-show">
+                <option value="name">Everyone, by name</option>
+                <option value="low">Lowest attendance first</option>
+                <option value="high">Highest attendance first</option>
+                <option value="missed">Missed the last event</option>
+                <option value="none">No attendance yet</option>
+              </select></div>
+            </div>
+            <p class="hint" id="wk-count" aria-live="polite"></p>
+            <ul class="wk-list" id="wk-list" role="list"></ul>
+          </section>
+
           <section class="page-section" aria-labelledby="stx-people-title">
             <h2 class="section-title" id="stx-people-title">Workers</h2>
             <div class="stat-grid cols-3" id="stx-people"></div>
           </section>
 
           <div class="page-section detail-grid">
-            <section class="card" aria-labelledby="stx-att-title">
-              <h2 class="card-title" id="stx-att-title">Attendance over time</h2>
-              <p class="hint" id="stx-att-hint"></p>
-              <ol class="funnel" id="stx-att"></ol>
+            <section class="card" id="stx-dept-card" aria-labelledby="stx-deptpie-title">
+              <h2 class="card-title" id="stx-deptpie-title">Workers by department</h2>
+              <p class="hint">Active workers, by their main department.</p>
+              <div id="stx-deptpie"></div>
             </section>
             <section class="card" aria-labelledby="stx-new-title">
-              <h2 class="card-title" id="stx-new-title">New workers per month</h2>
+              <h2 class="card-title" id="stx-new-title">New workers each month</h2>
               <p class="hint" id="stx-new-hint"></p>
-              <ol class="funnel" id="stx-new"></ol>
+              <div id="stx-new"></div>
             </section>
           </div>
+
+          <section class="card page-section" id="stx-rank-card" aria-labelledby="stx-rank-title">
+            <h2 class="card-title" id="stx-rank-title">Attendance by department</h2>
+            <p class="hint">Of the times their workers were expected, how often they came.</p>
+            <ol class="funnel" id="stx-rank"></ol>
+          </section>
 
           <section class="page-section" aria-labelledby="stx-duty-title">
             <h2 class="section-title" id="stx-duty-title">Duty coverage</h2>
@@ -125,6 +166,7 @@
                      assets/js/admin-ui.js
                      assets/js/events.js
                      assets/js/attendance.js
+                     assets/js/charts.js
                      assets/js/statistics.js
                      assets/js/pages/statistics.js"></script>
 </body>

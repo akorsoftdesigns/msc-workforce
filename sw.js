@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-33';
+var VERSION = 'mscw-ui-34';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
@@ -39,9 +39,9 @@ var CORE_FILES = [
   'assets/fonts/dm-sans-latin.woff2', 'assets/icons/icon-192.png', 'assets/icons/favicon-32.png',
   'assets/icons/apple-touch-icon.png', 'assets/images/welcome-worship.webp', 'assets/vendor/supabase-2.121.0.js',
   'assets/js/theme.js', 'assets/js/admin-ui.js', 'assets/js/app.js', 'assets/js/attendance.js', 'assets/js/auth.js',
-  'assets/js/birthdays.js', 'assets/js/breakouts.js', 'assets/js/celebrate.js', 'assets/js/config.js',
+  'assets/js/birthdays.js', 'assets/js/breakouts.js', 'assets/js/celebrate.js', 'assets/js/charts.js', 'assets/js/help-topics.js', 'assets/js/config.js',
   'assets/js/data.js', 'assets/js/datacall.js', 'assets/js/demo-data.js', 'assets/js/duties.js', 'assets/js/emoji.js',
-  'assets/js/emoji-data.js', 'assets/js/talk.js', 'assets/js/pages/messages.js',
+  'assets/js/emoji-data.js', 'assets/js/said.js', 'assets/js/talk.js', 'assets/js/pages/messages.js',
   'assets/js/events.js', 'assets/js/icons.js', 'assets/js/ics.js', 'assets/js/install.js', 'assets/js/location.js',
   'assets/js/meals.js', 'assets/js/meeting-notes.js', 'assets/js/merch.js', 'assets/js/offline.js',
   'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/push.js', 'assets/js/qr.js', 'assets/js/idcard.js',
@@ -153,13 +153,17 @@ self.addEventListener('message', function (event) {
 self.addEventListener('push', function (event) {
   var d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
-  event.waitUntil(self.registration.showNotification(d.title || 'MSC Workforce', {
+  // The number on the app's icon (iPhone and computers; Android counts the alerts itself), and the bell of an open app
+  var jobs = [self.clients.matchAll({ type: 'window' }).then(function (list) { list.forEach(function (c) { c.postMessage({ type: 'alert' }); }); })];
+  if (d.unread && self.navigator.setAppBadge) jobs.push(self.navigator.setAppBadge(d.unread).catch(function () {}));
+  jobs.push(self.registration.showNotification(d.title || 'MSC Workforce', {
     body: d.body || '',
     tag: d.tag || undefined,
     icon: 'assets/icons/icon-192.png',
     badge: 'assets/icons/icon-192.png',
     data: { url: d.url || 'notifications.html' }
   }));
+  event.waitUntil(Promise.all(jobs));
 });
 
 self.addEventListener('notificationclick', function (event) {
@@ -170,7 +174,8 @@ self.addEventListener('notificationclick', function (event) {
   }
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     var open = list.filter(function (c) { return c.url.indexOf(self.registration.scope) === 0 && 'focus' in c; })[0];
-    if (open) return open.focus().then(function (c) { return (c || open).navigate ? (c || open).navigate(target.href) : null; });
-    return self.clients.openWindow(target.href);
+    var fresh = function () { return self.clients.openWindow(target.href); };
+    if (!open) return fresh();
+    return open.focus().then(function (c) { return (c || open).navigate(target.href); }).then(function (c) { return c || fresh(); }, fresh);   // an old window that can't be moved: a new one
   }));
 });

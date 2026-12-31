@@ -3,7 +3,9 @@
    Counts the rows from STX.load() (assets/js/statistics.js) and shows:
      Workers         active (each person once), serving in more than one
                      department, and each other status
-     Attendance      rate per month (attended of counted), as My Attendance
+     Attendance      a pie of every status, the rate per month (attended of
+                     counted, as My Attendance), the last event, and each worker
+                     with their own chart (31 Dec 2026, assets/js/charts.js)
      New workers     per month (approved, or joined the department)
      Duty coverage   places needed, filled and empty in the coming days
      Action items    open and overdue
@@ -13,12 +15,12 @@
    ========================================================================== */
 (function () {
   'use strict';
-  var M = window.MSCW, STX = window.STX, UI = window.MSCAdmin;
+  var M = window.MSCW, STX = window.STX, UI = window.MSCAdmin, CHART = window.CHART, ATT = window.ATT, WF = window.WF;
   if (!M || !STX || !UI || M.denied) return;
   var APP = window.APP, esc = M.esc;
   var CFG = APP.statistics || {}, STATUS = APP.workerStatus || {};
   var $ = function (id) { return document.getElementById(id); };
-  var lists = {}, data = null, lastButton = '';
+  var lists = {}, data = null, lastButton = '', folk = [], allShown = false;
   var qs = new URLSearchParams(location.search);
   var wanted = qs.get('d') || '';
   var months = CFG.months || 6;
@@ -114,27 +116,27 @@
     });
     $('stx-people').innerHTML = html;
 
-    // Attendance over time
-    var all = STX.rate(data.attendance);
-    $('stx-att-hint').textContent = data.attendance.length
-      ? 'Overall: ' + (all.percent == null ? 'nothing counted yet' : all.percent + '% attended') + ' (' + all.attended + ' of ' + all.counted + ' counted) across ' + plural(data.attendance.length, 'session', 'sessions') + '.'
-      : 'No sessions have been counted in these months yet.';
-    $('stx-att').innerHTML = data.months.map(function (m) {
-      var rows = data.attendance.filter(function (s) { return s.month === m; }), r = STX.rate(rows), label = STX.monthLabel(m);
-      var num = r.percent == null ? '<span class="funnel-pct">No sessions counted</span>'
-        : r.percent + '% <span class="funnel-pct">(' + r.attended + ' of ' + r.counted + ')</span>';
-      return bar(keep('att-' + m, 'Attendance in ' + label + where, plural(rows.length, 'session', 'sessions') + ' counted.', sessions(rows)),
-        label, num, r.percent || 0, 'attendance, ' + plural(rows.length, 'session', 'sessions'));
-    }).join('');
+    drawAttendance(where);
+
+    // Workers by main department
+    var byDept = {}, C = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6'];
+    active.forEach(function (w) { var d = w.department || 'Not chosen yet'; (byDept[d] = byDept[d] || []).push(w); });
+    // A department keeps its colour whatever the numbers; past six, and "not chosen", share the grey
+    var order = data.departments.map(function (d) { return d.name; }).concat(['Not chosen yet']);
+    $('stx-dept-card').hidden = !whole;
+    if (whole) $('stx-deptpie').innerHTML = CHART.donut('pie-dept', { big: active.length, small: 'active workers', none: 'No active workers to count.',
+      parts: order.filter(function (d) { return byDept[d]; }).map(function (d) {
+        var i = order.indexOf(d);
+        return { key: 'd' + i, label: d, value: byDept[d].length, color: d !== 'Not chosen yet' && C[i] || '--c7', list: keep('dept-' + i, d, 'Active workers whose main department this is.', people(byDept[d])) };
+      }) });
 
     // New workers per month
-    $('stx-new-hint').textContent = whole ? 'Counted in the month each worker was approved.' : 'Counted in the month each person joined ' + deptName + '.';
-    var perMonth = data.months.map(function (m) { return W.filter(function (w) { return String(w.joined || '').slice(0, 7) === m; }); });
-    var top = Math.max.apply(null, perMonth.map(function (r) { return r.length; }).concat([1]));
-    $('stx-new').innerHTML = data.months.map(function (m, i) {
-      var label = STX.monthLabel(m), rows = perMonth[i];
-      return bar(keep('new-' + m, 'New in ' + label + where, '', people(rows)), label, String(rows.length), Math.round(100 * rows.length / top), 'new workers');
-    }).join('');
+    $('stx-new-hint').textContent = whole ? 'By the month each worker was approved.' : 'By the month each person joined ' + deptName + '.';
+    $('stx-new').innerHTML = CHART.columns('cols-new', data.months.map(function (m) {
+      var rows = W.filter(function (w) { return String(w.joined || '').slice(0, 7) === m; }), label = STX.monthLabel(m);
+      return { label: label.slice(0, 3), long: label, value: rows.length, shown: String(rows.length), note: plural(rows.length, 'new worker', 'new workers'),
+        list: keep('new-' + m, 'New in ' + label + where, '', people(rows)) };
+    }));
 
     // Duty coverage
     var D = data.duties, needed = 0, filled = 0;
@@ -181,6 +183,110 @@
     $('stx-status').textContent = 'Showing ' + deptName + '. Counted ' + day(data.today) + '.';
     $('stx-body').hidden = false;
   }
+
+  /* ---- Attendance: pie, months, the last event, each worker ------------------ */
+  function pct(rows) { return ATT.rate(rows); }
+  /** Rows as a list of people: a name each, with how many times */
+  function whoList(rows) {
+    if (!rows.length) return empty('Nobody.');
+    var n = {}; rows.forEach(function (r) { n[r.w.id] = (n[r.w.id] || 0) + 1; });
+    return '<ul class="stx-list" role="list">' + Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).map(function (id) {
+      var w = rows.filter(function (r) { return r.w.id === id; })[0].w;
+      return '<li><a href="directory.html?w=' + encodeURIComponent(id) + '">' + esc(w.name) + '</a><span class="stx-meta">' + esc([w.department, plural(n[id], 'time', 'times')].filter(Boolean).join(' · ')) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function parts(rows, name, where) {
+    return CHART.attendanceParts(rows).map(function (p) { p.list = keep(name + '-' + p.key, p.label + where, '', whoList(p.rows)); return p; });
+  }
+  function drawAttendance(where) {
+    var by = {}, rows = [];
+    data.workers.forEach(function (w) { by[w.id] = w; });
+    data.attendance.forEach(function (s) {
+      var m = data.statuses[s.sessionId] || {};
+      Object.keys(m).forEach(function (id) { if (by[id]) rows.push({ s: s, w: by[id], status: m[id] }); });
+    });
+    var all = pct(rows), n = data.attendance.length;
+    $('stx-att-hint').textContent = n ? all.attended + ' of ' + all.counted + ' expected check-ins, over ' + plural(n, 'event', 'events') + '. Tap a color.' : 'No events have been counted in these months yet.';
+    $('stx-pie').innerHTML = n ? CHART.donut('pie-att', { big: all.percent == null ? '–' : all.percent + '%', small: 'came', parts: parts(rows, 'st', where) }) : '';
+    $('stx-att').innerHTML = CHART.columns('cols-att', data.months.map(function (m) {
+      var got = data.attendance.filter(function (s) { return s.month === m; }), r = STX.rate(got), label = STX.monthLabel(m);
+      return { label: label.slice(0, 3), long: label, value: r.percent, shown: r.percent + '%', note: r.percent == null ? 'No events' : r.percent + '% came (' + r.attended + ' of ' + r.counted + '), ' + plural(got.length, 'event', 'events'),
+        list: got.length ? keep('att-' + m, 'Attendance in ' + label + where, plural(got.length, 'event', 'events') + '.', sessions(got.slice().reverse())) : '' };
+    }), { top: 100 });
+
+    // The last event
+    var last = data.attendance[n - 1], card = $('stx-last-card');
+    card.hidden = !last;
+    if (last) {
+      var mine = rows.filter(function (r) { return r.s === last; });
+      $('stx-last').innerHTML = '<p class="att-title">' + esc(last.title) + '</p><p class="stx-meta">' + esc(when(last.startsAt)) + '</p>' +
+        CHART.donut('pie-last', { big: STX.rate([last]).percent == null ? '–' : STX.rate([last]).percent + '%', small: 'came', parts: CHART.attendanceParts(mine).map(function (p) {
+          p.list = keep('last-' + p.key, p.label + ': ' + last.title, when(last.startsAt), people(p.rows.map(function (r) { return r.w; }))); return p; }) });
+    }
+
+    // Each worker still serving, with their own rows, newest first
+    folk = data.workers.filter(function (w) { return w.status !== 'former' && w.status !== 'inactive'; }).map(function (w) {
+      var own = rows.filter(function (r) { return r.w === w; }).reverse();
+      return { w: w, rows: own, rate: pct(own), last: last ? (data.statuses[last.sessionId] || {})[w.id] || '' : '' };
+    });
+    allShown = false;
+    drawFolk();
+
+    // Departments
+    $('stx-rank-card').hidden = !!data.department;
+    if (!data.department) $('stx-rank').innerHTML = data.departments.map(function (d, i) {
+      var got = rows.filter(function (r) { return r.w.department === d.name; });
+      return { d: d, i: i, r: pct(got), got: got };
+    }).filter(function (x) { return x.r.counted; }).sort(function (a, b) { return b.r.percent - a.r.percent; }).map(function (x) {
+      return bar(keep('rank-' + x.i, x.d.name, x.r.attended + ' of ' + x.r.counted + ' expected check-ins.', whoRates(x.got)), x.d.name, x.r.percent + '%', x.r.percent, 'attendance');
+    }).join('') || '<li>' + empty('Nothing to count yet.') + '</li>';
+  }
+  function whoRates(rows) {
+    var seen = {}; rows.forEach(function (r) { (seen[r.w.id] = seen[r.w.id] || []).push(r); });
+    return '<ul class="stx-list" role="list">' + Object.keys(seen).map(function (id) { return { w: seen[id][0].w, r: pct(seen[id]) }; })
+      .sort(function (a, b) { return (b.r.percent || 0) - (a.r.percent || 0); }).map(function (x) {
+        return '<li><a href="directory.html?w=' + encodeURIComponent(x.w.id) + '">' + esc(x.w.name) + '</a><span class="stx-meta">' + (x.r.percent == null ? 'Nothing counted yet' : x.r.percent + '% (' + x.r.attended + ' of ' + x.r.counted + ')') + '</span></li>';
+      }).join('') + '</ul>';
+  }
+  function drawFolk() {
+    var show = $('wk-show').value, find = window.MSC.normName($('wk-find').value);
+    var got = folk.filter(function (x) {
+      return (!find || window.MSC.normName(x.w.name).indexOf(find) !== -1) && (show !== 'missed' || x.last === 'absent') && (show !== 'none' || !x.rows.length);
+    });
+    if (show === 'low' || show === 'high') got = got.filter(function (x) { return x.rate.percent != null; }).sort(function (a, b) { return (show === 'low' ? 1 : -1) * (a.rate.percent - b.rate.percent) || a.w.name.localeCompare(b.w.name); });
+    else got.sort(function (a, b) { return a.w.name.localeCompare(b.w.name); });
+    $('wk-count').textContent = plural(got.length, 'worker', 'workers') + '.';
+    var cut = allShown || find ? got : got.slice(0, 10);
+    $('wk-list').innerHTML = cut.map(function (x) {
+      var w = (WF.byId(x.w.id)) || { id: x.w.id, firstName: x.w.name };
+      return '<li><button type="button" class="wk-row" data-person="' + esc(x.w.id) + '">' + WF.face(w) +
+        '<span class="wk-name"><b>' + esc(x.w.name) + '</b><span>' + esc([x.w.department, x.w.status === 'active' ? '' : STATUS[x.w.status]].filter(Boolean).join(' · ') || 'New worker') + '</span></span>' +
+        '<span class="wk-rate' + (x.rate.percent == null ? ' is-new' : '') + '">' + (x.rate.percent == null ? 'New' : x.rate.percent + '%') + '</span>' +
+        '<span class="wk-last">' + (x.rows.length ? CHART.strip(CHART.attendanceParts(x.rows)) + '<span>Last event:</span> ' + (x.last ? ATT.pill(x.last) : 'not expected') : 'No attendance yet' + (x.w.joined ? ', joined ' + esc(day(String(x.w.joined).slice(0, 10))) : '')) + '</span></button></li>';
+    }).join('') + (cut.length < got.length ? '<li><button type="button" class="btn btn-outline wk-more" id="wk-more">Show all ' + got.length + '</button></li>' : '') ||
+      '<li class="empty-state">' + window.icon('users') + '<p>' + (show === 'missed' ? 'Nobody missed it.' : 'Nobody to show.') + '</p></li>';
+    WF.showFaces();
+  }
+  function openPerson(id) {
+    var x = folk.filter(function (y) { return y.w.id === id; })[0], intro = [x.w.department, x.w.joined ? 'Joined ' + day(String(x.w.joined).slice(0, 10)) : ''].filter(Boolean).join(' · ');
+    var html = x.rows.length ? '<div class="person-chart">' + CHART.donut('pie-person', { big: x.rate.percent == null ? '–' : x.rate.percent + '%', small: 'came', parts: CHART.attendanceParts(x.rows) }) + '</div>' +
+      '<h3 class="card-title">Each month</h3>' + CHART.columns('cols-person', data.months.map(function (m) {
+        var r = pct(x.rows.filter(function (y) { return y.s.month === m; })), label = STX.monthLabel(m);
+        return { label: label.slice(0, 3), long: label, value: r.percent, shown: r.percent + '%', note: r.percent == null ? 'Nothing counted' : r.attended + ' of ' + r.counted + ' (' + r.percent + '%)' };
+      }), { top: 100 }) +
+      '<h3 class="card-title page-section">Each event</h3><ul class="att-list" role="list">' + x.rows.map(function (r) {
+        return '<li class="att-item"><div class="att-main"><p class="att-title">' + esc(r.s.title) + '</p><p class="att-sub">' + esc(when(r.s.startsAt)) + '</p></div>' + ATT.pill(r.status) + '</li>';
+      }).join('') + '</ul>'
+      : '<div class="empty-state">' + window.icon('calendar-check') + '<p>No attendance yet. It starts with the next event they’re expected at.</p></div>';
+    UI.show({ title: x.w.name, intro: intro, html: html + '<p><a class="btn btn-outline" href="directory.html?w=' + encodeURIComponent(id) + '">' + window.icon('user') + ' Open their page</a></p>' });
+  }
+  $('wk-show').addEventListener('change', function () { allShown = false; drawFolk(); });
+  $('wk-find').addEventListener('input', drawFolk);
+  $('wk-list').addEventListener('click', function (e) {
+    if (e.target.closest('#wk-more')) { allShown = true; drawFolk(); return; }
+    var b = e.target.closest('[data-person]');
+    if (b) { b.focus(); openPerson(b.getAttribute('data-person')); }
+  });
 
   /* ---- Choosing ---------------------------------------------------------------- */
   function fillToolbar() {

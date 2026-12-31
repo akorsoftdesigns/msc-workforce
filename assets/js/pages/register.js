@@ -293,7 +293,7 @@
 
     /* On their own */
     install: { big: 1, back: () => cameFrom === 'done' ? () => go('single', 'done') : blocked() ? null : home, icon: 'smartphone', h: () => 'Now, take us with you!', p: () => 'Install the MSC Workforce app on your phone, so your Worker ID, duties and news are one tap away.' + (blocked() ? ' You need it to carry on.' : ''), a: installArea, get next() { return canSay() ? APP.install.added : 'Carry on to my homepage'; }, hide: () => (blocked() && !canSay()) || I.mode() === 'prompt', act: () => { if (canSay()) I.sayAdded(); return home(); }, skip: () => !blocked() && I.mode() === 'prompt' ? 'Carry on here instead' : '', onskip: home },
-    newphoto: { tall: 1, back: () => () => { location.href = 'profile.html'; }, h: () => PAGES.photo.h(), p: () => PAGES.photo.p(), a: photoArea, ok: () => PAGES.photo.ok(), get next() { return PAGES.photo.next; }, hide: () => PAGES.photo.hide(), act: () => crop ? savePhoto() : home() },
+    newphoto: { tall: 1, back: () => leavePhoto, h: () => PAGES.photo.h(), p: () => PAGES.photo.p(), a: photoArea, ok: () => PAGES.photo.ok(), get next() { return PAGES.photo.next; }, hide: () => PAGES.photo.hide(), act: () => crop ? savePhoto() : (leavePhoto(), 'gone') },
     trouble: { big: 1, icon: 'alert', h: () => 'We can’t reach the church just now.', p: () => 'Check your internet connection and try again. Your answers are safe on this device.', next: 'Try again', act: start }
   };
   /* The same pages in other words, for people who already serve. Anything not here stays as above. */
@@ -596,6 +596,8 @@
   }
   function signOut() { A.signOut().then(() => { history.replaceState(null, '', 'register.html#signin'); location.reload(); }); }
   function home() { location.href = 'index.html'; return 'gone'; }
+  /** From their photo, back to the screen they came from (My Profile, My Worker ID…) */
+  function leavePhoto() { const to = S.cameFrom(); location.href = to || 'profile.html'; }
 
   /* ---- The photo --------------------------------------------------------------- */
   /* Choosing a photo opens it in the ring, to move, zoom and turn. What is inside the ring's square is what

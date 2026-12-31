@@ -71,22 +71,23 @@
         joined: w.approvedOn || '' };
     }).sort(function (x, y) { return x.name.localeCompare(y.name); });
 
-    var now = Date.now(), attendance = [];
+    var now = Date.now(), attendance = [], statuses = {};
     (DEMO.events || []).forEach(function (e) {
       if (e.status !== 'scheduled') return;
       (e.sessions || []).forEach(function (s) {
         if (new Date(s.endsAt).getTime() >= now || churchDate(new Date(s.startsAt)) < first) return;
         var row = { sessionId: s.id, eventId: e.id, title: e.title + (s.title ? ' · ' + s.title : ''), startsAt: s.startsAt,
-          month: churchDate(new Date(s.startsAt)).slice(0, 7), attended: 0, absent: 0, excused: 0, pending: 0 }, any = false;
+          month: churchDate(new Date(s.startsAt)).slice(0, 7), attended: 0, absent: 0, excused: 0, pending: 0 }, any = false, map = {};
         people.forEach(function (w) {
+          if (w.approvedOn && w.approvedOn > churchDate(new Date(s.startsAt))) return;     // joined after it
           var st = ATT.statusOf(e, s, w);
           if (st === 'present' || st === 'late' || st === 'left_early') row.attended++;
           else if (st === 'absent') row.absent++;
           else if (st === 'excused') row.excused++;
           else if (st === 'pending_verification') row.pending++;
-          if (st !== 'not_applicable' && st !== 'awaiting') any = true;
+          if (st !== 'not_applicable' && st !== 'awaiting') { any = true; map[w.id] = st; }
         });
-        if (any) attendance.push(row);
+        if (any) { attendance.push(row); statuses[s.id] = map; }
       });
     });
     attendance.sort(function (x, y) { return x.startsAt < y.startsAt ? -1 : 1; });
@@ -120,7 +121,7 @@
 
     return { department: dept, today: today, months: list, churchWide: whole,
       departments: allowed.map(function (d) { return { id: d.id, name: d.name }; }),
-      workers: workers, attendance: attendance, duties: duties, actions: actions };
+      workers: workers, attendance: attendance, statuses: statuses, duties: duties, actions: actions };
   }
 
   /** The statistics for one department (or null: the whole church, or the
@@ -131,9 +132,11 @@
     if (!db) {
       try { return Promise.resolve(demoStatistics(args)); } catch (err) { return Promise.reject(err); }
     }
-    return db.rpc('workforce_statistics', args).then(function (r) {
-      if (r.error) throw new Error(r.error.message || 'That didn’t work. Please try again.');
-      return r.data;
+    // statuses = { session: { worker: status } }, for the charts and the list of workers
+    return Promise.all([db.rpc('workforce_statistics', args), db.rpc('workforce_attendance', { p_department: args.p_department, p_months: args.p_months })]).then(function (both) {
+      both.forEach(function (r) { if (r.error) throw new Error(r.error.message || 'That didn’t work. Please try again.'); });
+      both[0].data.statuses = both[1].data || {};
+      return both[0].data;
     });
   }
 

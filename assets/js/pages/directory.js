@@ -310,7 +310,8 @@
       actions += '<button class="btn btn-outline" type="button" data-act="assistant">' + icon('network') + (held(mine, w) ? 'Remove as assistant' : 'Make my assistant') + '</button>';
     }
     if (WF.can(role, 'manageAccess') && w.registration === 'approved' && w.status === 'active') {
-      actions += '<a class="btn btn-outline" href="admins.html?give=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Give access</a>';
+      actions += '<a class="btn btn-outline" href="admins.html?give=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Give access</a>' +
+        '<a class="btn btn-outline" href="admins.html?directorate=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Add to the Directorate</a>';
     }
     document.getElementById('w-actions').innerHTML = actions;
 

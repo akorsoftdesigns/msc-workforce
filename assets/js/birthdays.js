@@ -131,7 +131,7 @@
         department: x.b.department, on: x.on, isMe: x.b.isMe, canComment: mine,
         comments: mine || moderates() ? (DEMO.birthdayComments || []).filter(function (c) { return c.workerId === w.id; }).map(function (c) {
           var a = window.WF.byId(c.authorId) || me;
-          return { id: c.id, authorId: a.id, title: a.title, firstName: a.preferredName || a.firstName, lastName: a.lastName, photo: a.photo, body: c.body, at: c.at,
+          return { id: c.id, authorId: a.id, title: a.title, firstName: a.preferredName || a.firstName, lastName: a.lastName, photo: a.photo, body: c.body, at: c.at, editedAt: c.editedAt || '', mine: a.id === me.id,
             canRemove: moderates() || a.id === me.id || w.id === me.id };
         }) : null };
     });
@@ -152,6 +152,11 @@
       (DEMO.birthdayComments = DEMO.birthdayComments || []).push({ id: 'bc' + Date.now(), workerId: workerId, authorId: (DEMO.currentWorker || {}).id, body: body.slice(0, MAX), at: new Date().toISOString() });
     });
   }
+  function rewish(id, body) {
+    return ask('edit_words', { p_on: 'wish', p_id: id, p_body: body }, function () {
+      DEMO.birthdayComments.forEach(function (c) { if (c.id === id) { c.body = body; c.editedAt = new Date().toISOString(); } });
+    });
+  }
   function unwish(id) {
     return ask('remove_birthday_comment', { p_id: id }, function () {
       DEMO.birthdayComments = DEMO.birthdayComments.filter(function (c) { return c.id !== id; });
@@ -161,7 +166,7 @@
   function isToday(p) { var t = today(); return p.on === t.y + '-' + ('0' + t.m).slice(-2) + '-' + ('0' + t.d).slice(-2); }
 
   window.BD = {
-    posts: posts, wish: wish, unwish: unwish, isToday: isToday, MAX: MAX,
+    posts: posts, wish: wish, rewish: rewish, unwish: unwish, isToday: isToday, MAX: MAX,
     rowHTML: rowHTML, listHTML: listHTML, greetingHTML: greetingHTML,
     MONTHS: MONTHS, today: today, daysUntil: daysUntil, dateText: dateText,
     list: list, within: within, inMonth: inMonth, mine: mine, greetingsOn: greetingsOn

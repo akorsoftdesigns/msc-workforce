@@ -304,7 +304,7 @@
   var isInner = tabIndex === -1;
   if (isInner) document.body.classList.add('is-inner-page');
 
-  // Back arrow: goes back to the screen you came from. If you opened this screen
+  // Back arrow: goes back to the screen you came from (MSC.goBack, shared.js). If you opened this screen
   // directly (no earlier screen of this app to go back to), it goes to its parent
   // screen instead, so it never leads nowhere. On phones and tablets it is the only
   // back button: a page's own .back-link ("← All departments") is for desktop, and
@@ -320,16 +320,33 @@
         '<span class="sr-only">Back</span></a>' +
       '<span class="header-title">' + esc(pageTitle) + '</span>');
     header.querySelector('.header-back').addEventListener('click', function (e) {
-      var ref = '';
-      try { ref = document.referrer ? new URL(document.referrer) : ''; } catch (err) { ref = ''; }
-      var fromApp = ref && ref.origin === location.origin &&
-        !/(signin|register)\.html$/.test(ref.pathname) &&   // never back into sign-in
-        ref.href.split('#')[0] !== location.href.split('#')[0];
-      if (fromApp && history.length > 1) { e.preventDefault(); history.back(); return; }
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (window.MSC.goBack()) { e.preventDefault(); return; }
       var own = Array.prototype.filter.call(document.querySelectorAll('.back-link'), function (a) { return !a.closest('[hidden]'); })[0];
       if (own) { e.preventDefault(); location.href = own.href; }
     });
   }
+  // A page's own back link (computers) does the same. When you came from another
+  // screen than the one it names, it just says "Back".
+  function nameBackLinks() {
+    var from = window.MSC.cameFrom();
+    document.querySelectorAll('.back-link').forEach(function (a) {
+      if (!from || a.hasAttribute('data-named')) return;
+      a.setAttribute('data-named', '');
+      var to = new URL(from, location.origin), its = new URL(a.href), plain = function (u) {
+        var q = new URLSearchParams(u.search); ['mode', 'role', 'status'].forEach(function (k) { q.delete(k); });
+        return u.pathname.replace(/\/index\.html$/, '/') + '?' + q;
+      };
+      if (plain(to) !== plain(its)) a.innerHTML = icon('arrow-left') + ' Back';
+    });
+  }
+  nameBackLinks();
+  new MutationObserver(nameBackLinks).observe(main, { childList: true, subtree: true });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.back-link');
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || !window.MSC.goBack()) return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
 
   // Sliding red marker: on a main screen it slides from the tab you were on
   // to this one. Remembered for this visit only (sessionStorage), no personal data.
@@ -395,14 +412,73 @@
   help.setAttribute('aria-labelledby', 'help-title');
   help.innerHTML =
     '<div class="sheet-head"><h2 id="help-title">' + esc(H.title || 'Help') + '</h2>' +
-      '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close help</span></button></div>' +
-    '<div class="sheet-body"><ul role="list">' + (H.items || []).map(function (i) {
-      var m = findModule(i.module);
-      return m && canSee(m) ? '<li><a class="nav-link" href="' + esc(hrefFor(m)) + '">' + icon(i.icon) + '<span class="nav-label">' + esc(i.text) + '</span></a></li>' : '';
-    }).join('') + '</ul>' +
+      '<button class="icon-btn" type="button" data-close>' + icon('x') + '<span class="sr-only">Close help</span></button>' +
+      '<div class="help-search"><label class="sr-only" for="help-find">Search help</label>' + icon('search') +
+        '<input class="input" id="help-find" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(H.search || 'Search') + '"></div></div>' +
+    '<div class="sheet-body"><p class="sr-only" id="help-count" role="status"></p><div id="help-list"></div>' +
     '<p class="help-contact">' + esc((reach.email || reach.phone ? H.contactReach : H.contact) || '') + '</p>' +
     (reach.phone ? '<a class="btn btn-primary" href="tel:' + esc(reach.phone.replace(/[^+\d]/g, '')) + '">' + icon('phone') + ' Call ' + esc(reach.phone) + '</a>' : '') +
     (reach.email ? '<a class="btn btn-outline" href="mailto:' + esc(reach.email) + '">' + icon('mail') + ' Send an email</a>' : '') + '</div>';
+
+  /** The questions this person can use: their role, and the screens in their menu */
+  function helpTopics() {
+    return (window.HELP_TOPICS || []).map(function (g) {
+      return { group: g.group, icon: g.icon, items: g.items.filter(function (i) {
+        var m = i.open && findModule(i.open);
+        return (!i.open || (m && canSee(m))) && (!i.worker || !worker.office) && (!i.roles || i.roles.indexOf(role) !== -1) &&
+          (!i.can || i.can.split('|').some(function (k) { var p = APP.permissions[k] || {}; return Array.isArray(p) ? p.indexOf(role) !== -1 : !!p[role]; }));
+      }) };
+    }).filter(function (g) { return g.items.length; });
+  }
+  function bold(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); }
+  function plainWords(t) { return window.MSC.normName(String(t).replace(/[’'@*?.,-]/g, ' ')).split(' ').filter(Boolean); }
+  var SMALL = 'a an and am are at be by can do does for from how i in is it me my of on or some someone something the this to up what when where who with you your'.split(' ');
+  /** One letter wrong, missing or extra: "pasword" still finds password */
+  function nearly(x, w) {
+    if (Math.abs(x.length - w.length) > 1) return false;
+    var i = 0, a = x.length, b = w.length;
+    while (i < a && x[i] === w[i]) i++;
+    while (a > i && b > i && x[a - 1] === w[b - 1]) { a--; b--; }
+    return a - i <= 1 && b - i <= 1;
+  }
+  function helpRow(i) {
+    var to = i.href || (i.open && hrefFor(findModule(i.open)));
+    return '<details class="help-item" name="help"><summary>' + esc(i.q) + icon('chevron-down') + '</summary><div class="help-answer">' +
+      '<ol>' + i.a.map(function (x) { return '<li>' + bold(x) + '</li>'; }).join('') + '</ol>' +
+      (i.note ? '<p class="help-note">' + icon('info') + '<span>' + bold(i.note) + '</span></p>' : '') +
+      (to ? '<a class="btn btn-primary" href="' + esc(to) + '">Open it for me ' + icon('arrow-right') + '</a>' : '') + '</div></details>';
+  }
+  function drawHelp() {
+    var box = help.querySelector('#help-list'), typed = help.querySelector('#help-find').value, all = plainWords(typed);
+    var words = all.filter(function (w) { return SMALL.indexOf(w) === -1; }), groups = helpTopics();
+    if (!words.length) {
+      help.querySelector('#help-count').textContent = '';
+      box.innerHTML = groups.map(function (g) { return '<section class="help-group"><h3>' + icon(g.icon) + esc(g.group) + '</h3>' + g.items.map(helpRow).join('') + '</section>'; }).join('');
+      return;
+    }
+    // Every word must begin a word of the question, its other words or its answer; the question counts most
+    var found = [];
+    groups.forEach(function (g) { g.items.forEach(function (i) {
+      var q = plainWords(i.q), also = plainWords((i.also || '') + ' ' + g.group), a = plainWords(i.a.join(' ') + ' ' + (i.note || '')), score = 0;
+      var has = function (list, w) { return list.some(function (x) { return x.indexOf(w) === 0 || (w.length > 4 && x.length > 3 && w.indexOf(x) === 0) || (w.length > 4 && nearly(x, w)); }); };
+      if (words.every(function (w) { var n = has(q, w) ? 5 : has(also, w) ? 3 : has(a, w) ? 1 : 0; score += n; return n; })) found.push({ i: i, n: score });
+    }); });
+    found.sort(function (x, y) { return y.n - x.n; });
+    help.querySelector('#help-count').textContent = found.length === 1 ? '1 answer' : found.length + ' answers';
+    box.innerHTML = found.length ? '<section class="help-group">' + found.map(function (x) { return helpRow(x.i); }).join('') + '</section>'
+      : '<div class="empty-state">' + icon('search') + '<p>' + esc(H.none || 'Nothing found.') + '</p></div>';
+  }
+  help.addEventListener('input', function (e) { if (e.target.id === 'help-find') { drawHelp(); help.scrollTop = 0; } });
+  // One open at a time (older browsers don't know the name on <details>), and its question stays in sight
+  help.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d.open || !d.matches('.help-item')) return;
+    help.querySelectorAll('.help-item[open]').forEach(function (o) { if (o !== d) o.open = false; });
+    var top = d.getBoundingClientRect().top, head = help.querySelector('.sheet-head').getBoundingClientRect().bottom;
+    if (top < head) help.scrollTop += top - head - 8;
+  }, true);
+  // Same screen: nothing loads, so just close
+  help.addEventListener('click', function (e) { if (e.target.closest('.help-answer a')) help.close(); });
 
   // Assemble: [sidebar] [content: demo, header, main] + bottom nav + sheets
   var content = document.createElement('div');
@@ -441,6 +517,16 @@
   // The sheets: More, and Help
   slidingSheet(sheet, bottom.querySelector('[aria-controls="more-sheet"]'));
   slidingSheet(help, header.querySelector('.header-help'));
+  // The answers load the first time Help is opened; each time it starts with nothing typed
+  header.querySelector('.header-help').addEventListener('click', function () {
+    help.querySelector('#help-find').value = '';
+    if (window.HELP_TOPICS) { drawHelp(); return; }
+    var js = document.createElement('script');
+    js.src = 'assets/js/help-topics.js';
+    js.onload = drawHelp;
+    js.onerror = function () { js.remove(); help.querySelector('#help-list').innerHTML = '<p class="empty-state">Help couldn’t load. Check your internet connection and try again.</p>'; };
+    document.head.appendChild(js);
+  });
   function slidingSheet(sheet, moreBtn) {
   moreBtn.addEventListener('click', function () {
     if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
@@ -550,6 +636,14 @@
     if (!p || !p.trainedYear) return '';
     if (!p.trainedMonth || !p.trainedDay) return String(p.trainedYear);
     return new Date(p.trainedYear, p.trainedMonth - 1, p.trainedDay).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  // Alerts: keep this device's address alive, ask once on Home (push.js), and count as soon as one arrives
+  if (APP.dataMode === 'connected' || /[?&]alerts=ask/.test(location.search)) {
+    var alertsOn = function () { window.PUSH.keep().then(function () { window.PUSH.ask(document.getElementById('home-alerts')); }); };
+    if (window.PUSH || document.querySelector('[data-push-card]')) window.addEventListener('load', function () { if (window.PUSH) alertsOn(); });
+    else { var pushJs = document.createElement('script'); pushJs.src = 'assets/js/push.js'; pushJs.onload = alertsOn; document.head.appendChild(pushJs); }
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'alert') refreshUnread(); });
   }
 
   window.MSCW = {
