@@ -2,7 +2,9 @@
    MSC Workforce — Workers' Directory (directory.html)
    Who sees whom (APP.permissions.viewWorkers):
      Directorate      every worker
-     Department head  their department (primary and secondary members)
+     Department head  their department (primary and secondary members), and the
+                      name, photo, department, team and position of everyone
+                      else (APP.permissions.lookUpWorkers, look_up_workers)
      Assistant head   their department
      Team leader      their own team
    Which details: names, department, team and number for everyone in scope;
@@ -32,8 +34,27 @@
   function canPrivate() { return WF.scopeOf(role, 'viewPrivate') === 'all'; }
   function canChangeStatus(w) { return w.registration === 'approved' && w.id !== me.id && WF.covers(role, 'changeStatus', w); }
 
+  /* Everyone else, for a Head of Department. lite = only name, photo and where they serve. */
+  var others = [];
+  function byId(id) { return others.filter(function (w) { return w.id === id; })[0] || WF.byId(id); }
+  function loadOthers() {
+    if (!WF.can(role, 'lookUpWorkers')) return Promise.resolve([]);
+    var db = Save.client();
+    if (!db) return Promise.resolve(WF.officialWorkers().filter(function (w) { return !visible(w); }).map(function (w) {
+      return { id: w.id, title: w.title, firstName: w.firstName, lastName: w.lastName, photo: w.photo, departmentId: w.departmentId,
+        secondaryDepartments: w.secondaryDepartments, team: w.team, positions: positionsOf(w), status: 'active', registration: 'approved', lite: true };
+    }));
+    return db.rpc('look_up_workers').then(function (r) {
+      if (r.error) throw r.error;
+      return (r.data || []).map(function (x) {
+        return { id: x.id, title: x.title, firstName: x.first_name, lastName: x.last_name, photoPath: x.photo_path, departmentId: x.department_id,
+          secondaryDepartments: x.other_departments || [], team: x.team, positions: x.positions || [], status: 'active', registration: 'approved', lite: true };
+      });
+    });
+  }
+
   function workers() {
-    return WF.allWorkers().filter(visible).sort(function (a, b) {
+    return WF.allWorkers().filter(visible).concat(others).sort(function (a, b) {
       return (a.lastName + ' ' + a.firstName).localeCompare(b.lastName + ' ' + b.firstName);
     });
   }
@@ -50,6 +71,7 @@
     return '<span class="pill status-pill ' + cls + '">' + esc(statusLabel(w)) + '</span>';
   }
   function positionsOf(w) {
+    if (w.lite && w.positions) return w.positions;
     var out = [];
     (DEMO.departments || []).forEach(function (d) {
       (APP.positions || []).forEach(function (p) {
@@ -152,7 +174,7 @@
       return list.some(function (w) { return w.departmentId === d.id || (w.secondaryDepartments || []).indexOf(d.id) !== -1; });
     });
     F.dept.innerHTML = options(depts.map(function (d) { return { value: d.id, label: d.name }; }), 'All departments');
-    document.getElementById('f-dept-field').hidden = scope !== 'all';
+    document.getElementById('f-dept-field').hidden = scope !== 'all' && !others.length;
     F.status.innerHTML = options([{ value: 'official', label: 'Approved and active (counted)' }]
       .concat(Object.keys(STATUS).map(function (k) { return { value: k, label: STATUS[k] }; }))
       .concat([{ value: 'pending', label: 'Registration pending' }]), 'Any status');
@@ -247,7 +269,7 @@
       var contact = canContact(w) ? [w.email, (w.phone || '').replace(/ /g, '\u00a0')].filter(Boolean).join(' · ') : '';
       return '<li class="member-row dir-row">' + WF.face(w) +
         '<span class="member-name"><a href="directory.html?w=' + encodeURIComponent(w.id) + '">' + marked(WF.displayName(w)) + '</a>' +
-        '<span class="member-sub">' + esc([w.regNo, deptName(w.departmentId), w.team, secondary].filter(Boolean).join(' · ')) + '</span>' +
+        '<span class="member-sub">' + esc([w.regNo, deptName(w.departmentId), w.team, secondary, others.length ? (positionsOf(w)[0] || '').split(',')[0].replace(/ /g, '\u00a0') : ''].filter(Boolean).join(' · ')) + '</span>' +
         (contact ? '<span class="member-sub">' + esc(contact) + '</span>' : '') + '</span>' +
         (statusKey(w) === 'active' ? '' : statusPill(w)) + '</li>';
     }).join('') || '<li class="hint">' + (typing ? 'Nobody with that name' + (F.dept.value || F.team.value || F.status.value || F.ministry.value ? ' in these filters' : '') + '. Check the spelling.' : 'No workers match. Try clearing the filters.') + '</li>';
@@ -267,14 +289,14 @@
   }
 
   function renderWorker() {
-    var w = WF.byId(workerId);
+    var w = byId(workerId);
     document.title = WF.displayName(w) + ' · ' + APP.name;
     document.getElementById('w-initials').textContent = initials(w);
     document.getElementById('w-initials').setAttribute('data-face', w.id);
     WF.showFaces();
     document.getElementById('w-name').textContent = [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' ');
     document.getElementById('w-pills').innerHTML = statusPill(w);
-    document.getElementById('w-lead').textContent = [w.regNo || 'No registration number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');
+    document.getElementById('w-lead').textContent = [w.lite ? '' : w.regNo || 'No registration number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');
 
     var actions = '';
     if (canChangeStatus(w)) actions += '<button class="btn btn-outline" type="button" id="change-status" data-act="status|' + esc(w.id) + '">' + icon('pencil') + 'Change status</button>';
@@ -301,11 +323,11 @@
     var positions = positionsOf(w);
     var html = section('service', 'Where they serve', [
       ['Primary department', deptName(w.departmentId)], ['Team', w.team],
-      ['Other departments', (w.secondaryDepartments || []).map(deptName).join(', ')],
-      ['Ministries', (w.ministries || []).join(', ')],
-      ['Leadership', positions.join('; ')]
+      w.lite && !(w.secondaryDepartments || []).length ? null : ['Other departments', (w.secondaryDepartments || []).map(deptName).join(', ')],
+      w.lite ? null : ['Ministries', (w.ministries || []).join(', ')],
+      w.lite && !positions.length ? null : ['Leadership', positions.join('; ')]
     ]);
-    html += section('record', 'Worker record', [
+    if (!w.lite) html += section('record', 'Worker record', [
       ['Registration number', w.regNo || 'Given once approved'],
       ['Status', statusLabel(w)],
       w.approvedOn ? ['Approved on', new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })] : null
@@ -367,15 +389,23 @@
     team: 'The workers in your team.'
   };
   document.getElementById('dir-eyebrow').textContent = scope === 'all' ? 'Administration' : 'Leadership';
-  document.getElementById('dir-lead').textContent = lead[scope] || '';
+  document.getElementById('dir-lead').textContent = WF.can(role, 'lookUpWorkers') ? 'Everyone who serves in the church. Phone and email show for your own department.' : lead[scope] || '';
 
-  var target = workerId ? WF.byId(workerId) : null;
+  var listView = document.getElementById('list-view');
+  listView.hidden = !!workerId;                              // opening one person: no flash of the list first
+  (workerId && WF.byId(workerId) && visible(WF.byId(workerId)) ? Promise.resolve([]) : loadOthers()).then(function (list) { others = list; start(); }, function () {
+    // No connection: their own department still shows
+    start();
+    document.getElementById('dir-count').insertAdjacentHTML('beforebegin',
+      '<p class="note">' + icon('alert') + '<span>Only your department is shown. Check your internet and open this page again to see everyone.</span></p>');
+  });
+  function start() {
+  var target = workerId ? byId(workerId) : null;
   if (target && target.mergedInto) {
     // A merged record opens the record it was merged into
     workerId = target.mergedInto; target = WF.byId(workerId);
   }
-  if (target && visible(target)) {
-    document.getElementById('list-view').hidden = true;
+  if (target && (target.lite || visible(target))) {
     document.getElementById('worker-view').hidden = false;
     document.getElementById('w-actions').addEventListener('click', function (e) {
       if (e.target.closest('#change-status')) changeStatus();
@@ -384,6 +414,7 @@
     });
     renderWorker();
   } else {
+    listView.hidden = false;
     if (workerId) {
       // Unknown, or outside this role's scope: say nothing about who it is
       document.getElementById('dir-count').insertAdjacentHTML('beforebegin',
@@ -409,5 +440,6 @@
       fillTeams(); renderList(); F.search.focus();
     });
     renderList();
+  }
   }
 })();

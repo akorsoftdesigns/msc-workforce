@@ -429,7 +429,7 @@
   }
   function fadeTheme(c) {
     var go = function () { window.MSCTheme.choose(c); showTheme(); };
-    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+    if (document.startViewTransition && !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
   }
   function askDark() {
     if (document.querySelector('dialog[open]') || store(STORE_ASKED) === '1' || window.MSCTheme.choice() !== 'auto') return;   // busy: next time

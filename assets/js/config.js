@@ -229,6 +229,9 @@ window.APP = {
     // 'all' = every worker · 'dept' = their own department (primary and
     // secondary members) · 'team' = their own team. Leave a role out = no access.
     viewWorkers:   { directorate: 'all', pastor: 'all', dept_head: 'dept', asst_dept_head: 'dept', team_leader: 'team' },
+    // Everyone else in the church: name, photo, department, team and position only
+    // (the database action look_up_workers gives the same people the same few details).
+    lookUpWorkers: ['dept_head'],
     // Phone and email. Assistant heads only if the department head delegates it:
     // add asst_dept_head: 'dept' here to allow it.
     viewContact:   { directorate: 'all', pastor: 'all', dept_head: 'dept', team_leader: 'team' },
