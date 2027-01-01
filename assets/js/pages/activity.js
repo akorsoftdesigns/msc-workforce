@@ -54,6 +54,7 @@
     'worker.title': function (m) { return 'changed {p}’s title' + (m.from ? ' from ' + m.from : '') + (m.to ? ' to ' + m.to : ''); },
     'worker.activated': 'signed in for the first time', 'worker.merge': 'merged two records of {p}', 'worker.merge_undo': 'undid the merge of {p}’s records',
     'worker_id.release': function (m) { return 'released {p}’s Worker ID' + (m.number ? ', ' + m.number : ''); },
+    'worker_id.new_code': 'replaced {p}’s QR code',
     'worker_id.change': function (m) { return 'changed {p}’s ID number' + (m.from ? ' from ' + m.from : '') + (m.to ? ' to ' + m.to : ''); },
     'departments.code': function (m) { return 'changed the code of {t|a department}' + (m.from ? ' from ' + m.from : '') + (m.to ? ' to ' + m.to : ''); },
     'departments.renumber': function (m) { return 'moved ' + (m.people || 'the') + (m.people === 1 ? ' ID number' : ' ID numbers') + ' in {t|a department} to the new code' + (m.to ? ', ' + m.to : ''); },

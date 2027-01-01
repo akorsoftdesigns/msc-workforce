@@ -295,6 +295,7 @@
       w.id !== me.id && !w.lite && !w.setupPending && official && WF.covers(role, 'postAnnouncements', w) && { icon: 'message-circle', label: 'Message', href: 'messages.html?to=' + id },
       canChangeStatus(w) && { act: 'status', icon: 'user', label: 'Status', long: 'Change status' },
       canNumber(w) && { act: 'number', icon: 'id-card', label: 'ID number', long: 'Change ID number' },
+      canNumber(w) && { act: 'code', icon: 'qr-code', label: 'QR code', long: 'Replace QR code' },
       official && WF.can(role, 'manageDepartments') && placesOf(w).length ? { act: 'leadership', icon: 'network', label: 'Position', long: positionsOf(w).length ? 'Change position' : 'Make a leader' }
         : mine && { act: 'assistant', icon: 'network', label: held(mine, w) ? 'Remove as assistant' : 'Make my assistant' },
       access && { icon: 'lock', label: 'Access', long: 'Give access', href: 'admins.html?give=' + id },
@@ -315,6 +316,7 @@
     }
     if (what === 'status') changeStatus();
     if (what === 'number') changeNumber();
+    if (what === 'code') replaceCode();
     if (what === 'leadership') chooseLeadership();
     if (what === 'assistant') chooseAssistant();
   }
@@ -399,6 +401,20 @@
           renderWorker();
           UI.toast('ID number changed to ' + w.regNo + Save.note + '.');
         });
+      }
+    });
+  }
+
+  /** Someone copied their QR code: the old one stops working and they get a new one */
+  function replaceCode() {
+    var w = WF.byId(workerId), name = WF.displayName(w);
+    UI.confirm({
+      title: 'Replace ' + name + '’s QR code?',
+      message: 'The old code stops working at once, and we tell them to open their Worker ID for the new one. Their ID number and attendance stay the same.',
+      confirmLabel: 'Replace QR code',
+      onConfirm: function () {
+        return Save.save(function (db) { return db.rpc('replace_worker_code', { p_worker: w.id }); },
+          function () { UI.toast(name + ' has a new QR code' + Save.note + '.'); });
       }
     });
   }
