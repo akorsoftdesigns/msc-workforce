@@ -140,7 +140,8 @@
   /* ---- Who is invited (Step 2.2) -------------------------------------------
      An event's audience is a list of parts: { kind, refId }, kind being
      'all' | 'department' | 'team' | 'ministry' | 'leaders' (refId = a
-     department, or '' for every department's leaders) | 'worker'.
+     department, or '' for every department's leaders) | 'heads' (every
+     Head of Department, whoever holds it at the time) | 'worker'.
      The database decides who sees an event; isInvited() below only repeats
      that rule for the demo data. */
   function workerById(id) {
@@ -165,6 +166,7 @@
       case 'team': t = team(p.refId); return t ? t.team.name + ' (' + t.department.name + ')' : 'A team';
       case 'ministry': m = ministry(p.refId); return m ? m.name : 'A ministry';
       case 'leaders': d = p.refId && WF.department(p.refId); return d ? 'Leaders of ' + d.name : 'Leaders of every department';
+      case 'heads': return 'All Heads of Department';
       case 'worker': w = workerById(p.refId); return w ? WF.displayName(w) : 'One person';
     }
     return '';
@@ -194,6 +196,7 @@
         case 'team': t = team(p.refId); return !!t && t.team.name === w.team && depts.indexOf(t.department.id) >= 0;
         case 'ministry': m = ministry(p.refId); return !!m && (w.ministries || []).indexOf(m.name) >= 0;
         case 'leaders': return p.refId ? leads.indexOf(p.refId) >= 0 : leads.length > 0;
+        case 'heads': return (DEMO.departments || []).some(function (d) { return (d.leaders || {}).hod === w.id; });
       }
       return false;
     });
@@ -449,7 +452,7 @@
       return WF.officialWorkers().filter(keep).sort(pickName).map(function (w) { return part('worker', w.id, WF.displayName(w)); });
     };
     if (scope(opts.role, opts.perm) === 'all') {
-      out.push({ title: 'Everyone', parts: [part('all', '', 'Every worker')] });
+      out.push({ title: 'The whole church', parts: [part('all', '', 'Every worker'), part('heads', '')] });
       out.push({ title: 'Departments', parts: DEMO.departments.filter(isActive).map(function (d) { return part('department', d.id, d.name); }) });
       var teams = [];
       DEMO.departments.filter(isActive).forEach(function (d) {
@@ -515,7 +518,7 @@
   function syncAudience(form, opts) {
     var box = form.querySelector('.aud-box'), chosen = readAudience(form);
     var everyone = chosen.some(function (p) { return p.kind === 'all'; });
-    box.querySelectorAll('input[name="aud"]').forEach(function (x) { if (x.value !== 'all|') x.disabled = everyone; });
+    box.querySelectorAll('input[name="aud"]').forEach(function (x) { if (x.value !== 'all|' && x.value !== 'heads|') x.disabled = everyone; });
     box.querySelectorAll('details.aud-section').forEach(function (d) {
       var n = d.querySelectorAll('input[name="aud"]:checked').length;
       d.querySelector('[data-aud-count]').textContent = n ? '(' + n + ' chosen)' : '';
@@ -531,7 +534,13 @@
   function wireAudience(form, opts) {
     var audBox = form.querySelector('.aud-box'), group = form.elements.group, touched = false;
     audBox.addEventListener('change', function (ev) {
-      if (ev.target.name === 'aud') { touched = true; syncAudience(form, opts); }
+      if (ev.target.name === 'aud') {
+        touched = true;
+        // Every worker or All Heads of Department: one tap switches from one to the other
+        var swap = { 'all|': 'heads|', 'heads|': 'all|' }[ev.target.value], other = swap && form.querySelector('input[name="aud"][value="' + swap + '"]');
+        if (other && ev.target.checked) other.checked = false;
+        syncAudience(form, opts);
+      }
     });
     audBox.addEventListener('input', function (ev) {
       if (!ev.target.hasAttribute('data-aud-find')) return;

@@ -72,6 +72,7 @@ window.HELP_TOPICS = [
   ] },
   { group: 'For leaders', icon: 'users', items: [
     { q: 'How do I create a meeting or event?', a: ['Open **Events** and tap **New event**.', 'Fill in the title, whose event it is, who is invited, where, and the date and time.', 'Keep **Publish now** ticked, then tap **Save event**. Everyone invited is told.'], open: 'events', also: 'schedule add plan', can: 'manageEvents' },
+    { q: 'How do I invite only the Heads of Department?', a: ['Open **Events** and tap **New event**. For an announcement, open **Announcements** and tap **Write announcement**.', 'Under **The whole church**, tick **All Heads of Department**.'], note: 'It follows whoever is Head of Department at the time.', open: 'events', also: 'hod hods leaders meeting only', roles: ['directorate'] },
     { q: 'How do I make a meeting repeat?', a: ['Open **Events** and tap **New event**.', 'Under **Repeats**, choose every week, every month or another choice, then save.'], open: 'events', also: 'weekly monthly recurring', can: 'manageEvents' },
     { q: 'How do I change or cancel an event?', a: ['Open **Events** and find it.', 'Tap **Edit** to change it, or tap **More**, then **Cancel event**, and give the reason. Everyone invited is told.'], open: 'events', also: 'reschedule delete postpone', can: 'manageEvents' },
     { q: 'How do I see who is coming?', a: ['Open **Events** and find the event.', 'Tap **Replies** to see who is attending, who isn’t, and who hasn’t answered.'], open: 'events', also: 'rsvp responses', can: 'manageEvents' },
