@@ -21,6 +21,7 @@ window.HELP_TOPICS = [
     { q: 'How do I correct my name, phone number or address?', a: ['Open **My Profile** to see what we have.', 'Tell the Workers’ Directorate what is wrong. They can put it right for you.'], open: 'profile', also: 'edit details email wrong update', worker: 1 },
     { q: 'How do I see my department, team and position?', a: ['Open **My Profile** and go down to **Where I serve**.', 'It shows your department, team, position and ID number.'], href: 'profile.html#service', also: 'where i serve role hod', worker: 1 },
     { q: 'How do I hide my photo from other workers?', a: ['Open **My Profile** and go to **My privacy choices**.', 'Turn off **Show my photo to workers in my department**.'], note: 'Your leaders and the Workers’ Directorate can still see it.', href: 'profile.html#privacy', also: 'private privacy', worker: 1 },
+    { q: 'What does the church keep about me?', a: ['Open **Settings** and tap **Privacy notice**.', 'Tap a question to see what we keep, why, and who can see it.'], href: 'privacy.html', also: 'privacy data details personal information delete' },
     { q: 'How do I change my password?', a: ['Open the menu and tap **Sign out**.', 'On the sign-in page, tap **Forgot your password?** and type your email address.', 'Open the email we send you and choose a new password.'], also: 'forgot reset login sign in' },
     { q: 'How do I sign out?', a: ['On a phone, tap **More** at the bottom. On a computer, use the menu on the left.', 'Tap **Sign out** at the end of the list.'], also: 'log out logout leave' }
   ] },

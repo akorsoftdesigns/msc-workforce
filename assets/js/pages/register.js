@@ -141,7 +141,7 @@
   const trainedOn = () => d.tonly ? d.tyear : usDate(d.tday, d.tmonth, d.tyear);
   const rows = l => '<dl>' + l.map(([k, x, p]) => `<div><span><dt>${k}</dt><dd>${esc(x)}</dd></span>${p ? `<button type="button" data-edit="${p}" aria-label="Change ${k}">Change</button>` : ''}</div>`).join('') + '</dl>';
   const safe = (ic, t) => `<p class="safe">${icon(ic)}<span>${t}</span></p>`;
-  const AGREE = () => { d.agree = false; return ck('agree', 'I agree that the church may keep my details to organise its workers', 'We’ll use them for church purposes and updates, by email and in the app.', false); };   // always starts empty: they tick it themselves each time
+  const AGREE = () => { d.agree = false; return ck('agree', 'I agree that the church may keep my details to organize its workers', 'We’ll use them for church purposes and updates, by email and in the app.', false) + `<p class="pv-ask"><button type="button" class="pv-more" data-privacy>${icon('lock')} Read the privacy notice</button></p>`; };   // always starts empty: they tick it themselves each time
   /* Pages with boxes to tick (tick: 1): the button stays grey until one is ticked. A tap on the grey button says what's missing. */
   const ticked = () => !!root.querySelector('.ck :checked');
   function lightButton() {
@@ -489,6 +489,7 @@
     collect(); keep();
     if (e.target.type === 'checkbox') { lightButton(); if (ticked()) $('err').textContent = ''; }
   });
+  root.addEventListener('click', e => { if (e.target.closest('[data-privacy]')) window.PRIVACY.open(); });
   root.addEventListener('focusout', e => { if (e.target.id === 'number' && $('dial') && $('number') === e.target) { readPhone(true); keep(); } });      // written tidily once they leave the box
   root.addEventListener('change', e => { if (e.target.id === 'state') suggestCities(); });
   root.addEventListener('change', e => { if (e.target.id === 'photo' || e.target.id === 'snap') choosePhoto(e.target); });

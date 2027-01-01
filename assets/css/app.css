@@ -2573,3 +2573,24 @@ ul.card.act-list { padding: 4px 20px; }
 .act-none p { margin: 0; color: var(--muted); }
 #a-list[aria-busy="true"] { opacity: 0.6; }
 .act-more { width: 100%; margin-top: 20px; }
+
+/* ---- The privacy notice (privacy.js): page, registration panel, and the links to it ---- */
+.pv-intro { margin: 0 0 12px; padding: 0 8px; line-height: 1.6; }
+.pv-item summary { justify-content: flex-start; }
+.pv-item summary > span { flex: 1; }
+.pv-item summary .icon:first-child { color: var(--ink); transform: none; }
+.pv-lines { display: grid; gap: 12px; margin: 0; padding: 0 8px 20px 40px; list-style: none; line-height: 1.55; }
+.pv-lines b { color: var(--ink-strong); }
+.pv-item:last-of-type { border-bottom: 0; }
+.pv-date { margin: 12px 0 0; padding: 0 8px; }
+.pv-link { display: flex; align-items: center; gap: 16px; color: var(--text); text-decoration: none; }
+.pv-link > span:nth-child(2) { flex: 1; }
+.pv-link b, .pv-link .hint { display: block; }
+.pv-link b { color: var(--ink-strong); }
+.pv-link .icon { flex: none; width: 22px; height: 22px; color: var(--ink); }
+.pv-more { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.pv-more .icon { width: 18px; height: 18px; }
+.pv-more:focus-visible { outline: 3px solid var(--focus-color); outline-offset: 3px; border-radius: 6px; }
+.pv-ask { margin: 4px 0 0; }
+.pv-ask .pv-more { color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
+.pv-ask .pv-more .icon { width: 18px; height: 18px; }

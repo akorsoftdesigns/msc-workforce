@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-43';
+var VERSION = 'mscw-ui-44';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
@@ -32,7 +32,7 @@ var CORE_FILES = [
   'calendar.html', 'checkin.html', 'colleagues.html', 'coming-soon.html', 'datacall.html', 'departments.html',
   'directory.html', 'duplicates.html', 'duties.html', 'events.html', 'id.html', 'index.html', 'meals.html',
   'meeting-notes.html', 'meetings.html', 'merchandise.html', 'messages.html', 'ministries.html', 'my-attendance.html',
-  'notifications.html', 'payments.html', 'profile.html', 'register.html', 'registrations.html', 'reports.html',
+  'notifications.html', 'payments.html', 'privacy.html', 'profile.html', 'register.html', 'registrations.html', 'reports.html',
   'resources.html', 'schedule.html', 'settings.html', 'signin.html', 'statistics.html', 'teams.html',
   'volunteer.html',
   'manifest.webmanifest', 'assets/css/app.css', 'assets/css/register.css', 'assets/fonts/montserrat-latin.woff2',
@@ -44,7 +44,7 @@ var CORE_FILES = [
   'assets/js/emoji-data.js', 'assets/js/said.js', 'assets/js/talk.js', 'assets/js/pages/messages.js',
   'assets/js/events.js', 'assets/js/icons.js', 'assets/js/ics.js', 'assets/js/install.js', 'assets/js/location.js',
   'assets/js/meals.js', 'assets/js/meeting-notes.js', 'assets/js/merch.js', 'assets/js/offline.js',
-  'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/push.js', 'assets/js/qr.js', 'assets/js/idcard.js',
+  'assets/js/payments.js', 'assets/js/phone.js', 'assets/js/privacy.js', 'assets/js/push.js', 'assets/js/qr.js', 'assets/js/idcard.js',
   'assets/js/register-words.js', 'assets/js/report-print.js', 'assets/js/resources.js', 'assets/js/review.js',
   'assets/js/scanner.js', 'assets/js/share.js', 'assets/js/shared.js', 'assets/js/statistics.js',
   'assets/js/volunteers.js', 'assets/js/workforce.js', 'assets/js/pages/activity.js', 'assets/js/pages/admin.js', 'assets/js/pages/admins.js',

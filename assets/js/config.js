@@ -201,6 +201,7 @@ window.APP = {
     { key: 'checkin',        label: 'Check In',           icon: 'qr-code',  roles: ['attendance_officer', 'team_leader', 'dept_head', 'directorate'], href: 'checkin.html', nav: 'attendance' },
     { key: 'event-register', label: 'Register for Event', icon: 'ticket',   roles: 'all', phase: 3, nav: 'events', navElse: 'meetings' },
     { key: 'my-departments', label: 'My Departments',     icon: 'building', roles: 'all', href: 'profile.html#service', nav: 'profile' },
+    { key: 'privacy',        label: 'Privacy notice',     icon: 'lock',     roles: 'all', href: 'privacy.html', nav: 'settings' },   // words: privacy.js
     { key: 'register',       label: 'Register',           icon: 'user',     roles: 'all', href: 'register.html' },
     { key: 'signin',         label: 'Sign in',            icon: 'lock',     roles: 'all', href: 'signin.html' }
   ],
