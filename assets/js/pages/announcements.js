@@ -67,8 +67,8 @@
   }
   function actionsHTML(a) {
     if (!canManage(a) || a.withdrawnAt) return '';
-    var act = function (what, pic, words) { return '<button class="icon-act" type="button" title="' + words + '" data-act="' + what + '|' + esc(a.id) + '">' + icon(pic) + '<span class="sr-only">' + words + ': ' + esc(a.title) + '</span></button>'; };
-    return '<div class="row-actions icon-acts">' + act('edit', 'pencil', 'Edit') + act('withdraw', 'eye-off', 'Withdraw') +
+    var act = function (what, pic, words) { return '<button class="event-act" type="button" data-act="' + what + '|' + esc(a.id) + '">' + icon(pic) + words + '<span class="sr-only">: ' + esc(a.title) + '</span></button>'; };
+    return '<div class="row-acts">' + act('edit', 'pencil', 'Edit') + act('withdraw', 'eye-off', 'Withdraw') +
       // Step 5.5: tell people on WhatsApp (only once it's showing)
       (window.SHARE && new Date(a.startsAt) <= new Date() ? window.SHARE.button('announcement', {
         title: a.title, text: window.SHARE.short(a.body, 280), link: window.SHARE.appLink('announcements.html')

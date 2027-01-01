@@ -59,12 +59,12 @@
       var m = WF.departmentMembers(d.id);
       var activeTeams = d.teams.filter(function (t) { return t.active !== false; }).length;
       var actions = canManage
-        ? '<button class="btn btn-outline btn-sm" type="button" data-edit="' + esc(d.id) + '">' + icon('pencil') + 'Edit<span class="sr-only"> ' + esc(d.name) + '</span></button>' +
-          '<button class="btn-link" type="button" data-toggle="' + esc(d.id) + '">' + (d.active ? 'Deactivate' : 'Reactivate') + '<span class="sr-only"> ' + esc(d.name) + '</span></button>'
+        ? '<button class="event-act" type="button" data-edit="' + esc(d.id) + '">' + icon('pencil') + 'Edit<span class="sr-only"> ' + esc(d.name) + '</span></button>' +
+          '<button class="event-act" type="button" data-toggle="' + esc(d.id) + '">' + icon(d.active ? 'eye-off' : 'repeat') + (d.active ? 'Deactivate' : 'Reactivate') + '<span class="sr-only"> ' + esc(d.name) + '</span></button>'
         : '';
       return '<article class="card unit-card' + (d.active ? '' : ' is-inactive') + '" aria-labelledby="dept-' + esc(d.id) + '">' +
         '<div class="unit-card-head"><h3 class="unit-name" id="dept-' + esc(d.id) + '"><a href="departments.html?d=' + encodeURIComponent(d.id) + '">' + esc(d.name) + '</a></h3>' +
-          '<span class="abbr-pill" title="Abbreviation used in registration numbers">' + esc(d.abbr) + '</span></div>' +
+          '<span class="abbr-pill" title="Department code, used in ID numbers">' + esc(d.abbr) + '</span></div>' +
         statusPill(d.active) +
         '<dl class="unit-counts">' +
           '<div><dt>Main members</dt><dd>' + m.primary.length + '</dd></div>' +
@@ -72,7 +72,7 @@
           '<div><dt>Total members</dt><dd>' + m.unique.length + '</dd></div>' +
           '<div><dt>Teams</dt><dd>' + activeTeams + '</dd></div></dl>' +
         '<ul class="leader-list" role="list">' + leadersHTML(d) + '</ul>' +
-        '<div class="unit-actions"><a class="btn btn-secondary btn-sm" href="departments.html?d=' + encodeURIComponent(d.id) + '">View<span class="sr-only"> ' + esc(d.name) + '</span></a>' + actions + '</div>' +
+        '<div class="unit-actions event-bar"><a class="event-act" href="departments.html?d=' + encodeURIComponent(d.id) + '">' + icon('users') + 'View<span class="sr-only"> ' + esc(d.name) + '</span></a>' + actions + '</div>' +
         '</article>';
     }).join('') : '<div class="card empty-state">' + icon('building') + '<p>No departments to show for your role.</p></div>';
   }
@@ -81,7 +81,7 @@
   function renderDetail(d) {
     document.title = d.name + ' · ' + APP.name;
     $('detail-title').textContent = d.name;
-    $('detail-lead').innerHTML = 'Abbreviation <strong>' + esc(d.abbr) + '</strong> · registration numbers look like <strong class="nowrap">' +
+    $('detail-lead').innerHTML = 'Department code <strong>' + esc(d.abbr) + '</strong> · ID numbers look like <strong class="nowrap">' +
       esc(APP.church.shortName + '-' + d.abbr + '-0001') + '</strong>' + (d.active ? '' : ' · <strong>Inactive</strong>');
     $('edit-department').hidden = !canManage;
     // Statistics (Step 3.7): the Directorate for any department, a Department Head for their own
@@ -117,10 +117,11 @@
 
   /* ---- Add / edit / deactivate (Directorate) ---------------------------- */
   var ABBR = APP.abbreviation || { minLength: 2, maxLength: 4 };
-  function hasIssuedNumbers(d) {
-    // Once any approved worker has a number with this abbreviation, it can't change.
-    return WF.allWorkers().some(function (w) { return w.departmentId === d.id && w.registration === 'approved'; });
+  /** Everyone whose ID number uses this department's code */
+  function numbered(d) {
+    return WF.allWorkers().filter(function (w) { return !w.mergedInto && !w.idPending && w.regNo && w.regNo.indexOf(APP.church.shortName + '-' + d.abbr + '-') === 0; });
   }
+  function codeOf(form) { return form.elements.abbr.value.trim().toUpperCase(); }
 
   function openEditor(d) {
     var isNew = !d;
@@ -128,14 +129,12 @@
     var leaderOptions = [{ value: '', label: 'Vacant' }].concat(members.map(function (w) {
       return { value: w.id, label: WF.displayName(w) };
     }));
-    var locked = d && hasIssuedNumbers(d);
+    var holders = d ? numbered(d) : [], MSC = APP.church.shortName + '-';
     var fields = [
       { name: 'name', label: 'Department name', required: true, maxlength: 60, value: d ? d.name : '' },
-      { name: 'abbr', label: 'Abbreviation', required: !locked, readonly: locked, maxlength: ABBR.maxLength, value: d ? d.abbr : '',
-        hint: locked
-          ? 'Can’t be changed: registration numbers using it have already been issued.'
-          : ABBR.minLength + ' to ' + ABBR.maxLength + ' capital letters, used in registration numbers, for example MSC-MUL-0001.' }
-    ].concat((APP.positions || []).map(function (p) {
+      { name: 'abbr', label: 'Department code', required: true, maxlength: ABBR.maxLength, value: d ? d.abbr : '',
+        hint: ABBR.minLength + ' to ' + ABBR.maxLength + ' letters. It goes in ID numbers, for example ' + MSC + (d ? d.abbr : 'MUL') + '-0001.' }
+    ].concat(holders.length ? [{ name: 'everyone', label: 'Change the ID numbers already given out too', type: 'checkbox', hint: ' ' }] : [], (APP.positions || []).map(function (p) {
       return { name: 'leader-' + p.key, label: p.label, type: 'select', options: leaderOptions,
         value: d && d.leaders ? d.leaders[p.key] || '' : '',
         hint: isNew ? 'Leaders can be chosen once the department has members.' : p.key === 'hod' ? 'Choose an active member, or leave it vacant. The Workers’ Directorate looks after a department with no head.' : 'Choose an active member, or leave it vacant.' };
@@ -145,18 +144,32 @@
       title: isNew ? 'Add a department' : 'Edit ' + d.name,
       submitLabel: isNew ? 'Add department' : 'Save changes',
       fields: fields,
+      // The code in capitals as it's typed; the question about numbers already given out shows once it's different
+      onReady: function (form) {
+        var ask = form.querySelector('[data-name="everyone"]'), box = form.elements.abbr;
+        function look() {
+          var code = codeOf(form), n = holders.length;
+          if (!ask) return;
+          ask.hidden = code === d.abbr || code.length < ABBR.minLength;
+          var first = holders.map(function (w) { return w.regNo; }).sort()[0];
+          form.querySelector('#mf-everyone-hint').textContent = n + (n === 1 ? ' person has' : ' people have') + ' one: ' + first + ' becomes ' + first.replace(MSC + d.abbr, MSC + code) +
+            '. ' + (n === 1 ? 'They’re told.' : 'They’re each told.') + ' If you don’t tick this, only new ID numbers use ' + code + '.';
+        }
+        box.style.textTransform = 'uppercase';
+        box.addEventListener('input', look);
+        look();
+      },
       validate: function (v) {
         var errors = {};
         var others = DEMO.departments.filter(function (x) { return x !== d; });
         if (!v.name) errors.name = 'Enter the department name.';
         else if (others.some(function (x) { return x.name.toLowerCase() === v.name.toLowerCase(); })) errors.name = 'There is already a department with this name.';
-        if (!locked) {
-          var abbr = v.abbr.toUpperCase();
-          var re = new RegExp('^[A-Z]{' + ABBR.minLength + ',' + ABBR.maxLength + '}$');
-          if (!abbr) errors.abbr = 'Enter an abbreviation.';
-          else if (!re.test(abbr)) errors.abbr = 'Use ' + ABBR.minLength + ' to ' + ABBR.maxLength + ' letters A to Z, no spaces or numbers.';
-          else if (others.some(function (x) { return x.abbr === abbr; })) errors.abbr = 'Another department already uses ' + abbr + '.';
-        }
+        var abbr = v.abbr.toUpperCase();
+        var re = new RegExp('^[A-Z]{' + ABBR.minLength + ',' + ABBR.maxLength + '}$');
+        if (!abbr) errors.abbr = 'Enter a department code.';
+        else if (!re.test(abbr)) errors.abbr = 'Use ' + ABBR.minLength + ' to ' + ABBR.maxLength + ' letters A to Z, no spaces or numbers.';
+        else if (abbr === 'DIR') errors.abbr = 'DIR is used on the Workers’ Directorate’s own Worker IDs. Choose another code.';
+        else if (others.some(function (x) { return x.abbr === abbr; })) errors.abbr = 'Another department already uses ' + abbr + '.';
         // One person can't hold two positions in the same department
         var picked = {};
         (APP.positions || []).forEach(function (p) {
@@ -169,16 +182,23 @@
       },
       onSave: function (v) {
         // Connected mode: save the department, then any leader changes (one database action)
+        var code = v.abbr.toUpperCase(), newCode = !isNew && code !== d.abbr, everyone = newCode && !!v.everyone, moved = null;
         function toDatabase(db) {
-          var row = { name: v.name };
-          if (!locked) row.abbr = v.abbr.toUpperCase();
-          if (isNew) return db.from('departments').insert(row).select('id').single();
+          if (isNew) return db.from('departments').insert({ name: v.name, abbr: code }).select('id').single();
+          if (!newCode) return theRest(db);
+          return db.rpc('set_department_code', { p_department: d.id, p_code: code, p_everyone: everyone }).then(function (r) {
+            if (r.error) return r;
+            moved = r.data || {};
+            return theRest(db);
+          });
+        }
+        function theRest(db) {
           var leaders = {};
           (APP.positions || []).forEach(function (p) {
             var picked = v['leader-' + p.key] || null;
             if (picked !== ((d.leaders || {})[p.key] || null)) leaders[p.key] = picked;
           });
-          return db.from('departments').update(row).eq('id', d.id).select('id').then(function (r) {
+          return db.from('departments').update({ name: v.name }).eq('id', d.id).select('id').then(function (r) {
             if (r.error || !r.data.length || !Object.keys(leaders).length) return r;
             return db.rpc('set_department_leaders', { p_department: d.id, p_leaders: leaders })
               .then(function (r2) { return r2.error ? r2 : r; });
@@ -187,11 +207,13 @@
         return Save.save(toDatabase, function (data) {
           var target = d || { id: data ? data.id : v.abbr.toLowerCase(), active: true, teams: [], leaders: {} };
           target.name = v.name;
-          if (!locked) target.abbr = v.abbr.toUpperCase();
+          if (everyone) holders.forEach(function (w) { w.regNo = (moved && moved[w.id]) || w.regNo.replace(MSC + d.abbr + '-', MSC + code + '-'); });
+          target.abbr = code;
           (APP.positions || []).forEach(function (p) { target.leaders[p.key] = v['leader-' + p.key] || null; });
           if (isNew) DEMO.departments.push(target);
           render();
-          UI.toast(isNew ? target.name + ' added' + Save.note + '.' : 'Changes to ' + target.name + ' saved' + Save.note + '.');
+          UI.toast(isNew ? target.name + ' added' + Save.note + '.' : everyone ? target.name + '’s code is now ' + code + ', on ' + holders.length + ' ID number' + (holders.length === 1 ? '' : 's') + ' too' + Save.note + '.'
+            : newCode ? target.name + '’s code is now ' + code + Save.note + '.' : 'Changes to ' + target.name + ' saved' + Save.note + '.');
         });
       }
     });

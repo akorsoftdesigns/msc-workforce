@@ -36,10 +36,10 @@
     var pills = (r.audience === 'leaders' ? ' <span class="status-pill status-pending">' + icon('lock') + ' ' + esc(T.audiences.leaders) + '</span>' : '') +
       (r.archived ? ' <span class="status-pill">Archived</span>' : '');
     var meta = '<span class="unit-row-meta">Updated ' + esc(when(r.updatedAt)) + (r.updatedBy ? ' by ' + esc(r.updatedBy) : '') + '</span>';
-    var actions = canManage ? '<div class="row-actions rs-actions">' +
-      (r.archived ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(r.id) + '">' + icon('pencil') + ' Edit' + sr + '</button>') +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="history|' + esc(r.id) + '">' + icon('clock') + ' History' + sr + '</button>' +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="' + (r.archived ? 'restore' : 'archive') + '|' + esc(r.id) + '">' +
+    var actions = canManage ? '<div class="row-acts rs-actions">' +
+      (r.archived ? '' : '<button class="event-act" type="button" data-act="edit|' + esc(r.id) + '">' + icon('pencil') + ' Edit' + sr + '</button>') +
+      '<button class="event-act" type="button" data-act="history|' + esc(r.id) + '">' + icon('clock') + ' History' + sr + '</button>' +
+      '<button class="event-act" type="button" data-act="' + (r.archived ? 'restore' : 'archive') + '|' + esc(r.id) + '">' +
         icon(r.archived ? 'repeat' : 'x') + ' ' + (r.archived ? 'Bring back' : 'Archive') + sr + '</button></div>' : '';
     if (r.kind === 'link') {
       return '<li class="rs-item' + (r.archived ? ' is-archived' : '') + '" id="res-' + esc(r.id) + '" tabindex="-1">' +

@@ -306,15 +306,13 @@
     return '';
   }
 
-  /** Next number for a department: one more than the highest already given. */
+  /** Next number for a department: the lowest one nobody has. */
   function nextRegNo(deptId) {
     var dept = WF.department(deptId);
     var prefix = APP.church.shortName + '-' + dept.abbr + '-';
-    var max = 0;
-    WF.allWorkers().forEach(function (w) {
-      if (w.regNo && w.regNo.indexOf(prefix) === 0) max = Math.max(max, parseInt(w.regNo.slice(prefix.length), 10) || 0);
-    });
-    return prefix + String(max + 1).padStart(4, '0');
+    var used = WF.allWorkers().map(function (w) { return w.regNo; }), n = 1;
+    while (used.indexOf(prefix + String(n).padStart(4, '0')) !== -1) n++;
+    return prefix + String(n).padStart(4, '0');
   }
 
   function approve(r, byId) {

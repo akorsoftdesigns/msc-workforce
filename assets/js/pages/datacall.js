@@ -67,15 +67,15 @@
     var b = DC.batch(t.batchId);
     var inv = DC.latest(t.id), s = DC.status(inv);
     var acts = [];
-    if (t.training === 'completed') acts.push(btn('btn btn-secondary btn-sm', 'confirm', t, 'check', 'Confirm eligible'));
-    if (DC.canInvite(t)) acts.push(btn('btn btn-secondary btn-sm', 'invite', t, 'send', s === 'none' ? 'Invite' : 'New invitation'));
+    if (t.training === 'completed') acts.push(btn('event-act', 'confirm', t, 'check', 'Confirm eligible'));
+    if (DC.canInvite(t)) acts.push(btn('event-act', 'invite', t, 'send', s === 'none' ? 'Invite' : 'New invitation'));
     if (DC.isLive(s)) {
-      if (hasCode(inv)) acts.push(btn('btn btn-outline btn-sm', 'copy', t, 'copy', 'Copy link'));
-      else if (t.training === 'eligible') acts.push(btn('btn btn-outline btn-sm', 'renew', t, 'copy', 'Make a new link'));
-      if (EMAIL) acts.push(btn('btn-link', 'send', t, '', s === 'generated' ? 'Send by email' : 'Resend email'));
-      acts.push(btn('btn-link', 'revoke', t, '', 'Revoke'));
+      if (hasCode(inv)) acts.push(btn('event-act', 'copy', t, 'copy', 'Copy link'));
+      else if (t.training === 'eligible') acts.push(btn('event-act', 'renew', t, 'copy', 'Make a new link'));
+      if (EMAIL) acts.push(btn('event-act', 'send', t, 'send', s === 'generated' ? 'Send by email' : 'Resend email'));
+      acts.push(btn('event-act', 'revoke', t, 'x', 'Revoke'));
     }
-    if (opts.edit) acts.push(btn('btn-link', 'edit', t, '', 'Edit'));
+    if (opts.edit) acts.push(btn('event-act', 'edit', t, 'pencil', 'Edit'));
 
     var meta = [t.email, deptName(t.departmentId)];
     if (opts.showBatch && b) meta.push(b.name);
@@ -89,7 +89,7 @@
       '<div class="unit-row-main"><span class="unit-row-name">' + esc(fullName(t)) + '</span>' + training + invitePill +
         '<span class="unit-row-meta">' + esc(meta.join(' · ')) + '</span>' +
         (note ? '<span class="unit-row-meta">' + esc(note) + '</span>' : '') + '</div>' +
-      (acts.length ? '<div class="row-actions">' + acts.join('') + '</div>' : '') + '</li>';
+      (acts.length ? '<div class="row-acts">' + acts.join('') + '</div>' : '') + '</li>';
   }
 
   /* ---- Overview ---------------------------------------------------------- */
@@ -147,8 +147,8 @@
           '<div><dt>Open links</dt><dd>' + (c.generated + c.waiting) + '</dd></div>' +
           '<div><dt>Used</dt><dd>' + c.used + '</dd></div>' +
         '</dl>' +
-        '<div class="unit-actions"><a class="btn btn-outline btn-sm" href="datacall.html?b=' + encodeURIComponent(b.id) + '">Open<span class="sr-only"> ' + esc(b.name) + '</span></a>' +
-        (b.kind === 'training' ? '<button class="btn-link" type="button" data-edit="' + esc(b.id) + '">Edit<span class="sr-only"> ' + esc(b.name) + '</span></button>' : '') +
+        '<div class="unit-actions event-bar"><a class="event-act" href="datacall.html?b=' + encodeURIComponent(b.id) + '">' + icon('users') + 'Open<span class="sr-only"> ' + esc(b.name) + '</span></a>' +
+        (b.kind === 'training' ? '<button class="event-act" type="button" data-edit="' + esc(b.id) + '">' + icon('pencil') + 'Edit<span class="sr-only"> ' + esc(b.name) + '</span></button>' : '') +
         '</div></article>';
     }).join('');
   }
@@ -243,8 +243,8 @@
       '<div class="shared-actions"><button class="btn btn-primary" type="button" data-shared="copy">' + icon('copy') + ' Copy code</button>' +
         (window.SHARE ? window.SHARE.button('registration', { church: APP.church.name, code: inv.code, link: window.SHARE.appLink('register.html') }, 'workforce code') : '') + '</div>' +
       '<p class="hint">Every worker uses this same code. It works until its last day, or until you change it or turn it off. No one becomes a worker until you approve them. <a href="registrations.html">Registrations to review</a></p>' +
-      '<div class="shared-actions"><button class="btn-link" type="button" data-shared="change">Change the code</button>' +
-        '<button class="btn-link" type="button" data-shared="off">Turn it off</button></div>';
+      '<div class="shared-actions"><button class="event-act" type="button" data-shared="change">' + icon('pencil') + 'Change the code</button>' +
+        '<button class="event-act" type="button" data-shared="off">' + icon('x') + 'Turn it off</button></div>';
   }
   function sharedDone(text) {
     changing = false;

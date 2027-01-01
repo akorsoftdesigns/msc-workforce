@@ -128,7 +128,7 @@
       ['Team', extra(pa, 'team'), extra(pb, 'team')],
       ['Other departments', extra(pa, 'other'), extra(pb, 'other')],
       ['Ministries', extra(pa, 'ministries'), extra(pb, 'ministries')],
-      ['Registration number', extra(pa, 'regNo'), extra(pb, 'regNo'), 'x', 'y'],
+      ['ID number', extra(pa, 'regNo'), extra(pb, 'regNo'), 'x', 'y'],
       ['Status', extra(pa, 'status'), extra(pb, 'status'), 'x', 'y'],
       ['Date', extra(pa, 'date'), extra(pb, 'date'), 'x', 'y']
     ];
@@ -208,7 +208,7 @@
       var other = reg === pa ? pb : pa;
       UI.openForm({
         title: 'Same person?',
-        intro: 'The registration from ' + fullName(reg) + ' is closed and linked to ' + label(other) + '. No new worker record or registration number is made. Staff can then help them sign in to their existing account.',
+        intro: 'The registration from ' + fullName(reg) + ' is closed and linked to ' + label(other) + '. No new worker record or ID number is made. Staff can then help them sign in to their existing account.',
         submitLabel: 'Link records',
         fields: [{ name: 'note', label: 'Note for other reviewers', type: 'textarea', maxlength: 300 }],
         onSave: function (v) {
@@ -225,7 +225,7 @@
         fields: [
           { name: 'keep', label: 'Record to keep', type: 'select', required: true, value: pa.id, options: [pa, pb].map(function (p) {
             return { value: p.id, label: label(p) + (p.record.approvedOn ? ', approved ' + DC.formatDate(p.record.approvedOn) : '') };
-          }), hint: 'Usually the older record, whose registration number the person already uses.' },
+          }), hint: 'Usually the older record, whose ID number the person already uses.' },
           { name: 'reason', label: 'Reason', type: 'textarea', required: true, maxlength: 300 }
         ],
         validate: function (v) { return v.reason ? {} : { reason: 'Give a reason. It’s kept in the merge history.' }; },

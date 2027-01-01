@@ -37,8 +37,8 @@
         hint: 'How long a new invitation link works. Links already made keep their own expiry date.' },
       { key: 'approval_required', label: 'Every registration is approved first', type: 'bool',
         why: 'Always on: a workforce code alone never makes someone an approved worker.' },
-      { key: 'registration_number_format', label: 'Registration number pattern', type: 'text',
-        why: '{ABBR} is the department’s short name and {NNNN} the next number. Fixed, because numbers already issued follow it.' }
+      { key: 'registration_number_format', label: 'ID number pattern', type: 'text',
+        why: '{ABBR} is the department’s code and {NNNN} the number. Change a department’s code on the Departments page.' }
     ].filter(Boolean) },
     { title: 'Possible duplicate checks', items: [
       { key: 'duplicate_threshold', label: 'Flag two records from a score of', type: 'int', min: 1, max: 300, who: 'church',
@@ -154,9 +154,9 @@
             '<span class="unit-row-name">' + esc(d.label) + '</span>' +
             '<span class="setting-value">' + esc(show(d, values[d.key])) + '</span>' +
             '<span class="unit-row-meta">' + esc(note) + '</span></div>' +
-            (change ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-setting="' + esc(d.key) + '">' +
+            (change ? '<div class="row-acts"><button class="event-act" type="button" data-setting="' + esc(d.key) + '">' +
               icon('pencil') + 'Change<span class="sr-only"> ' + esc(d.label) + '</span></button></div>'
-              : (d.why ? '<div class="row-actions"><span class="setting-fixed">' + icon('lock') + 'Fixed</span></div>' : '')) +
+              : (d.why ? '<div class="row-acts"><span class="setting-fixed">' + icon('lock') + 'Fixed</span></div>' : '')) +
             '</li>';
         }).join('') + '</ul></section>';
     }).join('');
@@ -233,9 +233,9 @@
     var list = values.profession_categories || [];
     profList.innerHTML = list.map(function (name, i) {
       return '<li class="unit-row"><div class="unit-row-main"><span class="unit-row-name">' + esc(name) + '</span></div>' +
-        (canChurch ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-prof-edit="' + i + '">' + icon('pencil') +
+        (canChurch ? '<div class="row-acts"><button class="event-act" type="button" data-prof-edit="' + i + '">' + icon('pencil') +
           'Rename<span class="sr-only"> ' + esc(name) + '</span></button>' +
-          '<button class="btn-link" type="button" data-prof-remove="' + i + '">Remove<span class="sr-only"> ' + esc(name) + '</span></button></div>' : '') +
+          '<button class="event-act" type="button" data-prof-remove="' + i + '">' + icon('x') + 'Remove<span class="sr-only"> ' + esc(name) + '</span></button></div>' : '') +
         '</li>';
     }).join('');
   }
@@ -287,9 +287,9 @@
         '<span class="unit-row-name">' + esc(c.name) + '</span>' +
         (c.active ? '' : ' <span class="pill status-pill status-suspended">Not in use</span>') +
         '<span class="unit-row-meta">' + used + ' event' + (used === 1 ? '' : 's') + '</span></div>' +
-        '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-edit="' + esc(c.id) + '">' + icon('pencil') +
+        '<div class="row-acts"><button class="event-act" type="button" data-edit="' + esc(c.id) + '">' + icon('pencil') +
           'Rename<span class="sr-only"> ' + esc(c.name) + '</span></button>' +
-        '<button class="btn-link" type="button" data-toggle="' + esc(c.id) + '">' + (c.active ? 'Deactivate' : 'Reactivate') +
+        '<button class="event-act" type="button" data-toggle="' + esc(c.id) + '">' + icon(c.active ? 'eye-off' : 'repeat') + (c.active ? 'Deactivate' : 'Reactivate') +
           '<span class="sr-only"> ' + esc(c.name) + '</span></button></div></li>';
     }).join('');
   }

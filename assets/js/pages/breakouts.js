@@ -123,19 +123,19 @@
     var label = '<span class="sr-only">: ' + esc(m.name) + ', ' + esc(g.name) + '</span>';
     return '<li class="unit-row du-person"><div class="unit-row-main"><span class="unit-row-name">' + esc(m.name) + '</span>' +
       '<span class="unit-row-meta">' + esc((T.how || {})[m.how] || m.how) + '</span></div>' +
-      (future(s.endsAt) ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-act="remove|' + esc(m.id) + '">' +
+      (future(s.endsAt) ? '<div class="row-acts"><button class="event-act" type="button" data-act="remove|' + esc(m.id) + '">' +
         icon('x') + ' Remove' + label + '</button></div>' : '') + '</li>';
   }
   function groupHTML(s, g) {
     var name = '<span class="sr-only">: ' + esc(g.name) + '</span>', open = future(s.endsAt) && event.status !== 'cancelled';
     var buttons = !open ? '' :
-      (g.taken < g.places ? '<button class="btn btn-outline btn-sm" type="button" data-act="add|' + esc(g.id) + '">' + icon('plus') + ' Add people' + name + '</button>' : '') +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(g.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
-      (g.taken ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="delete|' + esc(g.id) + '">' + icon('x') + ' Delete' + name + '</button>');
+      (g.taken < g.places ? '<button class="event-act" type="button" data-act="add|' + esc(g.id) + '">' + icon('plus') + ' Add people' + name + '</button>' : '') +
+      '<button class="event-act" type="button" data-act="edit|' + esc(g.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
+      (g.taken ? '' : '<button class="event-act" type="button" data-act="delete|' + esc(g.id) + '">' + icon('trash') + ' Delete' + name + '</button>');
     return '<div class="bk-group" id="g-' + esc(g.id) + '" tabindex="-1"><div class="bk-group-head"><div>' +
         '<h3 class="bk-group-title">' + esc(g.name) + fullPill(g) + '</h3>' +
         '<p class="hint">' + (g.room ? icon('map-pin') + ' ' + esc(g.room) + ' · ' : '') + esc(BK.placesText(g)) + '</p></div>' +
-        (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</div>' +
+        (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</div>' +
       '<ul class="unit-rows du-people" role="list">' + (g.members.length ? g.members.map(function (m) { return memberHTML(s, g, m); }).join('')
         : '<li class="empty-state"><p>Nobody in this group yet.</p></li>') + '</ul></div>';
   }

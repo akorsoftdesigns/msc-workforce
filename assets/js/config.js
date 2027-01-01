@@ -42,11 +42,11 @@ window.APP = {
     contactReach: 'Still need help? The Workers’ Directorate is happy to hear from you.'   // when an email or phone is set
   },
 
-  // Logo files (official files still to be supplied). While empty, the app
-  // shows the name "MSC Workforce" in text instead of a logo.
+  // The church's round MS logo, shown beside the app's name. Empty = name only.
+  // The phone icon, browser-tab icon and alert icons are the other files in assets/icons.
   logo: {
-    white: '',             // e.g. 'assets/img/mercy-seat-logo-white.png' (on blue)
-    blue: ''               // e.g. 'assets/img/mercy-seat-logo-blue.png'  (on light)
+    white: 'assets/icons/icon-192.png',   // on blue
+    blue: 'assets/icons/icon-192.png'     // on light, and on printed reports
   },
 
   // Times are shown and typed on the clock of the phone or computer being used

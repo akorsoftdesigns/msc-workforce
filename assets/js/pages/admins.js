@@ -32,7 +32,7 @@
         var may = role !== 'directorate' || (iAmFirst() && !x.first);          // the database checks the same
         return '<li class="access-row">' + faceOf(w, x.me) + '<div class="access-who"><b>' + esc(name) + (x.me ? ' (you)' : '') + '</b>' +
           '<span>' + esc(x.first ? 'First Directorate account' : KINDS[role].name) + '</span></div>' +
-          (x.first ? '<span class="access-lock">' + icon('shield') + ' Protected</span>' : !may ? '' : '<button class="btn-link" type="button" data-act="remove|' + esc(x.profileId + '|' + role) + '">Remove<span class="sr-only"> ' + esc(KINDS[role].name + ' access from ' + name) + '</span></button>') + '</li>';
+          (x.first ? '<span class="access-lock">' + icon('shield') + ' Protected</span>' : !may ? '' : '<button class="event-act" type="button" data-act="remove|' + esc(x.profileId + '|' + role) + '">' + icon('x') + 'Remove<span class="sr-only"> ' + esc(KINDS[role].name + ' access from ' + name) + '</span></button>') + '</li>';
       }).join('');
     }).join('');
   }
@@ -43,7 +43,7 @@
           var w = l.worker;
           return '<li class="access-row">' + (w ? WF.face(w) : '<span class="avatar is-empty" aria-hidden="true">' + icon('user') + '</span>') +
             '<div class="access-who"><b>' + esc(w ? WF.displayName(w) : 'Vacant') + '</b><span>' + esc(l.position.label) + (w && !registered(w) ? ' · starts when they register' : '') + '</span></div>' +
-            '<button class="btn-link" type="button" data-act="lead|' + esc(d.id + '|' + l.position.key) + '">' + (w ? 'Change' : 'Choose') + '<span class="sr-only"> ' + esc(l.position.label + ', ' + d.name) + '</span></button></li>';
+            '<button class="event-act" type="button" data-act="lead|' + esc(d.id + '|' + l.position.key) + '">' + icon(w ? 'pencil' : 'plus') + (w ? 'Change' : 'Choose') + '<span class="sr-only"> ' + esc(l.position.label + ', ' + d.name) + '</span></button></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }

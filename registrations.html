@@ -101,11 +101,12 @@
               <div class="photo-check-pic" id="last-photo"></div>
               <div>
                 <p id="last-text"></p>
+                <div class="field" id="last-no" hidden></div><!-- the ID number they'll get; its last 4 digits can be changed -->
                 <p class="hint" id="last-hint"></p>
                 <div class="btn-row">
                   <button class="btn btn-primary" type="button" id="release" aria-describedby="last-hint"><span data-icon="id-card"></span> Release Worker ID</button>
                   <button class="btn btn-primary" type="button" id="photo-ok"><span data-icon="check"></span> Photo looks good</button>
-                  <button class="btn btn-outline" type="button" id="photo-down">Take photo down</button>
+                  <button class="event-act" type="button" id="photo-down"><span data-icon="camera"></span> Take photo down</button>
                 </div>
               </div>
             </div>

@@ -41,7 +41,7 @@
           <section class="card page-section" aria-labelledby="mn-agenda-title">
             <div class="card-head">
               <h2 class="card-title" id="mn-agenda-title">Agenda</h2>
-              <button class="btn btn-outline btn-sm" type="button" id="mn-edit-agenda" hidden>Edit agenda</button>
+              <span class="head-acts"><button class="event-act" type="button" id="mn-edit-agenda" hidden><span data-icon="pencil"></span> <span>Edit agenda</span></button></span>
             </div>
             <div class="mn-text" id="mn-agenda"></div>
           </section>
@@ -53,9 +53,9 @@
             </div>
             <p class="hint" id="mn-taker"></p>
             <div class="mn-text" id="mn-minutes"></div>
-            <div class="row-actions" id="mn-minutes-actions" hidden>
-              <button class="btn btn-outline btn-sm" type="button" id="mn-edit-minutes">Write minutes</button>
-              <button class="btn btn-outline btn-sm" type="button" id="mn-choose-taker" hidden>Choose minute-taker</button>
+            <div class="head-acts" id="mn-minutes-actions" hidden>
+              <button class="event-act" type="button" id="mn-edit-minutes"><span data-icon="pencil"></span> <span>Write minutes</span></button>
+              <button class="event-act" type="button" id="mn-choose-taker" hidden><span data-icon="user"></span> Choose minute-taker</button>
             </div>
           </section>
 

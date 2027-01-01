@@ -52,9 +52,9 @@
         var leader = t.leaderId ? WF.byId(t.leaderId) : null;
         var count = WF.teamMembers(d.id, t.name).length;
         var actions = canEdit
-          ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-edit="' + esc(d.id) + '|' + esc(t.id) + '">' +
+          ? '<div class="row-acts"><button class="event-act" type="button" data-edit="' + esc(d.id) + '|' + esc(t.id) + '">' +
               icon('pencil') + 'Edit<span class="sr-only"> ' + esc(t.name) + '</span></button>' +
-            '<button class="btn-link" type="button" data-toggle="' + esc(d.id) + '|' + esc(t.id) + '">' + (t.active === false ? 'Reactivate' : 'Deactivate') +
+            '<button class="event-act" type="button" data-toggle="' + esc(d.id) + '|' + esc(t.id) + '">' + icon(t.active !== false ? 'eye-off' : 'repeat') + (t.active === false ? 'Reactivate' : 'Deactivate') +
               '<span class="sr-only"> ' + esc(t.name) + '</span></button></div>'
           : '';
         return '<li class="unit-row' + (t.active === false ? ' is-inactive' : '') + '">' +

@@ -99,11 +99,11 @@
   function personHTML(r, p, a) {
     var buttons = '', label = '<span class="sr-only">: ' + esc(a.name) + ', ' + esc(p.name) + '</span>';
     if (r.open && a.status === 'swap_requested') {
-      buttons += '<button class="btn btn-primary btn-sm" type="button" data-act="approve|' + esc(a.id) + '">' + icon('repeat') + ' Approve swap' + label + '</button>' +
-        '<button class="btn btn-outline btn-sm" type="button" data-act="decline|' + esc(a.id) + '">Decline' + label + '</button>';
+      buttons += '<button class="event-act" type="button" data-act="approve|' + esc(a.id) + '">' + icon('check') + ' Approve swap' + label + '</button>' +
+        '<button class="event-act" type="button" data-act="decline|' + esc(a.id) + '">' + icon('x') + 'Decline' + label + '</button>';
     }
     if (r.open && a.status !== 'swapped') {
-      buttons += '<button class="btn btn-outline btn-sm" type="button" data-act="remove|' + esc(a.id) + '">' + icon('x') + ' Remove' + label + '</button>';
+      buttons += '<button class="event-act" type="button" data-act="remove|' + esc(a.id) + '">' + icon('trash') + ' Remove' + label + '</button>';
     }
     var warn = (a.warnings || []).map(function (w) {
       return '<span class="unit-row-meta du-warning">' + icon('alert') + ' ' + esc(w) + '</span>';
@@ -114,19 +114,19 @@
         (a.status === 'swap_requested' && a.swapReason ? '<span class="unit-row-meta">Reason: ' + esc(a.swapReason) + '</span>' : '') +
         (a.status === 'swapped' && a.decisionNote ? '<span class="unit-row-meta">Note: ' + esc(a.decisionNote) + '</span>' : '') +
         warn +
-      '</div>' + (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</li>';
+      '</div>' + (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</li>';
   }
   function positionHTML(r, p) {
     var live = p.people.filter(function (a) { return a.status !== 'swapped'; }).length;
     var full = live >= p.needed, name = '<span class="sr-only">: ' + esc(p.name) + '</span>';
     var buttons = !r.open ? '' :
-      (full ? '' : '<button class="btn btn-primary btn-sm" type="button" data-act="assign|' + esc(p.id) + '">' + icon('plus') + ' Add person' + name + '</button>') +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="position|' + esc(p.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="drop|' + esc(p.id) + '">' + icon('x') + ' Delete' + name + '</button>';
+      (full ? '' : '<button class="event-act" type="button" data-act="assign|' + esc(p.id) + '">' + icon('plus') + ' Add person' + name + '</button>') +
+      '<button class="event-act" type="button" data-act="position|' + esc(p.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
+      '<button class="event-act" type="button" data-act="drop|' + esc(p.id) + '">' + icon('trash') + ' Delete' + name + '</button>';
     return '<section class="card page-section du-position" aria-labelledby="dp-' + esc(p.id) + '">' +
       '<div class="card-head"><h2 class="card-title" id="dp-' + esc(p.id) + '" tabindex="-1">' + esc(p.name) +
         '<span class="card-title-sub">' + esc(live + ' of ' + p.needed + (full ? ' · full' : ' · ' + people(p.needed - live) + ' still needed')) + '</span></h2>' +
-        (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</div>' +
+        (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</div>' +
       '<ul class="unit-rows du-people" role="list">' + (p.people.length ? p.people.map(function (a) { return personHTML(r, p, a); }).join('')
         : '<li class="empty-state"><p>Nobody yet.</p></li>') + '</ul></section>';
   }

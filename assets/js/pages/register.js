@@ -57,7 +57,7 @@
   const me = () => justName() ? d.first : title() + ' ' + (d.first || '');
   const fill = t => t.replace(/\{me\}/g, me()).replace(/\{bro\}/g, bro()).replace(/\{name\}/g, d.first || me());
   const dept = () => depts.filter(x => x.id === d.dept)[0] || { name: '', teams: [] };
-  const words = x => W.departments[x.abbr] || W.departments.other;
+  const words = x => W.departments[W.byName[String(x.name || '').toLowerCase().trim()] || x.abbr] || W.departments.other;
 
   // Compliments: shuffled for each person, each used once before any repeats
   let deck = [], said = ['', ''];

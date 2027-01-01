@@ -6,7 +6,8 @@
      decision: approve, ask for more information, or don't approve.
    - After approval the person adds a photo, department and so on. Then the
      last approval: the Directorate sees the Worker ID as the person will (idCard),
-     then releases it, or takes the photo down.
+     keeps the next ID number or types another (numberField), then releases it, or
+     takes the photo down.
      A new photo sent later is checked the same way (?w=worker id).
    Rules (approval, numbers, duplicates) are in assets/js/review.js.
    Demo: changes stay in memory until the page is reloaded; no email is sent.
@@ -258,19 +259,48 @@
   function idCard(w) {
     return window.IDCARD.html({
       name: [w.title, w.firstName, w.lastName].filter(Boolean).join(' '), photo: w.photo, position: M.positionOf(w), department: w.department, team: w.team,
-      number: w.regNo || w.nextNo || '…', status: 'active', statusText: ((APP.workerId || {}).statusText || {}).active || 'Active worker',
+      number: w.regNo || chosenNo(w) || '…', status: 'active', statusText: ((APP.workerId || {}).statusText || {}).active || 'Active worker',
       foot: '<p class="worker-card-message">' + (w.idPending ? 'Their QR code is added here when you release it.' : 'Their QR code is on it now. Only they can show it.') + '</p>'
     });
   }
+  /* ---- Their ID number: the next free one, or 4 digits the Directorate types ---- */
+  function startOf(w) { return w.nextNo.slice(0, w.nextNo.lastIndexOf('-') + 1); }
+  function chosenNo(w) { return w.nextNo && w.typedNo !== undefined ? startOf(w) + (UI.fourDigits(w.typedNo) || '····') : w.nextNo; }
+  /** The digits to send, or '' for the next number as it is */
+  function ownDigits(w) { return w.nextNo && w.typedNo !== undefined && chosenNo(w) !== w.nextNo ? UI.fourDigits(w.typedNo) || '0' : ''; }
+  function showNo(w) { var el = $('last-id').querySelector('[data-number]'); if (el) el.textContent = chosenNo(w) || 'Given on release'; }
+  function numberField(w) {
+    var box = $('last-no'), on = w.idPending && !!w.nextNo && !REV.releaseBlock(w);
+    box.hidden = !on;
+    if (!on) return;
+    var next = w.nextNo.slice(startOf(w).length);
+    box.innerHTML = '<label class="label" for="new-no">ID number</label>' + UI.numberBox('new-no', startOf(w), w.typedNo !== undefined ? w.typedNo : next, 'new-no-hint') +
+      UI.freeHTML(w.freeNos, w.typedNo !== undefined ? UI.fourDigits(w.typedNo) : next) +
+      '<p class="hint" id="new-no-hint">We’ve filled in the next available number. Tap another, or type your own.</p>';
+    UI.freeReady(box, $('new-no'));
+    $('new-no').addEventListener('input', function () {
+      w.typedNo = this.value;
+      noProblem('');
+      showNo(w);
+    });
+  }
+  function noProblem(text) {
+    var box = $('last-no'), old = box.querySelector('.field-error'), input = $('new-no');
+    if (old) old.remove();
+    box.classList.toggle('has-error', !!text);
+    if (!input) return;
+    input.toggleAttribute('aria-invalid', !!text);
+    if (text) { box.insertAdjacentHTML('beforeend', '<p class="field-error" role="alert">' + icon('alert') + '<span>' + esc(text) + '</span></p>'); input.focus(); }
+  }
   /** The number they'll get. The database gives the real one again at release, so two releases can never share it. */
   function nextNumber(w) {
+    numberField(w);
     if (!w.idPending || w.nextNo) return;
     var put = function (n) {
       w.nextNo = n;
-      if (shown === w && w.idPending && $('last-id').querySelector('[data-number]')) $('last-id').querySelector('[data-number]').textContent = n || 'Given on release';
+      if (shown === w && w.idPending) { numberField(w); showNo(w); }
     };
-    if (!Save.client()) { put(REV.nextRegNo(w.departmentId)); return; }
-    Save.client().rpc('next_worker_number', { p_worker: w.id }).then(function (r) { put(r.error ? '' : r.data); }, function () { put(''); });
+    UI.freeNumbers(w).then(function (list) { w.freeNos = list; put(list[0] || ''); });
   }
   function renderLast(w) {
     shown = w;
@@ -313,16 +343,19 @@
   }
 
   function onRelease() {
-    var w = shown;
+    var w = shown, own = ownDigits(w), problem = own && UI.numberProblem(startOf(w), own, w);
+    noProblem(problem);
+    if (problem) return;
     UI.confirm({
       title: 'Release this Worker ID to ' + WF.displayName(w) + '?',
-      message: 'They’ll see it in the app straight away.',
+      message: (w.nextNo ? 'Their ID number is ' + chosenNo(w) + '. ' : '') + 'They’ll see it in the app straight away.',
       confirmLabel: 'Release Worker ID',
       onConfirm: function () {
         return Save.save(function (db) {
-          return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', { worker: w.id }) : db.rpc('release_worker_id', { p_worker: w.id });
+          return APPROVAL_EMAIL ? Save.callFunction(db, 'send-approval', own ? { worker: w.id, digits: own } : { worker: w.id })
+            : db.rpc('release_worker_id', own ? { p_worker: w.id, p_digits: own } : { p_worker: w.id });
         }, function (data) {
-          var n = REV.release(w, data && data.number);
+          var n = REV.release(w, (data && data.number) || (own && chosenNo(w)));
           w.justReleased = true;
           lastDone('Worker ID released: ' + n + '.' + (!APPROVAL_EMAIL ? '' : data.sent ? ' We’ve emailed them.' : ' The email couldn’t be sent: please tell them yourself.'));
         });

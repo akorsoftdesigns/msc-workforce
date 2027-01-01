@@ -143,7 +143,7 @@
         (times.length ? '<p class="att-sub">' + esc(times.join(', ')) + '</p>' : '') +
         (p.reason ? '<p class="att-reason">“' + esc(p.reason) + '”' + (p.markedBy ? ' <span>(' + esc(p.markedBy) + ')</span>' : '') + '</p>' : '') +
       '</div><div class="att-side">' + ATT.pill(p.status) +
-        (opts.length ? '<button class="btn btn-outline btn-sm" type="button" data-act="change|' + esc(p.workerId) + '">' + icon('pencil') +
+        (opts.length ? '<button class="event-act" type="button" data-act="change|' + esc(p.workerId) + '">' + icon('pencil') +
           ' Change status<span class="sr-only"> for ' + esc(p.name) + '</span></button>' : '') +
       '</div></li>';
   }

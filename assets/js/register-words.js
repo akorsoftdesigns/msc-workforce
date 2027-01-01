@@ -83,3 +83,6 @@ window.REGWORDS = {
   }
 };
 window.REGWORDS.departments.MNC = window.REGWORDS.departments.MUL;   // its short name before 30 Dec 2026
+/* The Directorate can change a department's code: the name is looked up first, then the code above */
+window.REGWORDS.byName = { 'multimedia': 'MUL', 'media and communication': 'MUL', 'choir': 'CHO', 'ushering': 'USH', 'protocol': 'PRO', 'children’s church': 'CHM',
+  'evangelism': 'EVG', 'drama': 'DRM', 'information technology': 'ITD', 'marriage counselling': 'MAR' };

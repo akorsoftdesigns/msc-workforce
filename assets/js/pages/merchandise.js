@@ -270,8 +270,8 @@
     var st = itemStatus(it), nm = '<span class="sr-only">: ' + esc(it.name) + '</span>';
     return '<div class="mc-admin-item" id="i-' + esc(it.id) + '" tabindex="-1">' + picHTML(it) + '<div class="mc-item-head"><span class="mc-item-name">' + esc(it.name) + '</span> <span class="mc-item-price">' + esc(money(it.price)) + '</span> ' +
       '<span class="pill status-pill' + (st === 'On sale' ? ' status-active' : '') + '">' + esc(st) + '</span>' +
-      '<span class="mc-item-actions"><button class="btn-link" type="button" data-act="edit|' + esc(it.id) + '">Edit' + nm + '</button>' +
-      (it.inOrders ? '' : ' <button class="btn-link" type="button" data-act="delete|' + esc(it.id) + '">Delete' + nm + '</button>') + '</span></div>' +
+      '<span class="mc-item-actions"><button class="event-act" type="button" data-act="edit|' + esc(it.id) + '">' + icon('pencil') + 'Edit' + nm + '</button>' +
+      (it.inOrders ? '' : ' <button class="event-act" type="button" data-act="delete|' + esc(it.id) + '">' + icon('trash') + 'Delete' + nm + '</button>') + '</span></div>' +
       (it.onSaleUntil ? '<p class="hint">On sale until ' + esc(EV.day(it.onSaleUntil) + ', ' + EV.time(it.onSaleUntil)) + '</p>' : '') +
       '<div class="table-wrap"><table class="mc-stock"><caption class="sr-only">Stock for ' + esc(it.name) + '</caption><thead><tr>' +
       '<th scope="col">Size</th><th scope="col">In stock</th><th scope="col">Left</th><th scope="col">Not paid</th><th scope="col">To collect</th><th scope="col">Collected</th></tr></thead><tbody>' +

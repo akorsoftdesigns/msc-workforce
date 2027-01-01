@@ -276,5 +276,46 @@
     timer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 5000);
   }
 
-  window.MSCAdmin = { openForm: openForm, confirm: confirm, show: show, toast: toast };
+  /* ---- ID number: the fixed part, and a box for the last 4 digits (31 Dec 2026) ---- */
+  function numberBox(id, start, digits, describedBy) {
+    return '<div class="no-box"><span class="no-start" aria-hidden="true">' + esc(start) + '</span>' +
+      '<input class="input" type="text" inputmode="numeric" id="' + id + '" name="' + id + '" value="' + esc(digits) + '" maxlength="4" autocomplete="off" aria-label="Last 4 digits, after ' + esc(start) + '"' +
+      (describedBy ? ' aria-describedby="' + describedBy + '"' : '') + '></div>';
+  }
+  /** The first free numbers of someone's department: a list of full numbers, or [] without a connection */
+  function freeNumbers(w) {
+    var db = window.MSCSave.client();
+    if (db) return db.rpc('free_worker_numbers', { p_worker: w.id }).then(function (r) { return r.data || []; }, function () { return []; });
+    var start = window.APP.church.shortName + '-' + (window.WF.department(w.departmentId) || {}).abbr + '-', free = [], used = window.WF.allWorkers().map(function (x) { return x.regNo; });
+    for (var n = 1; free.length < 6; n++) if (used.indexOf(start + fourDigits(n)) === -1) free.push(start + fourDigits(n));
+    return Promise.resolve(free);
+  }
+  /** The free numbers as small buttons: a tap puts one in the box */
+  function freeHTML(list, digits) {
+    return !list.length ? '' : '<div class="no-free" role="group" aria-label="Available numbers"><span class="hint">Available numbers</span>' + list.map(function (n) {
+      var d = n.split('-').pop();
+      return '<button type="button" data-free="' + esc(d) + '" aria-pressed="' + (d === digits) + '">' + esc(d) + '</button>';
+    }).join('') + '</div>';
+  }
+  function freeReady(box, input) {
+    var mark = function () { box.querySelectorAll('[data-free]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.free === fourDigits(input.value))); }); };
+    input.addEventListener('input', function () { input.value = input.value.replace(/\D/g, ''); mark(); });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-free]');
+      if (!b) return;
+      input.value = b.dataset.free;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  /** '7' → '0007' */
+  function fourDigits(v) { v = String(v || '').replace(/\D/g, ''); return v ? v.padStart(4, '0') : ''; }
+  /** Why this number can't be used ('' = it can). The database checks again, old numbers included. */
+  function numberProblem(start, v, worker) {
+    var d = fourDigits(v);
+    if (!d || d === '0000') return 'Type up to 4 digits, from 0001 to 9999.';
+    var has = window.WF.allWorkers().filter(function (w) { return w.regNo === start + d && !w.mergedInto; })[0];
+    return !has ? '' : has.id === worker.id ? 'That’s already their number.' : start + d + ' already belongs to ' + window.WF.displayName(has) + '. Choose another number.';
+  }
+
+  window.MSCAdmin = { openForm: openForm, confirm: confirm, show: show, toast: toast, numberBox: numberBox, freeNumbers: freeNumbers, freeHTML: freeHTML, freeReady: freeReady, fourDigits: fourDigits, numberProblem: numberProblem };
 })();

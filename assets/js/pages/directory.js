@@ -288,6 +288,37 @@
       }).join('') + '</dl></section>';
   }
 
+  /* ---- What can be done with a person: the first three sit under the name, the rest behind More ---- */
+  function actionsOf(w) {
+    var approved = w.registration === 'approved', official = approved && w.status === 'active', mine = official && headOver(w), id = encodeURIComponent(w.id), access = official && WF.can(role, 'manageAccess');
+    return [
+      w.id !== me.id && !w.lite && !w.setupPending && official && WF.covers(role, 'postAnnouncements', w) && { icon: 'message-circle', label: 'Message', href: 'messages.html?to=' + id },
+      canChangeStatus(w) && { act: 'status', icon: 'user', label: 'Status', long: 'Change status' },
+      canNumber(w) && { act: 'number', icon: 'id-card', label: 'ID number', long: 'Change ID number' },
+      official && WF.can(role, 'manageDepartments') && placesOf(w).length ? { act: 'leadership', icon: 'network', label: 'Position', long: positionsOf(w).length ? 'Change position' : 'Make a leader' }
+        : mine && { act: 'assistant', icon: 'network', label: held(mine, w) ? 'Remove as assistant' : 'Make my assistant' },
+      access && { icon: 'lock', label: 'Access', long: 'Give access', href: 'admins.html?give=' + id },
+      access && { icon: 'shield', label: 'Directorate', long: 'Add to the Directorate', href: 'admins.html?directorate=' + id }
+    ].filter(Boolean);
+  }
+  /** full: in the More list, with the whole wording */
+  function actHTML(x, full) {
+    var inside = icon(x.icon) + '<span aria-hidden="true">' + esc(full && x.long || x.label) + '</span><span class="sr-only">' + esc(x.long || x.label) + '</span>';
+    return x.href ? '<a class="event-act" href="' + esc(x.href) + '">' + inside + '</a>' : '<button class="event-act" type="button" aria-haspopup="dialog" data-act="' + x.act + '">' + inside + '</button>';
+  }
+  function act(e) {
+    var b = e.target.closest('[data-act]'), what = b && b.dataset.act;
+    if (what === 'more') {
+      var w = WF.byId(workerId);
+      UI.show({ title: WF.displayName(w), html: '<div class="event-more">' + actionsOf(w).slice(3).map(function (x) { return actHTML(x, true); }).join('') + '</div>' })
+        .querySelector('.event-more').addEventListener('click', act);
+    }
+    if (what === 'status') changeStatus();
+    if (what === 'number') changeNumber();
+    if (what === 'leadership') chooseLeadership();
+    if (what === 'assistant') chooseAssistant();
+  }
+
   function renderWorker() {
     var w = byId(workerId);
     document.title = WF.displayName(w) + ' · ' + APP.name;
@@ -296,29 +327,16 @@
     WF.showFaces();
     document.getElementById('w-name').textContent = [w.title, w.firstName, w.middleName, w.lastName].filter(Boolean).join(' ');
     document.getElementById('w-pills').innerHTML = statusPill(w);
-    document.getElementById('w-lead').textContent = [w.lite ? '' : w.regNo || 'No registration number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');
+    document.getElementById('w-lead').textContent = [w.lite ? '' : w.regNo || 'No ID number yet', deptName(w.departmentId), w.team].filter(Boolean).join(' · ');
 
-    var actions = '';
-    if (w.id !== me.id && !w.lite && !w.setupPending && w.registration === 'approved' && w.status === 'active' && WF.covers(role, 'postAnnouncements', w)) {
-      actions += '<a class="btn btn-primary" href="messages.html?to=' + encodeURIComponent(w.id) + '">' + icon('message-circle') + 'Message</a>';
-    }
-    if (canChangeStatus(w)) actions += '<button class="btn btn-outline" type="button" id="change-status" data-act="status|' + esc(w.id) + '">' + icon('pencil') + 'Change status</button>';
-    var official = w.registration === 'approved' && w.status === 'active', mine = official && headOver(w);
-    if (official && WF.can(role, 'manageDepartments') && placesOf(w).length) {
-      actions += '<button class="btn btn-outline" type="button" data-act="leadership">' + icon('network') + (positionsOf(w).length ? 'Change position' : 'Make a leader') + '</button>';
-    } else if (mine) {
-      actions += '<button class="btn btn-outline" type="button" data-act="assistant">' + icon('network') + (held(mine, w) ? 'Remove as assistant' : 'Make my assistant') + '</button>';
-    }
-    if (WF.can(role, 'manageAccess') && w.registration === 'approved' && w.status === 'active') {
-      actions += '<a class="btn btn-outline" href="admins.html?give=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Give access</a>' +
-        '<a class="btn btn-outline" href="admins.html?directorate=' + encodeURIComponent(w.id) + '">' + icon('shield') + 'Add to the Directorate</a>';
-    }
-    document.getElementById('w-actions').innerHTML = actions;
+    var acts = actionsOf(w), first = acts.length > 4 ? acts.slice(0, 3) : acts;
+    document.getElementById('w-actions').innerHTML = first.map(function (x) { return actHTML(x); }).join('') +
+      (first.length < acts.length ? actHTML({ act: 'more', icon: 'dots', label: 'More' }) : '');
 
     var notices = '';
     if (w.registration !== 'approved') {
       var reg = (DEMO.registrations || []).filter(function (r) { return r.workerId === w.id; })[0];
-      notices += '<p class="note page-section">' + icon('clipboard') + '<span>This person’s registration hasn’t been approved yet, so they have no registration number or Worker ID.' +
+      notices += '<p class="note page-section">' + icon('clipboard') + '<span>This person’s registration hasn’t been approved yet, so they have no ID number or Worker ID.' +
         (reg && M.canSee(M.findModule('registrations')) ? ' <a href="registrations.html?r=' + encodeURIComponent(reg.id) + '">Review the registration</a>' : '') + '</span></p>';
     }
     if (w.id === me.id) notices += '<p class="note page-section">' + icon('user') + '<span>This is you. Change your own details in <a href="profile.html">My Profile</a>.</span></p>';
@@ -332,7 +350,7 @@
       w.lite && !positions.length ? null : ['Leadership', positions.join('; ')]
     ]);
     if (!w.lite) html += section('record', 'Worker record', [
-      ['Registration number', w.regNo || 'Given once approved'],
+      ['ID number', w.regNo || 'Given once approved'],
       ['Status', statusLabel(w)],
       w.approvedOn ? ['Approved on', new Date(w.approvedOn + 'T12:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })] : null
     ].concat((w.statusHistory || []).slice().reverse().map(function (h) {
@@ -353,6 +371,36 @@
       html += '<section class="card"><h2 class="card-title">Contact</h2><p class="hint">Your role can’t see this worker’s contact details. Ask their department head or the Workers’ Directorate.</p></section>';
     }
     document.getElementById('w-details').innerHTML = html;
+  }
+
+  /* ---- ID number (the Directorate): MSC and the department's code stay, the last 4 digits are chosen ---- */
+  function canNumber(w) { return WF.can(role, 'reviewRegistrations') && !w.lite && !!w.regNo && !w.idPending && w.registration === 'approved'; }
+  function changeNumber() {
+    var w = WF.byId(workerId), dept = WF.department(w.departmentId) || {};
+    var start = APP.church.shortName + '-' + dept.abbr + '-', moved = w.regNo.indexOf(start) !== 0;
+    UI.openForm({
+      title: 'Change ' + WF.displayName(w) + '’s ID number',
+      intro: 'Now: ' + w.regNo + '. Their Worker ID shows the new number at once. Their QR code and attendance stay the same.',
+      submitLabel: 'Change ID number',
+      fields: [{ name: 'digits', label: 'New ID number', type: 'custom', html: UI.numberBox('digits', start, moved ? w.regNo.split('-').pop() : ''),
+        hint: moved ? dept.name + '’s code is ' + dept.abbr + ', so it starts with ' + start.slice(0, -1) + '. Type the last 4 digits, or tap an available number.' : 'Type the last 4 digits, or tap an available number.' }],
+      onReady: function (form) {
+        var input = form.elements.digits, box = input.closest('fieldset');
+        UI.freeReady(box, input);
+        UI.freeNumbers(w).then(function (list) { box.querySelector('.no-box').insertAdjacentHTML('afterend', UI.freeHTML(list, UI.fourDigits(input.value))); });
+      },
+      collect: function (form) { return { digits: UI.fourDigits(form.elements.digits.value) }; },
+      validate: function (v) { var p = UI.numberProblem(start, v.digits, w); return p ? { digits: { text: p, focus: 'input' } } : {}; },
+      onSave: function (v) {
+        return Save.save(function (db) {
+          return db.rpc('change_worker_number', { p_worker: w.id, p_digits: v.digits });
+        }, function (data) {
+          w.regNo = data || start + v.digits;
+          renderWorker();
+          UI.toast('ID number changed to ' + w.regNo + Save.note + '.');
+        });
+      }
+    });
   }
 
   function changeStatus() {
@@ -411,11 +459,7 @@
   }
   if (target && (target.lite || visible(target))) {
     document.getElementById('worker-view').hidden = false;
-    document.getElementById('w-actions').addEventListener('click', function (e) {
-      if (e.target.closest('#change-status')) changeStatus();
-      if (e.target.closest('[data-act="leadership"]')) chooseLeadership();
-      if (e.target.closest('[data-act="assistant"]')) chooseAssistant();
-    });
+    document.getElementById('w-actions').addEventListener('click', act);
     renderWorker();
   } else {
     listView.hidden = false;

@@ -36,9 +36,8 @@
   }
   function fillHead(o) {
     var logo = (APP.logo || {}).blue;
-    var brand = logo
-      ? '<img class="print-logo" src="' + esc(logo) + '" alt="' + esc(APP.church.name) + '">'
-      : '<p class="print-church">' + esc(APP.church.name) + '</p>';
+    var brand = (logo ? '<img class="print-logo" src="' + esc(logo) + '" alt="">' : '') +
+      '<p class="print-church">' + esc(APP.church.name) + '</p>';
     document.getElementById('print-head').innerHTML = brand +
       '<p class="print-app">' + esc(APP.name || 'MSC Workforce') + '</p>' +
       '<h1 class="print-title">' + esc(o.title) + '</h1>' +

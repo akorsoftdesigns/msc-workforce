@@ -207,7 +207,7 @@
       var teams = current(w.team_memberships).map(function (t) { return team[t.team_id]; }).filter(Boolean);
       var mainTeam = teams.filter(function (t) { return t.department_id === w.primary_department_id; })[0] || teams[0];
       var numbers = (w.registration_numbers || []).slice().sort(function (a, b) { return a.issued_at < b.issued_at ? 1 : -1; });
-      var number = numbers.filter(function (n) { return n.department_id === w.primary_department_id; })[0] || numbers[0];
+      var number = numbers[0];                               // the newest one, as everywhere in the database
       var c = contact[w.id] || {};
       var p = priv[w.id] || {};
       var ph = photo[w.id] || {};

@@ -21,9 +21,9 @@
     list.innerHTML = DEMO.ministries.map(function (m) {
       var count = WF.ministryMembers(m.name).length;
       var actions = canManage
-        ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-edit="' + esc(m.id) + '">' + icon('pencil') +
+        ? '<div class="row-acts"><button class="event-act" type="button" data-edit="' + esc(m.id) + '">' + icon('pencil') +
             'Edit<span class="sr-only"> ' + esc(m.name) + '</span></button>' +
-          '<button class="btn-link" type="button" data-toggle="' + esc(m.id) + '">' + (m.active ? 'Deactivate' : 'Reactivate') +
+          '<button class="event-act" type="button" data-toggle="' + esc(m.id) + '">' + icon(m.active ? 'eye-off' : 'repeat') + (m.active ? 'Deactivate' : 'Reactivate') +
             '<span class="sr-only"> ' + esc(m.name) + '</span></button></div>'
         : '';
       return '<li class="unit-row' + (m.active ? '' : ' is-inactive') + '"><div class="unit-row-main">' +

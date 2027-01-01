@@ -28,7 +28,7 @@
   /** App name / logo block. variant: 'white' (on blue) or 'blue' (on light). */
   function brandHTML(variant) {
     var logo = APP.logo && APP.logo[variant];
-    return (logo ? '<img class="brand-logo" src="' + esc(logo) + '" alt="' + esc(APP.church.name) + '">' : '') +
+    return (logo ? '<img class="brand-logo" src="' + esc(logo) + '" alt="" width="40" height="40">' : '') +
       '<span class="brand-text"><span class="brand-eyebrow">' + esc(APP.parentPlatform) + '</span>' +
       '<span class="brand-app">' + esc(APP.name) + '</span></span>' +
       '<span class="brand-short" aria-hidden="true">' + esc(APP.church.shortName) + '</span>';

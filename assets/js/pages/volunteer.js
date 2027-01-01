@@ -181,10 +181,10 @@
   function applicationHTML(o, a) {
     var label = '<span class="sr-only">: ' + esc(a.name) + ', ' + esc(o.title) + '</span>', buttons = '';
     if (o.open && a.status !== 'accepted' && o.accepted < o.needed) {
-      buttons += '<button class="btn btn-primary btn-sm" type="button" data-act="accept|' + esc(a.id) + '">' + icon('check') + ' Accept' + label + '</button>';
+      buttons += '<button class="event-act" type="button" data-act="accept|' + esc(a.id) + '">' + icon('check') + ' Accept' + label + '</button>';
     }
     if (o.open && a.status !== 'declined') {
-      buttons += '<button class="btn btn-outline btn-sm" type="button" data-act="decline|' + esc(a.id) + '">' +
+      buttons += '<button class="event-act" type="button" data-act="decline|' + esc(a.id) + '">' + icon('x') +
         (a.status === 'accepted' ? 'Withdraw their place' : 'Decline') + label + '</button>';
     }
     return '<li class="unit-row du-person' + (a.status === 'declined' ? ' is-inactive' : '') + '"><div class="unit-row-main">' +
@@ -192,7 +192,7 @@
         (a.note ? '<span class="unit-row-meta">Their note: ' + esc(a.note) + '</span>' : '') +
         (a.decisionNote ? '<span class="unit-row-meta">Your note: ' + esc(a.decisionNote) + '</span>' : '') +
         (a.status !== 'declined' ? warningsHTML(a.warnings) : '') +
-      '</div>' + (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</li>';
+      '</div>' + (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</li>';
   }
   /** A helper from outside the church (Step 4.2): name, contact, when the details go */
   function externalHTML(o, h) {
@@ -208,7 +208,7 @@
         (h.present ? ' <span class="status-pill status-active">' + icon('check') + ' Present</span>' : '') +
         '<span class="unit-row-meta">' + icon(h.contactKind === 'email' ? 'mail' : 'phone') + ' <a href="' + esc(href) + '">' + esc(h.contact) + '</a></span>' +
         '<span class="unit-row-meta">' + esc('Agreement confirmed by ' + (h.consentBy || 'a leader') + '. Details deleted on ' + EV.day(h.removeOn + 'T12:00:00Z') + '.') + '</span>' +
-      '</div>' + (o.open ? '<div class="row-actions"><button class="btn btn-outline btn-sm" type="button" data-act="unhelp|' + esc(h.id) + '">' +
+      '</div>' + (o.open ? '<div class="row-acts"><button class="event-act" type="button" data-act="unhelp|' + esc(h.id) + '">' +
         icon('x') + ' Remove' + label + '</button></div>' : '') + '</li>';
   }
   function slotHTML(o) {
@@ -216,20 +216,20 @@
     var waiting = o.applications.some(function (a) { return a.status === 'applied' || a.status === 'accepted'; }) || (o.externals || []).length > 0;
     var left = Math.max(o.needed - o.accepted, 0);
     var buttons = !o.open ? '' :
-      (left ? '<button class="btn btn-outline btn-sm" type="button" data-act="help|' + esc(o.id) + '">' + icon('plus') + ' Add someone from outside' + name + '</button>' : '') +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(o.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
-      '<button class="btn btn-outline btn-sm" type="button" data-act="' + (o.status === 'open' ? 'close' : 'reopen') + '|' + esc(o.id) + '">' +
+      (left ? '<button class="event-act" type="button" data-act="help|' + esc(o.id) + '">' + icon('plus') + ' Add helper' + name + '</button>' : '') +
+      '<button class="event-act" type="button" data-act="edit|' + esc(o.id) + '">' + icon('pencil') + ' Edit' + name + '</button>' +
+      '<button class="event-act" type="button" data-act="' + (o.status === 'open' ? 'close' : 'reopen') + '|' + esc(o.id) + '">' + icon(o.status === 'open' ? 'lock' : 'repeat') +
         (o.status === 'open' ? 'Close' : 'Reopen') + name + '</button>' +
-      (waiting ? '' : '<button class="btn btn-outline btn-sm" type="button" data-act="delete|' + esc(o.id) + '">' + icon('x') + ' Delete' + name + '</button>') +
+      (waiting ? '' : '<button class="event-act" type="button" data-act="delete|' + esc(o.id) + '">' + icon('trash') + ' Delete' + name + '</button>') +
       // Step 5.5: ask for help on WhatsApp while places are left
       (left && o.status === 'open' && window.SHARE ? window.SHARE.button('volunteer', {
         title: o.title, event: o.eventTitle + (o.sessionTitle ? ', ' + o.sessionTitle : ''), when: VO.timeText(o),
         link: window.SHARE.appLink('volunteer.html')
-      }, o.title) : '');
+      }, o.title, true) : '');
     return '<section class="card page-section du-position" aria-labelledby="o-' + esc(o.id) + '">' +
       '<div class="card-head"><h2 class="card-title" id="o-' + esc(o.id) + '" tabindex="-1">' + esc(o.title) +
         '<span class="card-title-sub">' + esc(VO.placesText(o) + (left ? ' · ' + people(left) + ' still needed' : ' · full')) + '</span></h2>' +
-        (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</div>' +
+        (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</div>' +
       '<p class="hint">' + icon('calendar') + ' ' + esc(VO.timeText(o)) + (o.sessionTitle ? ' · ' + esc(o.sessionTitle) : '') + ' ' + VO.slotStatusHTML(o) + '</p>' +
       (o.description ? '<p class="du-slot-text">' + esc(o.description) + '</p>' : '') +
       '<ul class="unit-rows du-people" role="list">' + (o.applications.length || (o.externals || []).length

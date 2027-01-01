@@ -168,7 +168,7 @@
     var f = event.fee;
     var setsFee = !!(APP.permissions.recordPayments || {})[M.role];      // the Directorate only
     $('py-fee-actions').innerHTML = setsFee && event.status !== 'cancelled'
-      ? '<button class="btn ' + (f ? 'btn-outline' : 'btn-primary') + ' btn-sm" type="button" data-act="fee|">' + icon(f ? 'pencil' : 'plus') + (f ? ' Change the fee' : ' Set a fee') + '</button>' : '';
+      ? '<button class="' + (f ? 'event-act' : 'btn btn-primary btn-sm') + '" type="button" data-act="fee|">' + icon(f ? 'pencil' : 'plus') + (f ? ' Change the fee' : ' Set a fee') + '</button>' : '';
     $('py-fee').innerHTML = f
       ? '<p class="py-fee-amount"><strong>' + esc(money(f.amount)) + '</strong> for each person registered</p>' +
         (f.concessions.length ? '<ul class="py-concessions" role="list">' + f.concessions.map(function (c) {

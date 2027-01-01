@@ -43,8 +43,8 @@
   /** iconOnly: just the WhatsApp picture; the words are its label and tooltip */
   function button(kind, values, what, iconOnly) {
     var esc = window.MSC.esc, words = T.button || 'Share on WhatsApp';
-    if (iconOnly) return '<a class="icon-act" href="' + esc(link(kind, values)) + '" target="_blank" rel="noopener noreferrer" title="' + esc(words) + '">' +
-      window.icon('whatsapp') + '<span class="sr-only">' + esc(words + (what ? ': ' + what : '') + ' (' + (T.opens || 'opens WhatsApp') + ')') + '</span></a>';
+    if (iconOnly) return '<a class="event-act" href="' + esc(link(kind, values)) + '" target="_blank" rel="noopener noreferrer">' +
+      window.icon('whatsapp') + '<span aria-hidden="true">Share</span><span class="sr-only">' + esc(words + (what ? ': ' + what : '') + ' (' + (T.opens || 'opens WhatsApp') + ')') + '</span></a>';
     return '<a class="btn btn-outline btn-sm share-wa" href="' + esc(link(kind, values)) + '" target="_blank" rel="noopener noreferrer">' +
       window.icon('message-circle') + ' ' + esc(T.button || 'Share on WhatsApp') +
       '<span class="sr-only">' + (what ? ': ' + esc(what) : '') + ' (' + esc(T.opens || 'opens WhatsApp') + ')</span></a>';

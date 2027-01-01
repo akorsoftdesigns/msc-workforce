@@ -304,7 +304,7 @@
         '<span class="ci-sub">' + esc([p.department, p.regNo].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="ci-sub">' + esc(timesText(p)) + '</span>' +
         (groupSession ? '<span class="ci-sub">' + esc('Group: ' + groupNameOf(p.workerId)) + '</span>' : '') + '</div>' +
-        '<button class="btn btn-outline btn-sm" type="button" data-act="correct|' + esc(p.workerId) + '">' + icon('pencil') +
+        '<button class="event-act" type="button" data-act="correct|' + esc(p.workerId) + '">' + icon('pencil') +
           ' Correct<span class="sr-only"> ' + esc(p.name) + '</span></button></li>';
     }).join('') : '<li class="empty-state">' + icon('users') + '<p>' + (want ? 'Nobody from this group has been checked in yet.' : 'Nobody has been checked in to this session yet.') + '</p></li>';
   }

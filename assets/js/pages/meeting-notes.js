@@ -34,12 +34,12 @@
   function actionHTML(a) {
     var buttons = '';
     if (notes.canWrite) {
-      buttons += '<button class="btn btn-outline btn-sm" type="button" data-act="edit|' + esc(a.id) + '">' + icon('pencil') +
+      buttons += '<button class="event-act" type="button" data-act="edit|' + esc(a.id) + '">' + icon('pencil') +
         ' Edit<span class="sr-only">: ' + esc(a.description) + '</span></button>';
     }
     if ((a.mine || notes.canWrite) && a.status !== 'dropped') {
       var done = a.status === 'done';
-      buttons += '<button class="btn btn-outline btn-sm" type="button" data-act="' + (done ? 'open' : 'done') + '|' + esc(a.id) + '">' +
+      buttons += '<button class="event-act" type="button" data-act="' + (done ? 'open' : 'done') + '|' + esc(a.id) + '">' +
         icon(done ? 'arrow-left' : 'check') + (done ? ' Open again' : ' Mark done') + '<span class="sr-only">: ' + esc(a.description) + '</span></button>';
     }
     return '<li class="unit-row mn-action' + (a.status === 'open' ? '' : ' is-inactive') + '">' +
@@ -47,7 +47,7 @@
         (a.mine ? ' <span class="status-pill">Yours</span>' : '') +
         '<span class="unit-row-meta">' + icon('user') + ' ' + esc(a.assignee || 'Someone') +
           (a.dueOn ? ' · ' + esc(MN.dueText(a.dueOn)) : ' · No due date') + '</span>' +
-      '</div>' + (buttons ? '<div class="row-actions">' + buttons + '</div>' : '') + '</li>';
+      '</div>' + (buttons ? '<div class="row-acts">' + buttons + '</div>' : '') + '</li>';
   }
   function render() {
     var n = notes, m = n.minutes;
@@ -59,7 +59,7 @@
     // Agenda
     $('mn-agenda').innerHTML = n.agenda ? MN.textHTML(n.agenda) : '<p class="hint">No agenda yet.</p>';
     $('mn-edit-agenda').hidden = !n.canWrite;
-    $('mn-edit-agenda').textContent = n.agenda ? 'Edit agenda' : 'Add agenda';
+    $('mn-edit-agenda').lastElementChild.textContent = n.agenda ? 'Edit agenda' : 'Add agenda';
 
     // Minutes
     var st = m ? m.status : '';
@@ -72,7 +72,7 @@
         MN.textHTML(m.body) + (st === 'published' && m.publishedAt ? '<p class="hint">Published ' + esc(EV.day(m.publishedAt)) + '.</p>' : '')
       : '<p class="hint">' + (n.canWrite ? 'No minutes yet. Write them during or after the meeting, then publish them.' : 'The minutes haven’t been published yet.') + '</p>';
     $('mn-minutes-actions').hidden = !n.canWrite;
-    $('mn-edit-minutes').textContent = m && m.body ? 'Edit minutes' : 'Write minutes';
+    $('mn-edit-minutes').lastElementChild.textContent = m && m.body ? 'Edit minutes' : 'Write minutes';
     $('mn-choose-taker').hidden = !n.canManage;
 
     // Action items

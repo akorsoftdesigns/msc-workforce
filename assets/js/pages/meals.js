@@ -109,8 +109,8 @@
     var name = '<span class="sr-only">: ' + esc(o.name) + '</span>';
     return '<tr><th scope="row">' + esc(o.name) + (o.noMeal && !/^no meal$/i.test(o.name) ? ' <span class="pill status-pill">No meal</span>' : '') + '</th>' +
       '<td>' + o.count + '</td>' +
-      '<td class="ml-actions no-print">' + (open ? '<button class="btn-link" type="button" data-act="edit|' + esc(o.id) + '">Edit' + name + '</button>' +
-        (o.count ? '' : ' <button class="btn-link" type="button" data-act="delete|' + esc(o.id) + '">Delete' + name + '</button>') : '') + '</td></tr>';
+      '<td class="ml-actions no-print">' + (open ? '<button class="event-act" type="button" data-act="edit|' + esc(o.id) + '">' + icon('pencil') + 'Edit' + name + '</button>' +
+        (o.count ? '' : ' <button class="event-act" type="button" data-act="delete|' + esc(o.id) + '">' + icon('trash') + 'Delete' + name + '</button>') : '') + '</td></tr>';
   }
   function cateringHTML(s) {
     if (!s.options.length) return '';
@@ -136,7 +136,7 @@
     var closing = s.options.length
       ? '<p class="ml-closes">' + icon('clock') + ' <span>' + (s.open ? 'Choices close ' : 'Choices closed ') + esc(ML.closesText(s.closesAt)) +
         (s.deadlineSet ? '' : ' (when the session starts)') + '</span>' +
-        (open ? ' <button class="btn-link no-print" type="button" data-act="closes|' + esc(s.id) + '">Change<span class="sr-only"> when meal choices close for ' + esc(s.title || 'this session') + '</span></button>' : '') + '</p>'
+        (open ? ' <button class="event-act no-print" type="button" data-act="closes|' + esc(s.id) + '">' + icon('pencil') + 'Change<span class="sr-only"> when meal choices close for ' + esc(s.title || 'this session') + '</span></button>' : '') + '</p>'
       : '';
     var table = s.options.length
       ? '<div class="table-wrap"><table class="data-table ml-table"><caption class="sr-only">Meal options for ' + esc(s.title || 'this session') + '</caption>' +
