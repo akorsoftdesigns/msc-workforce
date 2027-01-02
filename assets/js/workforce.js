@@ -217,6 +217,7 @@
     teamMembers: teamMembers,
     ministryMembers: ministryMembers,
     leadership: leadership,
+    ledDepartment: ledDepartment,
     summary: summary,
     scopeDepartments: scopeDepartments,
     can: can

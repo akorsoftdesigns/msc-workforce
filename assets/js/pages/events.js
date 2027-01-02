@@ -462,7 +462,7 @@
      checks the same and works out each distance itself. */
   var LOC = APP.location || {};
   function locationHTML(l) {
-    var on = !!(l && l.on), venue = l && l.lat != null ? l.lat + ', ' + l.lng : '';
+    var on = !!(l && l.on), at = l && l.lat != null ? l : LOC.church, venue = at ? at.lat + ', ' + at.lng : '';
     var radius = l && l.radius ? l.radius : (LOC.radiusDefault || 150);
     return '<label class="check"><input type="checkbox" id="loc-on"' + (on ? ' checked' : '') + '><span><span class="check-title">' + esc(LOC.settingTitle) + '</span>' +
         '<span class="check-desc">' + esc(LOC.settingDesc) + '</span></span></label>' +
@@ -475,7 +475,7 @@
         '<div class="field"><label class="label" for="loc-radius">' + esc(LOC.radiusLabel) + '</label>' +
           '<p class="hint" id="loc-radius-hint">' + esc(LOC.radiusHint) + '</p>' +
           '<div class="rep-row"><input class="input rep-num" type="number" id="loc-radius" min="' + (LOC.radiusMin || 50) + '" max="' + (LOC.radiusMax || 1000) + '" step="10" inputmode="numeric" aria-describedby="loc-radius-hint" value="' + esc(String(radius)) + '">' +
-          '<span>metres</span></div></div>' +
+          '<span>meters</span></div></div>' +
       '</div>';
   }
   /** "6.524379, 3.379206" → { lat, lng }, or null if it isn't two numbers in range */
@@ -659,7 +659,7 @@
           err.checkin = { text: 'Check-in can open from 0 to 1,440 minutes (24 hours) before a session.', focus: '#chk-opens' };
         } else if (v.chk && !(/^[0-9]+$/.test(v.chk.late) && +v.chk.late <= 240)) {
           err.checkin = { text: '“Late after” must be from 0 to 240 minutes.', focus: '#chk-late' };
-        } else if (v.chk && v.chk.location && (v.chk.location.on || v.chk.location.venue) && !parseVenue(v.chk.location.venue)) {
+        } else if (v.chk && v.chk.location && v.chk.location.on && !parseVenue(v.chk.location.venue)) {
           err.checkin = { text: v.chk.location.venue ? 'Enter the venue position as two numbers, latitude then longitude, for example 6.524379, 3.379206.'
             : 'Set the venue position to use location check-in.', focus: '#loc-venue' };
         } else if (v.chk && v.chk.location && !(/^[0-9]+$/.test(v.chk.location.radius) && +v.chk.location.radius >= (LOC.radiusMin || 50) && +v.chk.location.radius <= (LOC.radiusMax || 1000))) {
@@ -706,7 +706,7 @@
         var aud = v.audience.some(function (p) { return p.kind === 'all'; }) ? [{ kind: 'all', refId: '' }] : v.audience;
         var keys = Object.assign(registrationKeys(v.reg), { checkout: v.chk.checkout, checkinOpensMinutes: v.chk.opens, lateMinutes: v.chk.late });
         if (v.chk.location) {
-          var pt = parseVenue(v.chk.location.venue);
+          var pt = v.chk.location.on || (e && e.checkin && e.checkin.location && e.checkin.location.lat != null) ? parseVenue(v.chk.location.venue) : null;   // the church isn't saved until it's needed
           Object.assign(keys, { locationCheckin: v.chk.location.on, venueLat: pt ? String(pt.lat) : '', venueLng: pt ? String(pt.lng) : '',
             locationRadius: v.chk.location.radius });
         }

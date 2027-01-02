@@ -49,6 +49,7 @@
         <div class="tabs no-print" role="tablist" aria-label="Kind of report">
           <button class="tab" type="button" role="tab" id="tab-event" aria-controls="panel-event" aria-selected="true">One event</button>
           <button class="tab" type="button" role="tab" id="tab-range" aria-controls="panel-range" aria-selected="false" tabindex="-1">Across events</button>
+          <button class="tab" type="button" role="tab" id="tab-arrive" aria-controls="panel-arrive" aria-selected="false" tabindex="-1">Arrival times</button>
         </div>
 
         <!-- Shown only when printing: filled in by report-print.js -->
@@ -151,6 +152,42 @@
           </section>
         </div>
 
+        <!-- ===== Arrival times (1 Jan 2027): one department, a month or a year (report-arrivals.js) ===== -->
+        <div id="panel-arrive" role="tabpanel" aria-labelledby="tab-arrive" hidden>
+          <div class="ar-pick no-print">
+            <div class="field" id="ar-dept-field"><label class="label" for="ar-dept">Department</label><select class="select" id="ar-dept"></select></div>
+            <div class="field"><label class="label" for="ar-time">Time</label><select class="select" id="ar-time"></select></div>
+            <div class="field"><label class="label" for="ar-what">Meetings</label><select class="select" id="ar-what"></select></div>
+          </div>
+          <p class="hint" id="ar-status" role="status"></p>
+          <div id="ar-body" hidden>
+            <div class="rx-head">
+              <h2 class="section-title" id="ar-title"></h2>
+              <div class="rp-list-actions no-print">
+                <button class="btn btn-outline btn-sm" type="button" id="ar-print"><span data-icon="printer"></span> Print</button>
+                <button class="btn btn-outline btn-sm" type="button" id="ar-csv"><span data-icon="upload"></span> Download</button>
+              </div>
+            </div>
+            <div class="stat-grid ar-stats" id="ar-stats"></div>
+            <section class="card page-section" id="ar-months-card" aria-labelledby="ar-months-title">
+              <h3 class="card-title" id="ar-months-title">On time each month (%)</h3>
+              <p class="hint">Of the people who came. Tap a month to see its meetings.</p>
+              <div id="ar-months"></div>
+            </section>
+            <section class="card page-section" aria-labelledby="ar-people-title">
+              <h3 class="card-title" id="ar-people-title">Each person</h3>
+              <p class="hint no-print">Tap a person to see each meeting.</p>
+              <div class="table-wrap" id="ar-people"></div>
+            </section>
+            <section class="card page-section" aria-labelledby="ar-meet-title">
+              <h3 class="card-title" id="ar-meet-title">Each meeting</h3>
+              <p class="hint no-print">Tap a meeting to see who came and when.</p>
+              <div class="table-wrap" id="ar-meet"></div>
+            </section>
+            <p class="hint rp-note no-print">Late means after the meeting’s “Late after” time, usually 15 minutes. The average counts everyone whose check-in time was recorded.</p>
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -172,6 +209,8 @@
                      assets/js/breakouts.js
                      assets/js/report-print.js
                      assets/js/pages/reports.js
+                     assets/js/charts.js
+                     assets/js/pages/report-arrivals.js
                      assets/js/pages/report-summary.js"></script>
 </body>
 </html>

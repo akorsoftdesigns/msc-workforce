@@ -41,7 +41,7 @@
       'Birthday wishes show to your department, the birthday person and the Workers’ Directorate.'
     ]],
     ['map-pin', 'Do you follow my location?', [
-      'No. We ask your phone where you are only when you tap **I’m here** to check in, and only if you allowed it.',
+      'No. We ask your phone where you are only when you tap **Check in** or **Check out**, and only if you allowed it.',
       'We keep how far you were from the meeting, not where you were.'
     ]],
     ['lock', 'Who helps you run the app?', [

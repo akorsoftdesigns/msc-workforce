@@ -33,13 +33,8 @@
           <p class="lead">The meetings and events you’re invited to.</p>
         </div>
 
-        <section class="card page-section lc-card" aria-labelledby="mt-location-title" data-location-card hidden>
-          <!-- "Check in by location" (Step 5.3, location.js): sessions open now at events
-               that use it, for workers who chose to allow it. Hidden otherwise. -->
-          <h2 class="card-title" id="mt-location-title"><span data-icon="map-pin"></span> <span data-app="location.title"></span></h2>
-          <p class="lc-lead" data-app="location.lead"></p>
-          <ul class="lc-list" role="list" data-location-list></ul>
-        </section>
+        <!-- Check-in (location.js): a strip for each meeting open now; it opens the big round button. Hidden otherwise. -->
+        <section class="page-section lc-wrap" aria-label="Check-in" data-location-card hidden></section>
 
         <section class="card page-section" aria-labelledby="meeting-list-title">
           <h2 class="card-title" id="meeting-list-title">My meetings and events</h2>

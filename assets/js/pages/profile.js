@@ -116,8 +116,8 @@
       return kinds[k].choice && (kinds[k].office ? reviews : kinds[k].officeToo || !w.office);
     }).map(function (k) {
       var t = window.MSC.esc(kinds[k].choice), box = function (way, word) {
-        return '<td><label class="switch"><input type="checkbox" role="switch" data-way="' + way + '" data-kind="' + k + '"' + (ways[way][k] !== false ? ' checked' : '') +
-          ' aria-label="' + t + ': ' + word + '"></label></td>';
+        return '<td><label class="way"><input type="checkbox" role="switch" data-way="' + way + '" data-kind="' + k + '"' + (ways[way][k] !== false ? ' checked' : '') +
+          ' aria-label="' + t + ': ' + word + '"><span class="way-box">' + window.icon(way === 'app' ? 'smartphone' : 'mail') + '</span></label></td>';
       };
       return '<tr><th scope="row">' + t + '</th>' + box('app', 'in the app') + box('email', 'by email') + '</tr>';
     }).join('');

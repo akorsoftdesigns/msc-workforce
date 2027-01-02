@@ -33,7 +33,7 @@
   function dayText(d) { return EV.day(d + 'T12:00:00'); }
 
   /* ---- Tabs -------------------------------------------------------------------- */
-  var tabs = [$('tab-event'), $('tab-range')];
+  var tabs = [$('tab-event'), $('tab-range'), $('tab-arrive')], HASH = { 'tab-range': '#across', 'tab-arrive': '#arrivals' };
   function select(tab, focus) {
     tabs.forEach(function (t) {
       var on = t === tab;
@@ -42,8 +42,9 @@
       $(t.getAttribute('aria-controls')).hidden = !on;
     });
     if (focus) tab.focus();
-    history.replaceState(null, '', tab.id === 'tab-range' ? '#across' : location.pathname + location.search);
+    history.replaceState(null, '', HASH[tab.id] || location.pathname + location.search);
     if (tab.id === 'tab-range' && !loaded) show();
+    if (tab.id === 'tab-arrive') window.ARRIVALS.open();
   }
   tabs.forEach(function (t, i) {
     t.addEventListener('click', function () { select(t, false); });
@@ -265,5 +266,7 @@
   });
   $('rx-csv').addEventListener('click', download);
   $('rx-print').addEventListener('click', printIt);
-  if (location.hash === '#across') select($('tab-range'), false);
+  function fromHash() { tabs.forEach(function (t) { if (HASH[t.id] && HASH[t.id] === location.hash) select(t, false); }); }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
 })();

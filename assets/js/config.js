@@ -476,7 +476,8 @@ window.APP = {
       invitation:   { label: 'Invitation',   icon: 'calendar',       choice: 'When I’m invited to a meeting or event' },
       reschedule:   { label: 'New time',     icon: 'clock',          choice: 'When the time of an event I’m invited to changes' },
       cancellation: { label: 'Cancelled',    icon: 'x',              choice: 'When an event I’m invited to is cancelled' },
-      reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder before it starts' },
+      reminder:     { label: 'Reminder',     icon: 'bell',           choice: 'A reminder before it starts, and when check-in opens' },
+      checkin:      { label: 'Check-in',     icon: 'map-pin' },       // follows the reminder choice, never emailed
       announcement: { label: 'Announcement', icon: 'megaphone',      choice: 'When there’s a new announcement for me' },
       // Messages, and answers to my comments or announcements ('office': an office account gets this choice too)
       message:      { label: 'Message',      icon: 'message-circle', choice: 'When someone messages me, tags me, or answers my post or comment', officeToo: true },
@@ -485,7 +486,7 @@ window.APP = {
       birthday_notice: { label: 'Birthday',  icon: 'cake' },
       action_item:  { label: 'Action item',  icon: 'check-square',   choice: 'When I’m given an action item from a meeting' },
       duty:         { label: 'Duty',         icon: 'list-checks',    choice: 'When I’m put on duty, or a swap is decided' },
-      volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organise' },
+      volunteer:    { label: 'Volunteer',    icon: 'heart',          choice: 'When a volunteer application of mine is decided, or someone applies for a slot I organize' },
       // The choice shows only for people who review registrations. A worker is always told
       // when their own Worker ID is ready.
       registration: { label: 'Registration', icon: 'id-card', choice: 'When someone registers, finishes their details or sends a new photo', office: true }
@@ -737,15 +738,34 @@ window.APP = {
     radiusDefault: 150, radiusMin: 50, radiusMax: 1000,
     maxAccuracy: 500,          // metres: a vaguer position is refused
     waitSeconds: 20,           // how long to wait for the phone's position
-    title: 'Check in by location',
-    lead: 'You’re at an event that uses location check-in. Tap “I’m here” when you arrive: your phone shares its position once, and only the distance is kept.',
-    button: 'I’m here',
-    within: 'within {m} m of the venue',
-    finding: 'Finding your position…',
-    done: 'You’re checked in. Welcome!',
-    already: 'You were already checked in.',
+    title: 'Check-in is open',
+    button: 'Check in',
+    outButton: 'Check out',
     checkedIn: 'Checked in at {time}',
-    demoFar: 'Demo: try from 2 km away',
+    checkedOut: 'Checked out at {time}',
+    // The big pop-up on Home ({name}: Sis Adaeze)
+    askAgain: 10,              // minutes before it opens by itself again after "Not yet"
+    popIn: '{name}, are you at the event?',
+    popOut: '{name}, are you leaving?',
+    lineSoon: 'Starts in {left}',
+    lineNow: 'Starting now',
+    lineLate: 'Started {min} min ago',
+    lineIn: 'Checked in at {time}',
+    lineEnded: 'Checked in at {time}',
+    findingShort: 'Looking…',
+    timeIn: 'Your time here',
+    askLeave: 'Are you sure you want to check out?',
+    leaveYes: 'Yes, check out',
+    askAllow: 'When you tap, we look at your location once, to see you’re at church.',
+    notNow: 'Not yet',
+    stay: 'No, I’m staying',
+    close: 'Done',
+    showId: 'Show my Worker ID instead',
+    done: 'Welcome! You’re checked in.',
+    doneOut: 'Thank you for serving!',
+    // The church building, filled in when an event turns location check-in on
+    church: { lat: 39.14485, lng: -77.17311 },
+    already: 'You were already checked in.',
     notOptedIn: 'Location check-in is turned off in your privacy choices. Turn it on in My Profile, or show your Worker ID QR code instead.',
     noGeo: 'This device or browser can’t share its position here. Show your Worker ID QR code instead.',
     denied: 'Your phone didn’t share its position. Allow location for this app in your browser settings, or show your Worker ID QR code.',
@@ -753,17 +773,17 @@ window.APP = {
     unavailable: 'Your phone couldn’t find its position. Try again, or show your Worker ID QR code.',
     // My Profile: turning the choice on or off
     turnOnTitle: 'Allow location check-in',
-    turnOnText: 'At events that use it, you’ll see an “I’m here” button. Tapping it shares your phone’s position once, to check you’re at the venue. Your position is never kept, only the rough distance, and there is no tracking in the background.',
+    turnOnText: 'At meetings that use it, tap “Check in” when you arrive. We look at your phone’s position once and keep only the distance.',
     turnOffTitle: 'Stop location check-in',
-    turnOffText: 'You won’t see “I’m here” any more. You can still check in with your Worker ID QR code, and you can turn this back on at any time.',
+    turnOffText: 'You can still check in with your Worker ID QR code, and turn this back on at any time.',
     // Events page
     settingTitle: 'Location check-in',
-    settingDesc: 'Workers who chose to allow it can check themselves in with one tap when they’re at the venue.',
+    settingDesc: 'People tap Check in on their own phone. It works only when they’re at the venue.',
     venueLabel: 'Venue position',
-    venueHint: 'Latitude and longitude, for example 6.524379, 3.379206. In a map app, press and hold the venue and copy the numbers, or stand at the venue and use “Use my current position”.',
+    venueHint: 'This is the church. Somewhere else? Stand there and tap “Use my current position”.',
     useHere: 'Use my current position',
     radiusLabel: 'Check-in distance',
-    radiusHint: 'How close to the venue point people must be, from 50 to 1,000 metres. Allow for the size of the building and car park.'
+    radiusHint: 'How close to the venue point people must be, from 50 to 1,000 meters. Allow for the size of the building and parking lot.'
   },
 
   // Alerts on this device (Step 5.4: assets/js/push.js, sw.js). Web Push

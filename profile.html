@@ -98,10 +98,11 @@
         </section>
 
         <section class="card page-section" id="notify" aria-labelledby="notify-title" tabindex="-1">
-          <!-- One row per kind, saved as soon as a switch is tapped (profile.js; words: APP.notifications) -->
+          <!-- One row per kind, with a phone (in the app) and an envelope (email) button, saved as soon as it's tapped (profile.js; words: APP.notifications) -->
           <h2 class="card-title" id="notify-title">How should we tell you?</h2>
+          <p class="ways-key" aria-hidden="true"><span><span data-icon="smartphone"></span> In the app</span><span><span data-icon="mail"></span> By email</span></p>
           <table class="ways" aria-labelledby="notify-title">
-            <thead><tr><th scope="col"><span class="sr-only">Notification</span></th><th scope="col">App</th><th scope="col">Email</th></tr></thead>
+            <thead><tr><th scope="col"><span class="sr-only">Notification</span></th><th scope="col" colspan="2"><span class="sr-only">In the app, and by email</span></th></tr></thead>
             <tbody id="notify-list"></tbody>
           </table>
           <!-- Shows once text messages are switched on (setting text_messages) -->

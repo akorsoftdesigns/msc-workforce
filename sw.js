@@ -22,7 +22,7 @@
    ========================================================================== */
 'use strict';
 
-var VERSION = 'mscw-ui-45';
+var VERSION = 'mscw-ui-46';
 var NETWORK_WAIT = 4000;            // testing: milliseconds to wait for the website before using the copy
 var CHECK_EVERY = 5 * 60 * 1000;    // milliseconds between checks of the same file
 var COPY_FIRST = self.location.hostname !== 'localhost';
@@ -56,7 +56,7 @@ var CORE_FILES = [
   'assets/js/pages/meals.js', 'assets/js/pages/meeting-notes.js', 'assets/js/pages/meetings.js',
   'assets/js/pages/merchandise.js', 'assets/js/pages/ministries.js', 'assets/js/pages/my-attendance.js',
   'assets/js/pages/notifications.js', 'assets/js/pages/payments.js', 'assets/js/pages/profile.js',
-  'assets/js/pages/register.js', 'assets/js/pages/registrations.js', 'assets/js/pages/report-summary.js',
+  'assets/js/pages/register.js', 'assets/js/pages/registrations.js', 'assets/js/pages/report-arrivals.js', 'assets/js/pages/report-summary.js',
   'assets/js/pages/reports.js', 'assets/js/pages/resources.js', 'assets/js/pages/schedule.js',
   'assets/js/pages/settings.js', 'assets/js/pages/signin.js', 'assets/js/pages/statistics.js',
   'assets/js/pages/teams.js', 'assets/js/pages/volunteer.js'

@@ -3,9 +3,9 @@
    Shared by Home, Meetings and My Profile.
    - An event's organiser (or anyone who may edit it) can switch on location
      check-in and set the venue point and a distance (Events page).
-   - A worker who opted in (privacy choice "Allow location check-in", asked
-     separately at registration and changeable on My Profile) sees an
-     "I'm here" button for each session open for check-in. One tap asks the
+   - Everyone invited sees the button; the first tap asks to allow location (privacy choice "Allow location check-in", asked
+     separately at registration too, and changeable on My Profile): a
+     "Check in" button for each session open for check-in. One tap asks the
      phone for its position ONCE; the database works out the distance and
      records "present (location)". It keeps only the distance, rounded to
      10 m, never the position. There is no background tracking.
@@ -55,15 +55,16 @@
   var demo = {
     my_location_checkins: function () {
       var w = worker(), now = new Date(), out = [];
-      if (!w.id || !optedIn() || (w.status && w.status !== 'active')) return out;
+      if (!w.id || (w.status && w.status !== 'active')) return out;
       (DEMO.events || []).forEach(function (e) {
         var l = locOf(e);
         if (!l || e.status !== 'scheduled' || !EV.invitedToMe(e)) return;
         EV.sessions(e).forEach(function (s) {
-          if (now < opensAt(e, s) || now > new Date(s.endsAt)) return;
-          var r = recordOf(s.id);
+          var r = recordOf(s.id), grace = e.checkin.checkout && r ? 120 * 60000 : 0;
+          if (now < opensAt(e, s) || now > new Date(new Date(s.endsAt).getTime() + grace)) return;
           out.push({ sessionId: s.id, eventId: e.id, eventTitle: e.title, sessionTitle: s.title || '', startsAt: s.startsAt,
-            endsAt: s.endsAt, location: e.location || '', radius: l.radius, checkedIn: !!r, checkInAt: r ? r.checkInAt : null });
+            endsAt: s.endsAt, location: e.location || '', radius: l.radius, allowed: optedIn(), checkedIn: !!r, checkInAt: r ? r.checkInAt : null,
+            checkout: !!e.checkin.checkout, checkOutAt: r ? r.checkOutAt || null : null });
         });
       });
       return out.sort(function (a, b) { return a.startsAt < b.startsAt ? -1 : 1; });
@@ -99,6 +100,15 @@
       need(w.id, 'Sign in as a worker to change this.');
       (w.consents || (w.consents = {})).location = !!a.p_given;
       return null;
+    },
+    check_out_by_location: function (a) {
+      var hit = find(a.p_session), r = recordOf(a.p_session), l = hit && locOf(hit.event);
+      need(l && hit.event.checkin.checkout, 'This event doesn’t use check-out.');
+      need(r, 'You haven’t checked in to this.');
+      if (r.checkOutAt) return { result: 'already', checkOutAt: r.checkOutAt };
+      need(metres(l.lat, l.lng, a.p_lat, a.p_lng) <= l.radius, 'You’ve already left. Ask the person who runs the meeting to add the time you left.');
+      r.checkOutAt = new Date().toISOString();
+      return { result: 'checked_out', checkOutAt: r.checkOutAt };
     }
   };
 
@@ -138,56 +148,145 @@
   }
 
   /** Position, then check-in: a Promise of check_in_by_location's answer. */
-  function checkIn(sessionId, far) {
+  function checkIn(sessionId, far, out) {
     return position(sessionId, far).then(function (p) {
-      return call('check_in_by_location', { p_session: sessionId, p_lat: p.lat, p_lng: p.lng, p_accuracy: Math.round(p.accuracy) });
+      return call(out ? 'check_out_by_location' : 'check_in_by_location', { p_session: sessionId, p_lat: p.lat, p_lng: p.lng, p_accuracy: Math.round(p.accuracy) });
     });
   }
 
-  /* ---- The "Check in by location" card (Home and Meetings) ----------------- */
+  /* ---- The big check-in pop-up, and the strip that opens it ----------------- */
   /**
-   * LC.card(el): fills a <section data-location-card> with the sessions open
-   * for location check-in now, or hides it when there are none.
+   * LC.card(el, { pop: true }): fills el with one strip for each meeting open
+   * for check-in now, or hides it when there are none. A strip opens the pop-up.
+   * With pop (Home), the pop-up also opens by itself when there is something to
+   * check in to; "Not yet" keeps it away for T.askAgain minutes.
+   *
+   * The pop-up: the meeting's name and a round button with the running time.
+   * Nothing is recorded until the button is tapped. After check-in, and if the
+   * event uses check-out, it shows how long they've been in, and "Check out".
    */
-  function card(el) {
+  var LATER = 'mscw.checkin-later';
+  function later(id) { try { var v = JSON.parse(localStorage.getItem(LATER) || '{}'); return v.id === id && Date.now() - v.at < (T.askAgain || 10) * 60000; } catch (e) { return false; } }
+  function fill(words, o) { return String(words || '').replace(/\{(\w+)\}/g, function (m, k) { return o[k] == null ? '' : o[k]; }); }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  /** 5045 seconds: "1:24:05" */
+  function clock(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60; return (h ? h + ':' + two(m) : m) + ':' + two(sec % 60); }
+
+  function popup(x, after) {
+    var esc = window.MSC.esc, icon = window.icon, me = worker();
+    var out = !!x.checkedIn, state = 'ready', tick = 0, closing = 0;
+    var title = x.eventTitle + (x.sessionTitle ? ', ' + x.sessionTitle : '');
+    var pics = APP.heroPictures || [], pic = pics.length ? pics[Math.floor(Math.random() * pics.length)] : null;
+    // Checking in: the circle is the button. Checking out: it only shows the time, and the question below has the buttons
+    var round = out ? 'div class="ci-round"' : 'button class="ci-round" type="button" data-ci-go';
+    var d = document.createElement('dialog');
+    d.className = 'ci' + (out ? ' is-out' : '');
+    d.setAttribute('aria-labelledby', 'ci-title');
+    if (out) d.setAttribute('aria-describedby', 'ci-sure');
+    d.innerHTML = (pic ? '<img class="ci-photo" src="assets/images/hero-' + esc(pic[0]) + '.webp" alt="">' : '') +
+      '<button class="ci-x" type="button" data-ci-close aria-label="Close">' + icon('x') + '</button>' +
+      '<div class="ci-top"><p class="ci-ask">' + esc(fill(out ? T.popOut : T.popIn, { name: [me.title, me.firstName].filter(Boolean).join(' ') })) + '</p>' +
+        '<h2 class="ci-title" id="ci-title">' + esc(title) + '</h2>' +
+        '<p class="ci-when">' + esc(EV.time(x.startsAt) + ' to ' + EV.time(x.endsAt) + (x.location ? ' · ' + x.location : '')) + '</p></div>' +
+      '<div class="ci-mid"><' + round + '>' +
+        '<svg class="ci-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94"/><circle class="ci-hand" cx="100" cy="100" r="94" pathLength="60"/></svg>' +
+        '<span class="ci-face"><span class="ci-time" aria-hidden="true"></span><span class="ci-word"></span></span>' +
+        '<svg class="ci-tick" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 34l12 12 24-27"/></svg></' + round.split(' ')[0] + '></div>' +
+      '<div class="ci-foot"><p class="ci-line"></p><p class="ci-msg" role="status" aria-live="polite"></p>' +
+        '<a class="ci-id" href="id.html" hidden>' + icon('id-card') + ' ' + esc(T.showId) + '</a>' +
+        (out ? '<p class="ci-sure" id="ci-sure">' + esc(T.askLeave) + '</p><button class="ci-yes" type="button" data-ci-go>' + icon('log-out') + ' ' + esc(T.leaveYes) + '</button>' : '') +
+        '<button class="ci-later" type="button" data-ci-close></button></div>';
+    document.body.appendChild(d);
+    var q = function (s) { return d.querySelector(s); }, go = q('[data-ci-go]'), word = q('.ci-word'), msg = q('.ci-msg');
+
+    function paint() {
+      if (state === 'done') return;
+      var now = new Date(), s = now.getSeconds(), hand = q('.ci-hand'), start = new Date(x.startsAt), end = new Date(x.endsAt), t;
+      if (out) t = '<b>' + clock((now - new Date(x.checkInAt)) / 1000) + '</b>';
+      else { t = EV.time(now.toISOString()).split(' '); t = '<b>' + esc(t[0]) + '<i>:' + two(s) + '</i></b>' + (t[1] ? '<small>' + esc(t[1]) + '</small>' : ''); }
+      q('.ci-time').innerHTML = t;
+      if (state === 'ready') { hand.style.transition = s ? '' : 'none'; hand.style.strokeDashoffset = 60 - s; }
+      var mins = Math.floor((now - start) / 60000);
+      q('.ci-line').textContent = out && msg.textContent ? '' : out ? fill(now < end ? T.lineIn : T.lineEnded, { time: EV.time(x.checkInAt), end: EV.time(x.endsAt) })
+        : now < start ? fill(T.lineSoon, { left: clock((start - now) / 1000) }) : mins < 1 ? T.lineNow : fill(T.lineLate, { min: mins >= 60 ? Math.floor(mins / 60) + ' hr ' + mins % 60 : mins });
+    }
+    function set(next, words) {
+      state = next;
+      d.classList.toggle('is-finding', next === 'finding');
+      d.classList.toggle('is-done', next === 'done');
+      go.disabled = next !== 'ready';
+      if (next !== 'ready') q('.ci-hand').style.cssText = '';            // the styles in app.css take over from the seconds
+      word.textContent = next === 'finding' ? T.findingShort : out ? T.timeIn : T.button;
+      if (!out) go.setAttribute('aria-label', word.textContent + ': ' + title);
+      msg.textContent = words || '';
+      q('.ci-later').textContent = next === 'done' ? T.close : out ? T.stay : T.notNow;
+    }
+    function shut(by) {
+      if (!d.isConnected) return;
+      clearInterval(tick); clearTimeout(closing);
+      if (by === 'later' && !out && state !== 'done') { try { localStorage.setItem(LATER, JSON.stringify({ id: x.sessionId, at: Date.now() })); } catch (e) { /* private window */ } }
+      d.close(); d.remove();
+      after();
+    }
+    d.addEventListener('cancel', function (e) { e.preventDefault(); shut('later'); });
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-ci-close]') || (e.target === d && e.clientX && !inside(e))) { shut('later'); return; }
+      if (!e.target.closest('[data-ci-go]') || state !== 'ready') return;
+      q('.ci-id').hidden = true;
+      set('finding');
+      // The first tap is the yes to location: the line under the button says so
+      (x.allowed ? Promise.resolve() : call('set_location_checkin', { p_given: true }).then(function () { x.allowed = true; worker().consents = Object.assign(worker().consents || {}, { location: true }); }))
+        .then(function () { return checkIn(x.sessionId, false, out); })
+        .then(function (r) {
+          set('done', r && r.result === 'already' && !out ? T.already : out ? T.doneOut : T.done);
+          q('.ci-ask').textContent = fill(out ? T.checkedOut : T.checkedIn, { time: EV.time((r && (out ? r.checkOutAt : r.checkInAt)) || new Date().toISOString()) });
+          q('.ci-line').textContent = '';
+          q('.ci-later').focus();
+          if (navigator.vibrate) try { navigator.vibrate(60); } catch (e2) { /* not allowed here */ }
+          closing = setTimeout(shut, 5000);
+        }, function (err) { set('ready', err.message); d.classList.add('is-no'); setTimeout(function () { d.classList.remove('is-no'); }, 500); q('.ci-id').hidden = out; paint(); });
+    });
+    function inside(e) { var b = d.getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom; }
+    set('ready', x.allowed ? '' : T.askAllow);
+    paint();
+    tick = setInterval(paint, 1000);
+    d.showModal();
+    (out ? q('.ci-later') : go).focus({ preventScroll: true });
+  }
+
+  function card(el, o) {
     if (!el) return;
-    var list = el.querySelector('[data-location-list]'), esc = window.MSC.esc, icon = window.icon;
-    function rowHTML(x) {
-      var title = x.eventTitle + (x.sessionTitle ? ', ' + x.sessionTitle : '');
-      var when = EV.time(x.startsAt) + '–' + EV.time(x.endsAt) + (x.location ? ' · ' + x.location : '');
-      var action = x.checkedIn
-        ? '<p class="lc-done">' + icon('check-circle') + ' ' + esc((T.checkedIn || '').replace('{time}', EV.time(x.checkInAt))) + '</p>'
-        : '<div class="lc-actions"><button class="btn btn-primary btn-sm" type="button" data-lc-go="' + esc(x.sessionId) + '">' +
-            icon('map-pin') + ' ' + esc(T.button) + '<span class="sr-only">: ' + esc(title) + '</span></button>' +
-          (!window.APP.demoMode ? '' : '<button class="btn-link" type="button" data-lc-go="' + esc(x.sessionId) + '" data-lc-far>' + esc(T.demoFar) + '</button>') + '</div>';
-      return '<li class="lc-row"><div class="lc-what"><p class="lc-title">' + esc(title) + '</p>' +
-        '<p class="lc-when">' + icon('clock') + ' ' + esc(when) + ' · ' + esc((T.within || '').replace('{m}', x.radius)) + '</p></div>' +
-        action + '<p class="lc-msg" role="status" aria-live="polite" data-lc-msg="' + esc(x.sessionId) + '"></p></li>';
+    var esc = window.MSC.esc, icon = window.icon, seen = [], open = false, timer = 0;
+    function strip(x) {
+      var title = x.eventTitle + (x.sessionTitle ? ', ' + x.sessionTitle : ''), can = !x.checkedIn || (x.checkout && !x.checkOutAt);
+      var line = !x.checkedIn ? T.title : x.checkOutAt ? fill(T.checkedOut, { time: EV.time(x.checkOutAt) }) : fill(T.checkedIn, { time: EV.time(x.checkInAt) });
+      var body = '<span class="lc-dot">' + icon(x.checkedIn ? 'check' : 'map-pin') + '</span><span class="lc-what"><strong>' + esc(title) + '</strong><span>' + esc(line) + '</span></span>';
+      return '<li>' + (can ? '<button type="button" class="lc-strip' + (x.checkedIn ? ' is-in' : '') + '" data-lc-open="' + esc(x.sessionId) + '">' + body + '<span class="lc-go">' + esc(x.checkedIn ? T.outButton : T.button) + '</span></button>'
+        : '<div class="lc-strip is-in">' + body + '</div>') + '</li>';
+    }
+    function show(x) { if (open) return; open = true; popup(x, function () { open = false; load(); }); }
+    /** Opens by itself on Home, once nothing else is asking for attention */
+    function pop() {
+      clearTimeout(timer);
+      var x = seen.filter(function (r) { return !r.checkedIn && !later(r.sessionId); })[0];
+      if (!o || !o.pop || !x || open || document.hidden) return;
+      if (document.querySelector('dialog[open]')) { timer = setTimeout(pop, 1500); return; }
+      show(x);
     }
     function load() {
       return call('my_location_checkins').then(function (rows) {
-        rows = rows || [];
-        el.hidden = !rows.length;
-        list.innerHTML = rows.map(rowHTML).join('');
+        seen = rows || [];
+        el.hidden = !seen.length;
+        el.innerHTML = '<ul class="lc-list" role="list">' + seen.map(strip).join('') + '</ul>';
+        pop();
       }, function () { el.hidden = true; });
     }
+    // Back to the app after doing something else: look again
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !open) load(); });
     el.addEventListener('click', function (e) {
-      var go = e.target.closest('[data-lc-go]');
-      if (!go) return;
-      var id = go.getAttribute('data-lc-go'), msg = el.querySelector('[data-lc-msg="' + id + '"]');
-      el.querySelectorAll('[data-lc-go="' + id + '"]').forEach(function (b) { b.disabled = true; });
-      msg.className = 'lc-msg';
-      msg.textContent = T.finding;
-      checkIn(id, go.hasAttribute('data-lc-far')).then(function (r) {
-        return load().then(function () {
-          var m = el.querySelector('[data-lc-msg="' + id + '"]');
-          if (m) { m.className = 'lc-msg is-ok'; m.textContent = r && r.result === 'already' ? T.already : T.done; }
-        });
-      }, function (err) {
-        msg.className = 'lc-msg is-error';
-        msg.textContent = err.message;
-        el.querySelectorAll('[data-lc-go="' + id + '"]').forEach(function (b) { b.disabled = false; });
-      });
+      var b = e.target.closest('[data-lc-open]');
+      var x = b && seen.filter(function (r) { return String(r.sessionId) === b.getAttribute('data-lc-open'); })[0];
+      if (x) show(x);
     });
     load();
   }

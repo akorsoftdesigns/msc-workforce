@@ -50,20 +50,15 @@
         <!-- Whose birthday it is today, for everyone (home.js) -->
         <a class="bd-today page-section" id="home-birthday-today" href="birthdays.html" hidden></a>
 
+        <!-- Check-in (location.js): a strip for each meeting open now; it opens the big round button. Hidden otherwise. -->
+        <section class="page-section lc-wrap" aria-label="Check-in" data-location-card hidden></section>
+
         <!-- Notices come below the blue card, never above it (31 Dec 2026): people waiting, Worker ID on its way,
              or a photo that was taken down (home.js) -->
         <p class="note page-section" id="home-notice" role="status" hidden></p>
 
         <!-- "Turn on alerts", while this device has never been asked (push.js) -->
         <section class="card page-section push-ask" id="home-alerts" aria-label="Alerts" hidden></section>
-
-        <section class="card page-section lc-card" aria-labelledby="home-location-title" data-location-card hidden>
-          <!-- "Check in by location" (Step 5.3, location.js): sessions open now at events
-               that use it, for workers who chose to allow it. Hidden otherwise. -->
-          <h2 class="card-title" id="home-location-title"><span data-icon="map-pin"></span> <span data-app="location.title"></span></h2>
-          <p class="lc-lead" data-app="location.lead"></p>
-          <ul class="lc-list" role="list" data-location-list></ul>
-        </section>
 
         <!-- Quick actions: tiles come from APP.quickActions in config.js -->
         <section class="page-section" aria-labelledby="quick-actions-title">
